@@ -443,52 +443,91 @@ window.vrRendering=false;
   };
   el.querySelector('#vrKeep').focus({preventScroll:true});
  }
- // Where a pack card would help: the best spot and the club rating with it, or what it trains or evolves.
+ const pos=s=>lbl(s).replace(/\d+$/,"");
+ // Where a pack card would help: the club change it brings, or what it trains, evolves or sells for.
  function recFor(x){
   const L=S.lineup,base=clubRating(effective(toSlots(L))),club=T=>clubRating(effective(toSlots(T)));
   if(x.kind==='new'){
    let best={s:null,c:base};for(const s of FULL){const c=club({...L,[s]:x.m.id});if(c>best.c)best={s,c}}
-   if(best.s){const cur=L[best.s]&&card(L[best.s]);return {gain:best.c-base,label:`Starts at ${lbl(best.s)}`,main:`Club ${base} › ${best.c}`,sub:cur?`over ${cur.name}`:''}}
-   const s=FULL.reduce((a,t)=>posOvr(x.m,t)>posOvr(x.m,a)?t:a,FULL[0]);return {gain:0,label:'Bench',main:`${lbl(s)} ${posOvr(x.m,s)}`,sub:'club stays '+base};
+   if(best.s){const cur=L[best.s]&&card(L[best.s]);return {gain:best.c-base,tone:'up',main:`Club ${base} › ${best.c}`,sub:`Starts at ${pos(best.s)}${cur?` over ${cur.name}`:''}`}}
+   const s=FULL.reduce((a,t)=>posOvr(x.m,t)>posOvr(x.m,a)?t:a,FULL[0]);return {gain:0,tone:'',main:'Bench',sub:`Best at ${pos(s)} · ${posOvr(x.m,s)}`};
   }
   if(x.kind==='train'||x.kind==='family'||x.kind==='evolve'){
-   const T={};for(const s in L)T[s]=L[s]===x.o.id?x.next.id:L[s];const c=club(T);
-   return {gain:Math.max(c-base,0)+.5,label:x.kind==='evolve'?`Evolves ${x.o.name}`:`Trains ${x.o.name}`,main:x.kind==='evolve'?`${x.next.name} ${x.next.ovr}`:`${x.o.ovr} › ${x.next.ovr}`,sub:c>base?`club ${base} › ${c}`:x.kind==='evolve'?`from ${x.o.ovr}`:`+${x.kind==='train'?2:1} training`};
+   const T={};for(const s in L)T[s]=L[s]===x.o.id?x.next.id:L[s];const c=club(T),g=Math.max(c-base,0)+.5;
+   if(x.kind==='evolve')return {gain:g,tone:'up',main:`${x.o.name} › ${x.next.name}`,sub:c>base?`Evolves · Club ${base} › ${c}`:`Evolves to ${x.next.ovr}`};
+   return {gain:g,tone:'up',main:`${x.o.name} ${x.o.ovr} › ${x.next.ovr}`,sub:c>base?`Trains · Club ${base} › ${c}`:'Trains your card'};
   }
-  return {gain:-1,label:'Sells',main:`${QUICK[tierOf(x.m)]} coins`,sub:x.kind==='maxed'?`${x.o.name} is maxed`:`same family as ${x.o.name}`};
+  return {gain:-1,tone:'sell',main:`Sells for ${QUICK[tierOf(x.m)]}`,sub:x.kind==='maxed'?`${x.o.name} is maxed`:`You have ${x.o.name}`};
+ }
+ // Swipe carousel: transform-only, so it stays smooth on phones.
+ let carRO=null;
+ function carousel(car,at,onPick){
+  const items=[...car.querySelectorAll('.vr-ci')],n=items.length,W=264;let pos=at,cur=at,k=1,step=240,raf=0,dr=null;
+  const place=(p,anim)=>{car.classList.toggle('anim',!!anim);
+   items.forEach((it,i)=>{const d=i-p,a=Math.min(Math.abs(d),1);
+    it.style.transform=`translate(-50%,-50%) translate3d(${(d*step).toFixed(1)}px,0,0) scale(${(k*(1-.15*a)).toFixed(4)})`;
+    it.style.opacity=(1-.45*a).toFixed(3);it.style.zIndex=String(20-Math.round(Math.abs(d)*4));it.style.visibility=Math.abs(d)>2.4?'hidden':'';it.setAttribute('aria-hidden',String(i!==Math.round(p)))});
+   const r=Math.max(0,Math.min(n-1,Math.round(p)));if(r!==cur){cur=r;onPick(r)}};
+  const go=i=>{pos=Math.max(0,Math.min(n-1,i));place(pos,true)};
+  const mid=car.parentElement;
+  const measure=()=>{const H=items[0].offsetHeight||410,cw=car.clientWidth,avail=mid.clientHeight-[...mid.children].reduce((a,c)=>c===car?a:a+c.offsetHeight,0);if(!cw||avail<=0)return;
+   k=Math.max(.55,Math.min(1.12,(avail-30)/H,cw*.7/W));car.style.height=Math.floor(H*k+30)+'px';car.style.setProperty('--cw',Math.round(W*k)+'px');step=W*k*.925+10;place(pos,false)};
+  car.addEventListener('pointerdown',e=>{if(e.button>0)return;dr={x:e.clientX,y:e.clientY,p:pos,id:e.pointerId,on:false,t:[[e.timeStamp,e.clientX]]}});
+  car.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
+   if(!dr.on){if(Math.abs(dx)<6)return;if(Math.abs(dy)>Math.abs(dx)){dr=null;return}dr.on=true;try{car.setPointerCapture(e.pointerId)}catch{}car.classList.remove('anim')}
+   let p=dr.p-dx/step;if(p<0)p*=.3;else if(p>n-1)p=n-1+(p-n+1)*.3;pos=p;
+   dr.t.push([e.timeStamp,e.clientX]);if(dr.t.length>5)dr.t.shift();
+   if(!raf)raf=requestAnimationFrame(()=>{raf=0;place(pos,false)})});
+  const end=e=>{if(!dr||e.pointerId!==dr.id)return;const d=dr;dr=null;if(raf){cancelAnimationFrame(raf);raf=0}
+   if(!d.on){if(e.type==='pointerup'){const it=e.target.closest?.('.vr-ci');if(it&&+it.dataset.i!==cur)go(+it.dataset.i)}return}
+   const [t0,x0]=d.t[0],v=(e.clientX-x0)/Math.max(16,e.timeStamp-t0),from=Math.round(d.p);let t=Math.round(pos);
+   if(v<-.3&&t<=from)t=from+1;else if(v>.3&&t>=from)t=from-1;go(t)};
+  car.addEventListener('pointerup',end);car.addEventListener('pointercancel',end);
+  car.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}});
+  car.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>go(cur+ +b.dataset.nav));
+  carRO?.disconnect();carRO=new ResizeObserver(measure);carRO.observe(mid);
+  measure();document.fonts?.ready.then(measure);
+  return {go,get at(){return cur}};
  }
  function keepSpread(el,p){
   const list=owned(),xs=p.ids.map(id=>outcome(card(id),list)),recs=xs.map(recFor),sells=xs.map(x=>QUICK[tierOf(x.m)]),all=sells.reduce((a,b)=>a+b,0);
   const top=recs.reduce((bi,r,i)=>keepable(xs[i])&&r.gain>0&&(bi<0||r.gain>recs[bi].gain)?i:bi,-1);
-  let at=0;
-  const paint=()=>{
-   const pick=ui.keep!=null?xs[ui.keep]:null,b=bench(),roomy=b.length<BENCH_MAX||Object.keys(S.lineup).length<16;
-   el.innerHTML=`<div class="rv-top"><span class="rv-count">Keep 1 of 5</span><span class="vr-rvcoins">${COIN}${fmt(S.coins)}</span></div>
-    <div class="vr-row" id="vrRow">${xs.map((x,i)=>{const r=recs[i],ok=keepable(x);return `<div class="vr-item${i===top?' best':''}">${cardHTML(x.m)}
-      <div class="vr-rec${ok?'':' dull'}">${i===top?'<i class="vr-bestpick">Best pick</i>':''}<small>${esc(r.label)}</small><b>${esc(r.main)}</b>${r.sub?`<span>${esc(r.sub)}</span>`:''}</div>
-      <button type="button" class="btn ${i===top?'primary ':''}vr-keep1" data-k="${i}"${ok?'':' disabled'}>${ok?`Keep ${esc(x.m.name)}`:`Sells for ${sells[i]}`}</button></div>`}).join('')}</div>
-    <div class="vr-dots" aria-hidden="true">${xs.map((x,i)=>`<i class="${i===at?'on':''}"></i>`).join('')}</div>
-    <div class="rv-opts vr-rv-opts">${S.rods?`<button type="button" class="btn rv-opt" id="vrRod">Super Rod<small>New pack · ${S.rods} left</small></button>`:''}<button type="button" class="btn rv-opt" id="vrSellAll">Sell all<small>+${all} coins</small></button></div>
-    ${pick&&pick.kind==='new'&&!roomy?`<div class="vr-relsheet" role="dialog" aria-label="Bench full"><p><b>Bench full.</b> Release one for ${esc(pick.m.name)}:</p><div class="vr-rels">${b.map(m=>`<button type="button" class="vr-bc" data-rel="${m.id}">${tok(m)}<span><b>${esc(m.name)}</b><small>${m.hspot} ${m.ovr} · +${QUICK[tierOf(m)]}</small></span></button>`).join('')}</div><button type="button" class="btn quiet" id="vrRelCancel">Cancel</button></div>`:''}`;
-   const row=el.querySelector('#vrRow');
-   if(row){row.scrollLeft=at*(row.firstElementChild?.offsetWidth+14||0);row.onscroll=()=>{const w=row.firstElementChild.offsetWidth+14,i=Math.round(row.scrollLeft/w);if(i!==at){at=i;el.querySelectorAll('.vr-dots i').forEach((d,j)=>d.classList.toggle('on',j===i))}}}
-   el.querySelectorAll('.vr-keep1').forEach(b=>b.onclick=()=>{const i=+b.dataset.k,x=xs[i];if(!keepable(x))return;at=i;
-    if(x.kind==='new'&&!(bench().length<BENCH_MAX||Object.keys(S.lineup).length<16)){ui.keep=i;paint();return}
-    finishKeep(x,all-sells[i],null)});
-   el.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>finishKeep(xs[ui.keep],all-sells[ui.keep],+b.dataset.rel));
-   const cancel=el.querySelector('#vrRelCancel');if(cancel)cancel.onclick=()=>{ui.keep=null;paint()};
-   const rod=el.querySelector('#vrRod');if(rod)rod.onclick=()=>{if(!S.rods)return;S.rods--;p.ids=drawPack('store');ui.keep=null;save();closeReveal();ui.view='packs';draw();page.scrollTop=0};
-   el.querySelector('#vrSellAll').onclick=()=>finishKeep(null,all,null);
-  };
-  if(top>=0)at=top;
-  paint();
+  const start=top>=0?top:0;
+  el.classList.add('vr-keeping');
+  el.innerHTML=`<div class="rv-top"><span class="rv-count">Keep 1 of 5</span><span class="vr-rvcoins">${COIN}${fmt(S.coins)}</span></div>
+   <div class="vr-mid"><div class="vr-car" id="vrCar" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Pack cards. Swipe or use arrow keys.">
+    ${xs.map((x,i)=>`<div class="vr-ci${i===top?' best':''}" data-i="${i}">${i===top?'<i class="vr-bestpick">Best pick</i>':''}${cardHTML(x.m)}</div>`).join('')}
+    <button type="button" class="vr-nav prev" data-nav="-1" aria-label="Previous card">‹</button><button type="button" class="vr-nav next" data-nav="1" aria-label="Next card">›</button>
+   </div>
+   <div class="vr-tip" id="vrTip" aria-live="polite"></div>
+   <div class="vr-dots" aria-hidden="true">${xs.map(()=>'<i></i>').join('')}</div></div>
+   <div class="vr-act"><button type="button" class="btn primary vr-keepbtn" id="vrKeepOne"></button>
+    <div class="vr-minor">${S.rods?`<button type="button" id="vrRod">Use Super Rod <b>${S.rods}</b></button>`:''}<button type="button" id="vrSellAll">Sell all <b>+${all}</b></button></div></div>`;
+  const tip=el.querySelector('#vrTip'),kb=el.querySelector('#vrKeepOne'),dots=[...el.querySelectorAll('.vr-dots i')];
+  const show=i=>{const r=recs[i],x=xs[i],ok=keepable(x);
+   tip.className='vr-tip '+r.tone;tip.innerHTML=`<b>${esc(r.main)}</b><span>${esc(r.sub)}</span>`;void tip.offsetWidth;tip.classList.add('in');
+   dots.forEach((d,j)=>d.classList.toggle('on',j===i));
+   kb.disabled=!ok;kb.textContent=ok?`Keep ${x.m.name}`:`Can't keep · sells for ${sells[i]}`};
+  show(start);
+  const car=carousel(el.querySelector('#vrCar'),start,show);
+  const release=i=>{const x=xs[i],b=bench();el.querySelector('.vr-relwrap')?.remove();
+   el.insertAdjacentHTML('beforeend',`<div class="vr-relwrap"><div class="vr-relsheet" role="group" aria-label="Bench full"><p><b>Bench full.</b> Release one for ${esc(x.m.name)}</p><div class="vr-rels">${b.map(m=>`<button type="button" class="vr-bc" data-rel="${m.id}">${tok(m)}<span><b>${esc(m.name)}</b><small>${m.hspot} ${m.ovr} · +${QUICK[tierOf(m)]}</small></span></button>`).join('')}</div><button type="button" class="btn quiet" id="vrRelCancel">Cancel</button></div></div>`);
+   const w=el.querySelector('.vr-relwrap');
+   w.querySelectorAll('[data-rel]').forEach(bt=>bt.onclick=()=>finishKeep(x,all-sells[i],+bt.dataset.rel));
+   w.querySelector('#vrRelCancel').onclick=()=>{w.remove();kb.focus({preventScroll:true})};w.onclick=e=>{if(e.target===w)w.remove()};w.querySelector('[data-rel]')?.focus({preventScroll:true})};
+  kb.onclick=()=>{const i=car.at,x=xs[i];if(!keepable(x))return;
+   if(x.kind==='new'&&!(bench().length<BENCH_MAX||Object.keys(S.lineup).length<16)){release(i);return}
+   finishKeep(x,all-sells[i],null)};
+  const rod=el.querySelector('#vrRod');if(rod)rod.onclick=()=>{if(!S.rods)return;S.rods--;p.ids=drawPack('store');save();closeReveal();ui.view='packs';draw();page.scrollTop=0};
+  el.querySelector('#vrSellAll').onclick=()=>finishKeep(null,all,null);
+  el.querySelector('#vrCar').focus({preventScroll:true});
  }
  function finishKeep(pick,coins,release){
   if(release){const r=card(release);if(r)S.coins+=QUICK[tierOf(r)];removeCard(release)}
   if(pick)applyOutcome(pick);
   S.coins+=coins;bump('packs');S.pending=null;
   ui.msg=!pick?`Sold for ${coins} coins`:pick.kind==='new'?`${esc(pick.m.name)} joined your bench · +${coins} coins`:pick.kind==='evolve'?`${esc(pick.o.name)} evolved into ${esc(pick.next.name)} · +${coins} coins`:`${esc(pick.o.name)} is now ${pick.next.ovr} · +${coins} coins`;
-  ui.keep=null;ui.view=pick?.kind==='new'?'club':'home';
+  carRO?.disconnect();carRO=null;ui.view=pick?.kind==='new'?'club':'home';
   save();closeReveal();draw();page.scrollTop=0;
  }
  // ---------- lineup ----------
