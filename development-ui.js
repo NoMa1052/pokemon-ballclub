@@ -47,7 +47,7 @@
   $('growthClose').focus();el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeChoice()}if(e.key==='Tab'){const bs=[...el.querySelectorAll('button,summary')].filter(b=>b.getClientRects().length),first=bs[0],last=bs[bs.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
  }
  document.addEventListener('click',e=>{
-  const button=e.target.closest('.pcard,.rv-mini');if(!button||!isPack()||run.hand||button.disabled||run.doubleArmed)return;
+  const button=e.target.closest('.pcard,.rv-mini');if(!button||button.closest('.vr-reveal')||!isPack()||run.hand||button.disabled||run.doubleArmed)return;
   const id=+button.dataset.id,card=BYID.get(id);if(!card)return;
   const options=developmentOptions(card);
   if(options.length||chainOptions(card).length){e.preventDefault();e.stopImmediatePropagation();lastTrigger=button;closeReveal();showChoice(id)}

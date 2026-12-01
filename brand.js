@@ -54,7 +54,7 @@ closeReveal=function(){
   if(!revealEl){unlockRevealScroll();return}const el=revealEl;revealEl=null;unlockRevealScroll();
   if(reduce())el.remove();else{el.classList.add("leaving");setTimeout(()=>el.remove(),260)}
 };
-document.addEventListener("click",e=>{const b=e.target.closest(".reveal .rv-mini");if(!b||run.doubleArmed)return;
+document.addEventListener("click",e=>{const b=e.target.closest(".reveal .rv-mini");if(!b||b.closest(".vr-reveal")||run.doubleArmed)return;
   b.classList.add("chosen");b.parentElement.querySelectorAll(".rv-mini").forEach(x=>{if(x!==b)x.classList.add("passed")});landNext=true},true);
 
 // ---- drafting: a signing stamp, a burst on the field, and the team card at the end ----
