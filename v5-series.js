@@ -34,8 +34,9 @@
  const HOME=[true,true,false,false,false,true,true];
  function start(rival,opts){
   stop();
-  const them=Object.fromEntries(rival.roster.map((id,i)=>[FULL[i],BYID.get(id)]).filter(x=>x[1]));
-  const mineSlots=rival.myRoster?slotsOf(rival.myRoster):team();if(!mineSlots)return;
+  // Victory Road passes ready-made clubs (with chemistry applied) as slots.
+  const them=rival.slots||Object.fromEntries(rival.roster.map((id,i)=>[FULL[i],BYID.get(id)]).filter(x=>x[1]));
+  const mineSlots=rival.mySlots||(rival.myRoster?slotsOf(rival.myRoster):team());if(!mineSlots)return;
   S={rival,opts:opts||null,need:opts?.bestOf?Math.ceil(opts.bestOf/2):4,mine:Ballgame.club(mineSlots,'Your club'),theirs:Ballgame.club(them,rival.team),r:rngFrom((Math.random()*2**32)>>>0),no:0,w:0,l:0,results:[],game:null,fast:false,auto:false,asked:'',saved:false};
   shell();pre();
  }

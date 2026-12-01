@@ -18,7 +18,7 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  document.body.appendChild(nav);
  const go={road:()=>window.openVR?.(),draft:()=>{document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.querySelector('.sheet-top .btn')?.click()});scrollTo({top:0,behavior:'smooth'})},
   league:()=>document.getElementById('lgBtn').click(),records:()=>document.getElementById('lbBtn').click(),scout:()=>openScout(),help:()=>document.getElementById('howBtn').click()};
- nav.onclick=e=>{const b=e.target.closest('button');if(b)go[b.dataset.tab]()};
+ nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab!=='road')window.closeVR?.();go[b.dataset.tab]()};
  // While drafting, the bar stays out of the way behind a menu button in the header.
  const menu=document.createElement('button');menu.type='button';menu.className='btn menu-btn';menu.id='menuBtn';menu.setAttribute('aria-label','Menu');menu.setAttribute('aria-expanded','false');
  menu.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';

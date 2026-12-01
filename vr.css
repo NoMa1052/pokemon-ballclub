@@ -2,9 +2,18 @@
    the real field and pitching staff, and the green scoreboard. */
 .tabbar{grid-template-columns:repeat(6,1fr)!important}
 .tabbar button span{white-space:nowrap}
-.vr .bg-in{max-width:480px!important;background:radial-gradient(60% 30% at 8% -4%,rgba(255,236,170,.14),transparent 70%),radial-gradient(60% 30% at 92% -4%,rgba(255,236,170,.14),transparent 70%)}
-.vr-body{display:flex;flex-direction:column;gap:14px;padding-bottom:20px}
+.vr-page{position:fixed;inset:0;z-index:64;overflow-y:auto;overscroll-behavior:contain;background-color:#0b1b33;background-image:radial-gradient(60% 30% at 8% -4%,rgba(255,236,170,.16),transparent 70%),radial-gradient(60% 30% at 92% -4%,rgba(255,236,170,.16),transparent 70%),linear-gradient(180deg,#10254a 0,#0b1b33 520px);color:var(--chalk);font-family:"Barlow",sans-serif}
+.vr-page[hidden]{display:none}
+.vr-in{max-width:480px;margin:0 auto;box-sizing:border-box;padding:max(10px,env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom))}
+.vr-body{display:flex;flex-direction:column;gap:14px}
+.vr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;margin-bottom:10px}
+.vr-brand{font:700 15px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.vr-backbtn{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--chalk);font:600 16px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.vr-backbtn span{font-size:26px;line-height:.8;color:var(--gold)}
 .vr-topr{display:flex;align-items:center;gap:10px}
+.vr-exit{display:none!important}
+@media (min-width:1000px){.vr-exit{display:inline-flex!important}.vr-in{padding-bottom:40px}}
+@media (max-width:999px){body.vr-on .tabbar{display:grid!important;z-index:80!important}body.vr-on:has(.reveal) .tabbar{display:none!important}body.vr-on .tabbar button:first-child{color:#8fa3c4!important}body.vr-on .tabbar [data-tab=road]{color:#ffcb05!important}}
 .vr-coins,.vr-rvcoins{display:flex;align-items:center;gap:5px;font:700 16px/1 var(--f-data);letter-spacing:0;color:var(--chalk)}
 .vr-coin{width:18px;height:18px;flex:none}
 .vr-chip{position:absolute;left:0;top:4px;z-index:5;display:flex;align-items:center;gap:5px;height:34px;padding:0 11px 0 7px;border-radius:999px;background:rgba(6,16,34,.72);border:1px solid rgba(244,238,220,.22);color:var(--chalk);font:700 16px/1 var(--f-data);cursor:pointer}
@@ -29,7 +38,7 @@
 .vr-msg{margin:0;padding:10px 14px;border-radius:12px;background:rgba(95,211,141,.12);border:1px solid rgba(95,211,141,.45);font:600 15px/1.35 "Barlow",sans-serif;color:var(--chalk)}
 .vr-cta{width:100%;min-height:56px}
 .vr-back{align-self:center}
-.vr .panel{margin:0;padding:16px 14px;background:linear-gradient(180deg,#183568,#132a4d);border:1px solid rgba(244,238,220,.2)!important;border-radius:16px;color:var(--chalk)}
+.vr-page .panel{margin:0;padding:16px 14px;background:linear-gradient(180deg,#183568,#132a4d);border:1px solid rgba(244,238,220,.2)!important;border-radius:16px;color:var(--chalk)}
 
 /* intro */
 .vr-intro{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center}
@@ -66,7 +75,8 @@
 .vr-cue{align-self:center;margin:8px 0 4px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.08);font:500 15px/1 "Barlow",sans-serif;color:#c4cfdf}
 
 /* reveal spread */
-.reveal.vr-reveal{z-index:460}
+.reveal.vr-reveal{z-index:66}
+body.vr-on .direct-opening{z-index:70}
 .vr-reveal .rv-top{visibility:visible!important;pointer-events:auto!important}
 .vr-mini{position:relative;cursor:default}
 .vr-flag{position:absolute;left:50%;top:-9px;transform:translateX(-50%);padding:4px 9px;border-radius:999px;font:700 11px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;z-index:4}
@@ -104,10 +114,10 @@
 .vr-sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .vr-sec-h h3{margin:0;font:700 15px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .vr-auto{min-height:40px;padding:0 14px!important;border-color:var(--gold)!important;color:var(--gold)!important;font:600 15px/1 var(--f-data)!important;letter-spacing:.06em}
-.vr .field.vrf{margin:0}
-.vr .tag{cursor:pointer}
-.vr .tag.open .tok{box-shadow:0 0 0 3px rgba(255,203,5,.55)}
-.vr .tag.moving .tok{box-shadow:0 0 0 4px var(--gold)}
+.vr-page .field.vrf{margin:0}
+.vr-page .tag{cursor:pointer}
+.vr-page .tag.open .tok{box-shadow:0 0 0 3px rgba(255,203,5,.55)}
+.vr-page .tag.moving .tok{box-shadow:0 0 0 4px var(--gold)}
 .vr-bench h4{margin:2px 0 8px;font:600 13px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#a3b2c8}
 .vr-bench-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .vr-bc{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 10px 6px 6px;border-radius:12px;background:#0c1f3e;border:1px solid rgba(244,238,220,.14);color:var(--chalk);text-align:left;cursor:pointer;font:inherit}
@@ -194,3 +204,64 @@
 .vr-cd small{font:600 12px/1 var(--f-data);letter-spacing:.06em;color:#a3b2c8}
 .vr-cd em{font:700 18px/1 var(--f-data);font-style:normal;color:var(--good)}
 .vr-cd.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+
+/* v2: hub tiles, chemistry, packs, earn */
+.vr-board b em{font-style:normal;font-size:15px;color:#cfe3d4;margin-left:2px}
+.vr-tiles2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vr-tile2{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:132px;padding:14px;border-radius:16px;background:linear-gradient(180deg,#183568,#132a4d);border:1px solid rgba(244,238,220,.2);color:var(--chalk);text-align:left;cursor:pointer;font:inherit}
+.vr-tile2 b{margin-top:auto;font:400 20px/1.1 var(--f-display);color:var(--chalk)}
+.vr-tile2 small{font:500 13px/1.25 "Barlow",sans-serif;color:#a3b2c8}
+.vr-ti{display:flex;align-items:center;justify-content:center;width:52px;height:52px}
+.vr-ti svg{width:48px;height:48px}
+.vr-ti img{height:52px;width:auto;border-radius:3px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.vr-dot{position:absolute;top:12px;right:12px;width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px #183568}
+.vr-cp{position:absolute;left:-4px;bottom:-6px;display:flex;gap:2px;padding:2px 3px;border-radius:999px;background:#0b1b33;font-style:normal;z-index:3}
+.vr-cp b{width:5px;height:5px;border-radius:50%;background:rgba(244,238,220,.25)}
+.vr-cp[data-c="1"] b:nth-child(1),.vr-cp[data-c="2"] b:nth-child(-n+2),.vr-cp[data-c="3"] b{background:#5fd38d}
+.vr-chem .vr-sec-h h3,.vr-bench .vr-sec-h h3{margin:0}
+.vr-links{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.vr-link{display:flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:999px;background:#0c1f3e;border:1px solid var(--lc);font:500 14px/1 "Barlow",sans-serif;color:var(--chalk)}
+.vr-link b{font-weight:700}
+.vr-link i{font-style:normal;font:700 14px/1 var(--f-data);color:#5fd38d}
+.vr-release{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(227,53,13,.12);border:1px solid rgba(227,53,13,.5);font:600 14px/1.3 "Barlow",sans-serif}
+.vr-release .btn{min-height:40px;flex:none}
+.vr-tearwrap{display:flex;justify-content:center;padding:18px 0 4px}
+.vr-tear{position:relative;display:block;margin:0 auto;padding:0;border:0;background:none;touch-action:none!important;filter:drop-shadow(0 22px 34px rgba(0,0,0,.55)) drop-shadow(0 0 26px rgba(255,203,5,.18))}
+.vr-tear .pack-tier-burst,.vr-tear .pack-seam-flash{display:none}
+.vr-store{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:start}
+.vr-store-pack{width:84px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.5))}
+.vr-store .vr-title{font-size:20px}
+.vr-store-btns{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
+.vr-store-btns .btn{display:flex;align-items:center;justify-content:center;gap:6px}
+.vr-odds2{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.vr-odds2 span{padding:5px 9px;border-radius:999px;font:600 12px/1 var(--f-data);letter-spacing:.06em;color:#14233a}
+.vr-odds2 .t-b{background:linear-gradient(135deg,#9b7a5e,#b0927a)}
+.vr-odds2 .t-s{background:linear-gradient(135deg,#aab6c8,#eef2f8)}
+.vr-odds2 .t-g{background:linear-gradient(135deg,#d9a520,#ffe27a)}
+.vr-earn{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:12px}
+.vr-earn-ic{display:flex;align-items:center;justify-content:center;width:48px;height:56px}
+.vr-earn-ic img{height:56px;width:auto;border-radius:3px}
+.vr-earn-ic svg{width:44px;height:44px}
+.vr-earn b{display:block;font:600 17px/1.15 "Barlow",sans-serif}
+.vr-earn small{display:block;margin-top:3px;font:500 13px/1.3 "Barlow",sans-serif;color:#a3b2c8}
+.vr-earn .btn{min-height:44px;padding:0 16px!important}
+.vr-missions{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.vr-missions li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;min-height:58px;padding:9px 12px;border-radius:12px;background:#0c1f3e;border:1px solid rgba(244,238,220,.14)}
+.vr-missions li>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vr-missions b{font:600 15px/1.2 "Barlow",sans-serif}
+.vr-missions small{font:500 13px/1.2 "Barlow",sans-serif;color:var(--gold)}
+.vr-missions em{font:600 13px/1 var(--f-data);font-style:normal;letter-spacing:.06em;color:#a3b2c8;white-space:nowrap}
+.vr-missions li.done{border-color:var(--gold)}
+.vr-missions li.got{opacity:.5}
+.vr-missions .btn{min-height:40px}
+.vr-bar{display:block;height:5px;margin-top:4px;border-radius:3px;background:#24406b;overflow:hidden}
+.vr-bar i{display:block;height:100%;background:var(--gold)}
+.vr-keepinfo{width:100%;max-width:420px;margin:6px 0 0;text-align:center;font:600 15px/1.35 "Barlow",sans-serif;color:var(--chalk)}
+.vr-rels{width:100%;max-width:420px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.vr-picked .tcard{box-shadow:0 0 0 3px var(--gold),0 12px 26px rgba(255,203,5,.35)!important}
+.vr-mini.vr-picked{transform:translateY(-6px)}
+button.vr-mini{cursor:pointer}
+.vr-flag.dull{background:#5a6780;color:#f4eedc}
+.vr-banner.w{background:rgba(95,211,141,.12);border-color:rgba(95,211,141,.45)}
+.vr-banner.w small{color:#9ee6b9}
+.vr-big{font:700 34px/1 var(--f-data);color:var(--chalk)}

@@ -10,8 +10,8 @@ const BODY="M9 35 C2 80 0 118 0 148 C0 182 2 222 9 261 H191 C198 222 200 182 200
 const wrinkles=(y,dir)=>{let d1="",d2="";for(let i=0;i<44;i++){const x=6+i*4.4+((i*53)%7)/3,len=2.5+((i*37)%7)*.8,lean=(x-100)/100*3+((i*29)%5-2)*.4;
   const seg=`M${x.toFixed(1)} ${y} l${lean} ${len*dir} `;if(i%2)d1+=seg;else d2+=seg}return `<path d="${d1}" stroke="#fff" stroke-opacity=".09" stroke-width="1.4" stroke-linecap="round"/><path d="${d2}" stroke="#000" stroke-opacity=".2" stroke-width="1.4" stroke-linecap="round"/>`};
 let tornPackSource=null,burstPendingSpin=null,openingBurstTier="bronze";
-function packArt(opened=false){
- return '<svg class="pk-art"'+(opened?' style="clip-path:polygon(0 12.8%,100% 12.8%,100% 100%,0 100%)"':'')+' viewBox="0 0 922 1706" aria-hidden="true"><image href="pack-foil-v6.webp" width="922" height="1706" preserveAspectRatio="xMidYMid meet"/></svg>';
+function packArt(opened=false,src='pack-foil-v6.webp'){
+ return '<svg class="pk-art"'+(opened?' style="clip-path:polygon(0 12.8%,100% 12.8%,100% 100%,0 100%)"':'')+' viewBox="0 0 922 1706" aria-hidden="true"><image href="'+src+'" width="922" height="1706" preserveAspectRatio="xMidYMid meet"/></svg>';
 }
 
 // Tilt: the pack leans toward your finger or cursor and a glare follows it.
@@ -105,13 +105,14 @@ function wireRip(pk){
  };
  const open=()=>{
   if(opening||spinning)return;
-  // Choose the pack once; the opening light reflects those exact cards.
-  burstPendingSpin=run.unrevealed?run.spin:drawNext();
-  pk.dataset.burst=bestTier(burstPendingSpin);openingBurstTier=pk.dataset.burst;
+  // Choose the pack once; the opening light reflects those exact cards. Victory Road packs bring their own cards.
+  if(pk._vr)pk.dataset.burst=bestTier({ids:pk._vr.ids()});
+  else{burstPendingSpin=run.unrevealed?run.spin:drawNext();pk.dataset.burst=bestTier(burstPendingSpin)}
+  openingBurstTier=pk.dataset.burst;
   cancelAnimationFrame(dragFrame);opening=true;start=null;suppressClick=true;pk.style.setProperty('--tear-dir',direction);pk.classList.add('rip-complete');pk.classList.remove('dragging');
   const origin=r,begin=performance.now(),duration=reduce()?0:Math.max(140,Math.round((1-origin)*520));
   const finish=now=>{const t=duration?Math.min(1,(now-begin)/duration):1;paint(origin+(1-origin)*(1-(1-t)**2));if(t<1){frame=requestAnimationFrame(finish);return;}try{navigator.vibrate?.(18)}catch(_){};
-   if(reduce()){doSpin();return}
+   if(reduce()){if(pk._vr)pk._vr.open();else doSpin();return}
    // Keep the live foil canvas, wrapper and light together across the draft rerender.
    const rect=art.getBoundingClientRect();
    const layer=document.createElement('div');
@@ -132,7 +133,7 @@ function wireRip(pk){
     const t=Math.min(1,(now-releasedAt)/460),e=1-(1-t)**2;
     drawFoil(1,e);strip.style.opacity=String(1-Math.max(0,(t-.55)/.45));
     if(t<1){frame=requestAnimationFrame(floatAway);return}
-    tornPackSource={rect,layer,art};doSpin();
+    tornPackSource={rect,layer,art};if(pk._vr)pk._vr.open();else doSpin();
     if(tornPackSource?.layer===layer){tornPackSource=null;layer.remove()}
    };
    frame=requestAnimationFrame(floatAway);};
@@ -173,6 +174,8 @@ function wireRip(pk){
  pk.addEventListener('click',e=>{e.stopPropagation();if(suppressClick){suppressClick=false;return;}if(r===0)direction=1;open();});
  paint(0);
 }
+// Victory Road tears its own packs with the same rip: give it a pack element and what to do when it opens.
+window.vrTearPack=(pk,src,vr)=>{pk.insertAdjacentHTML('afterbegin',packArt(false,src));pk._vr=vr;if(!reduce())addTilt(pk);wireRip(pk)};
 const decoratePack=()=>{const pk=document.getElementById('spinBtn');if(!pk||!pk.classList.contains('pack'))return;
  if(!pk.querySelector('.pk-art'))pk.insertAdjacentHTML('afterbegin',packArt());if(!reduce())addTilt(pk);wireRip(pk)};
 {const base=render;render=function(){base();decoratePack()}}

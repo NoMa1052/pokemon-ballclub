@@ -1,39 +1,47 @@
-/* Victory Road: a club you keep. Choose a starter, open four starter packs, set your 16 and take on the
-   eight Kanto gyms in best-of-5 series. Gyms pay coins and items, coins buy packs, duplicates train a card
-   (+2, up to +10) or sell. Saves to the signed-in profile (column vr), with this browser as a cache. */
+/* Victory Road: a club you keep, on its own screen under the Road tab.
+   Pick a starter and open four starter packs to fill your 16. After that every pack is a choice: keep one card,
+   the rest sell for coins. Players who share a type or a region link up for chemistry. Beat the eight Kanto gyms
+   in best-of-5 series. Coins come from gyms, exhibitions, missions, a daily pack and draft seasons.
+   Saves to the signed-in profile (column vr), with this browser as a cache. */
 window.vrRendering=false;
 (() => {
- const KEY='pbc8-vr',$=id=>document.getElementById(id);
- const PACK_PRICE=100,SELL={bronze:25,silver:75,gold:250},REMATCH=.25,STARTER_PACKS=4;
+ const KEY='pbc8-vr',TAB='pbc8-tab',V=2,$=id=>document.getElementById(id);
+ const PACK_PRICE=100,BENCH_MAX=6,STARTER_PACKS=4,REMATCH=.25,EXH_DAY=10,EXH_WIN=40,EXH_LOSS=10,CHEM_PTS=2;
+ const QUICK={bronze:5,silver:15,gold:40};
  const GEN=[[1,151],[152,251],[252,386],[387,493],[494,649]];
  const REGIONS=['Kanto','Johto','Hoenn','Sinnoh','Unova'];
  const STARTERS=[[1,4,7],[152,155,158],[252,255,258],[387,390,393],[495,498,501]];
  // Per card: bronze, silver, gold. Starter packs come from your region and are mostly bronze on purpose.
  const ODDS={starter:[.75,.24,.01],store:[.55,.40,.05]};
- // Gym clubs are built from the leader's types, capped so the club lands on its target rating.
+ // Gym clubs are built from the leader's types to land near a target rating, chemistry included.
  const GYMS=[
-  {n:1,town:'Pewter',leader:'Brock',types:['rock','ground'],ace:95,target:60,coins:200,item:'rod',badge:'Boulder'},
-  {n:2,town:'Cerulean',leader:'Misty',types:['water'],ace:121,target:64,coins:250,item:'candy',badge:'Cascade'},
-  {n:3,town:'Vermilion',leader:'Lt. Surge',types:['electric'],ace:26,target:68,coins:300,item:'rod',badge:'Thunder'},
-  {n:4,town:'Celadon',leader:'Erika',types:['grass'],ace:45,target:72,coins:400,item:'candy',badge:'Rainbow'},
-  {n:5,town:'Fuchsia',leader:'Koga',types:['poison'],ace:110,target:76,coins:500,item:'pack',badge:'Soul'},
-  {n:6,town:'Saffron',leader:'Sabrina',types:['psychic'],ace:65,target:80,coins:600,item:'candy',badge:'Marsh'},
-  {n:7,town:'Cinnabar',leader:'Blaine',types:['fire'],ace:59,target:84,coins:750,item:'rod',badge:'Volcano'},
-  {n:8,town:'Viridian',leader:'Giovanni',types:['ground','dark'],ace:112,target:88,coins:1000,item:'candy2',badge:'Earth'}];
+  {n:1,town:'Pewter',leader:'Brock',types:['rock','ground'],ace:95,target:64,coins:200,item:'rod',badge:'Boulder'},
+  {n:2,town:'Cerulean',leader:'Misty',types:['water'],ace:121,target:68,coins:250,item:'candy',badge:'Cascade'},
+  {n:3,town:'Vermilion',leader:'Lt. Surge',types:['electric'],ace:26,target:72,coins:300,item:'rod',badge:'Thunder'},
+  {n:4,town:'Celadon',leader:'Erika',types:['grass'],ace:45,target:76,coins:400,item:'candy',badge:'Rainbow'},
+  {n:5,town:'Fuchsia',leader:'Koga',types:['poison'],ace:110,target:80,coins:500,item:'pack',badge:'Soul'},
+  {n:6,town:'Saffron',leader:'Sabrina',types:['psychic'],ace:65,target:84,coins:600,item:'candy',badge:'Marsh'},
+  {n:7,town:'Cinnabar',leader:'Blaine',types:['fire'],ace:59,target:88,coins:750,item:'rod',badge:'Volcano'},
+  {n:8,town:'Viridian',leader:'Giovanni',types:['ground','dark'],ace:112,target:92,coins:1000,item:'candy2',badge:'Earth'}];
+ const TRAINERS=['Youngster Joey','Lass Haley','Bug Catcher Rick','Hiker Marcos','Picnicker Liz','Camper Ethan','Ace Trainer Kim','Swimmer Luis','Black Belt Koji','Beauty Olivia','Fisherman Wade','Super Nerd Miguel','Sailor Dwayne','Gentleman Arthur'];
  const ITEM_NAME={rod:'Super Rod',candy:'Rare Candy',candy2:'2 Rare Candy',pack:'Free pack'};
  const ITEM_ICON={rod:'super-rod',candy:'rare-candy',candy2:'rare-candy'};
  const HOME5=[false,false,true,true,false];
  const COIN='<svg class="vr-coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffcb05"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#a87800" stroke-width="1.8"/></svg>';
  const fmt=n=>Number(n||0).toLocaleString('en-US');
+ const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
 
  // ---------- save ----------
- const blank=uid=>({v:1,t:0,uid,region:0,starter:null,coins:0,rods:0,candy:0,free:0,starterLeft:STARTER_PACKS,cards:[],lineup:{},badges:[],record:{},pending:null,earned:0});
- function load(){try{const v=JSON.parse(store.get(KEY)||'null');return v&&v.v===1?v:null}catch(e){return null}}
+ const blank=uid=>({v:V,t:0,uid,region:0,starter:null,coins:0,rods:0,candy:0,free:0,starterLeft:STARTER_PACKS,cards:[],lineup:{},badges:[],record:{},pending:null,
+  stats:{packs:0,trained:0,evolved:0,exh:0,exhWon:0,drafts:0},dex:[],claimed:[],daily:null,exhDay:null,earned:0});
+ function load(){try{const v=JSON.parse(store.get(KEY)||'null');return v&&v.v===V?v:null}catch(e){return null}}
  let S=load();
  const user=()=>window.Account?.user||null;
  // The save on this browser only counts for the account that made it.
  const live=()=>{const u=user();return S&&S.starter!=null&&u&&(!S.uid||S.uid===u.id)?S:null};
  function save(){if(!S)return;S.t=Date.now();store.set(KEY,JSON.stringify(S));chip()}
+ const stat=k=>S.stats[k]||0,bump=(k,n=1)=>{S.stats[k]=stat(k)+n};
 
  // ---------- cards ----------
  const card=id=>{const m=BYID.get(id);if(m)setOverall(m);return m};
@@ -47,8 +55,38 @@ window.vrRendering=false;
  function evolved(m,to){let f=m.friendship||0,st=m.evolutionSteps||0;for(let i=0;i<stages(m.num,to);i++){f=Math.min(10,f+(st?3:5));st=Math.min(2,st+1)}return card(developedCard(to,f,st).id)}
  const owned=()=>(live()?.cards||[]).map(card).filter(Boolean);
  const ownerOf=(num,list)=>list.find(m=>root(m.num)===root(num));
- function swapId(a,b){S.cards=S.cards.map(id=>id===a?b:id);for(const s in S.lineup)if(S.lineup[s]===a)S.lineup[s]=b}
+ const seen=n=>{if(!S.dex.includes(n))S.dex.push(n)};
+ function addCard(id){S.cards.push(id);seen(card(id).num)}
+ function swapId(a,b){S.cards=S.cards.map(id=>id===a?b:id);for(const s in S.lineup)if(S.lineup[s]===a)S.lineup[s]=b;seen(card(b).num)}
+ function removeCard(id){S.cards=S.cards.filter(x=>x!==id);for(const s in S.lineup)if(S.lineup[s]===id)delete S.lineup[s]}
  const cardHTML=(m,mini)=>{const was=window.vrRendering;window.vrRendering=true;try{return tcardHTML(m,mini)}finally{window.vrRendering=was}};
+
+ // ---------- chemistry ----------
+ // Players link with teammates who share a type (3 or more: +1, 6 or more: +2) or a region (5 or more: +1, 9 or more: +2).
+ // Each player tops out at 3 chemistry, and every point is worth +2 to his ratings.
+ const genOf=n=>GEN.findIndex(([a,b])=>n>=a&&n<=b);
+ const TYPE_STEPS=[[6,2],[3,1]],GEN_STEPS=[[9,2],[5,1]];
+ const lvl=(n,steps)=>{for(const [k,v] of steps)if(n>=k)return v;return 0};
+ function chemistry(sl){
+  const list=FULL.filter(s=>sl[s]),tc={},gc={},per={};let total=0;
+  for(const s of list){const m=sl[s];for(const t of m.types)tc[t]=(tc[t]||0)+1;const g=genOf(m.num);gc[g]=(gc[g]||0)+1}
+  for(const s of list){const m=sl[s],t=Math.max(...m.types.map(x=>lvl(tc[x],TYPE_STEPS))),g=lvl(gc[genOf(m.num)],GEN_STEPS);per[s]=Math.min(3,t+g);total+=per[s]}
+  const links=[...Object.entries(tc).filter(([,n])=>n>=3).map(([t,n])=>({k:cap(t),n,v:lvl(n,TYPE_STEPS),c:TYPE_COLORS[t]})),
+   ...Object.entries(gc).filter(([,n])=>n>=5).map(([g,n])=>({k:REGIONS[g],n,v:lvl(n,GEN_STEPS),c:'#7aa7ff'}))].sort((a,b)=>b.v-a.v||b.n-a.n);
+  return {per,total,links};
+ }
+ // A copy of a card with extra rating points, the same way training adds them.
+ function boost(b,pts){
+  if(!pts)return b;
+  const m={...b,z:{...b.z},r:{...b.r},fldR:{...b.fldR},pd:{...b.pd}};
+  const valueFor=r=>{const target=Math.min(99,ovr99(r)+pts);if(target<=ovr99(r))return r;const v=target>KNEE?KNEE-(CEIL-KNEE)*Math.log(1-(target-KNEE)/(CEIL-KNEE)):target;return (v-OVR_MID)/OVR_PER_RUN};
+  m.dhR=valueFor(b.dhR);m.spR=valueFor(b.spR);m.rpR=valueFor(b.rpR);m.clR=valueFor(b.clR);m.suR=valueFor(b.suR);m.batR=b.batR+(m.dhR-b.dhR);
+  for(const s in b.fldR){m.fldR[s]=valueFor(b.batR+b.fldR[s])-m.batR;m.pd[s]=b.pd[s]+pts}
+  const bz=pts/18;for(const k in m.z)if(k!=='tall')m.z[k]+=bz;m.zBat=b.zBat+bz;m.arm=b.arm+pts;
+  for(const k in m.r)m.r[k]=Math.min(99,b.r[k]+pts);
+  return m;
+ }
+ const effective=sl=>{const c=chemistry(sl),o={};for(const s in sl)o[s]=boost(sl[s],c.per[s]*CHEM_PTS);return o};
 
  // ---------- club ----------
  const slots=()=>{const o={};for(const s of FULL){const m=S.lineup[s]&&card(S.lineup[s]);if(m)o[s]=m}return o};
@@ -56,8 +94,25 @@ window.vrRendering=false;
  const clubRating=sl=>Object.keys(sl).length?rosterRating(sl,FULL):0;
  const projected=sl=>full(sl)?winsFor(rating(sl,FULL)):0;
  const bench=()=>{const used=new Set(Object.values(S.lineup));return owned().filter(m=>!used.has(m.id)).sort((a,b)=>b.ovr-a.ovr)};
- const best=()=>assign(owned(),FULL);
- function autoFill(){const a=best();S.lineup={};for(const s of FULL)if(a[s])S.lineup[s]=a[s].id}
+ const toSlots=L=>{const o={};for(const s of FULL)if(L[s]){const m=card(L[s]);if(m)o[s]=m}return o};
+ // Best lineup counts chemistry: start from the best ratings, then keep any swap that raises the club.
+ let bestCache={key:'',L:null,score:0};
+ function bestLineup(){
+  const key=S.cards.join()+'|'+FULL.map(s=>S.lineup[s]||0).join();if(bestCache.key===key)return bestCache;
+  const cards=owned(),a=assign(cards,FULL),score=L=>rating(effective(toSlots(L)),FULL);
+  let L={};for(const s of FULL)if(a[s])L[s]=a[s].id;
+  const mine={...S.lineup};if(score(mine)>score(L))L=mine;
+  let top=score(L);
+  for(let pass=0,better=true;better&&pass<6;pass++){better=false;
+   const out=cards.map(m=>m.id).filter(id=>!Object.values(L).includes(id));
+   for(let i=0;i<FULL.length;i++){const x=FULL[i];
+    for(let j=i+1;j<FULL.length;j++){const y=FULL[j],T={...L,[x]:L[y],[y]:L[x]},v=score(T);if(v>top+1e-9){top=v;L=T;better=true}}
+    for(const id of out){if(Object.values(L).includes(id))continue;const T={...L,[x]:id},v=score(T);if(v>top+1e-9){top=v;L=T;better=true}}
+   }
+  }
+  for(const s of FULL)if(!L[s])delete L[s];
+  return bestCache={key,L,score:clubRating(effective(toSlots(L)))};
+ }
 
  // ---------- packs ----------
  let POOL=null;const pool=()=>POOL||(POOL=BASE.filter(m=>m.num<=649&&!m.shiny).map(m=>(setOverall(m),m)));
@@ -70,51 +125,45 @@ window.vrRendering=false;
   }
   return ids;
  }
- // What each card in an opened pack does: new cards join, the rest train, evolve or sell. Worked out in pack order,
- // so a second card from the same family sees what the first one did.
- function plan(ids,choices={}){
-  const list=owned(),out=[];
-  ids.forEach((id,i)=>{
-   const m=card(id);if(!m)return;const o=ownerOf(m.num,list);
-   if(!o){out.push({i,m,kind:'new'});list.push(m);return}
-   const acts=[],f=o.friendship||0;
-   if(m.num===o.num){if(f<10)acts.push('train')}
-   else if(descends(m.num,o.num))acts.push('evolve');
-   else if(descends(o.num,m.num)&&f<10)acts.push('family');
-   acts.push('sell');
-   const act=acts.includes(choices[i])?choices[i]:acts[0];
-   const next=nextFor(o,act,m);
-   out.push({i,m,o,kind:'dupe',acts,act,next});
-   if(next)list[list.indexOf(o)]=next;
-  });
-  return out;
+ // What keeping a card would do, given the club as it is now.
+ function outcome(m,list=owned()){
+  const o=ownerOf(m.num,list);if(!o)return {kind:'new',m};
+  const f=o.friendship||0;
+  if(m.num===o.num)return f<10?{kind:'train',m,o,next:trained(o,2)}:{kind:'maxed',m,o};
+  if(descends(m.num,o.num))return {kind:'evolve',m,o,next:evolved(o,m.num)};
+  if(descends(o.num,m.num))return f<10?{kind:'family',m,o,next:trained(o,1)}:{kind:'maxed',m,o};
+  return {kind:'sibling',m,o};
  }
- const nextFor=(o,act,m)=>act==='train'?trained(o,2):act==='family'?trained(o,1):act==='evolve'?evolved(o,m.num):null;
- function applyPlan(p){
-  for(const x of p){
-   if(x.kind==='new'){S.cards.push(x.m.id);continue}
-   if(x.act==='sell'){S.coins+=SELL[tierOf(x.m)];continue}
-   swapId(x.o.id,x.next.id);
-  }
+ const keepable=x=>['new','train','family','evolve'].includes(x.kind);
+ function applyOutcome(x){
+  if(x.kind==='new')addCard(x.m.id);
+  else if(x.kind==='evolve'){swapId(x.o.id,x.next.id);bump('evolved')}
+  else if(x.kind==='train'||x.kind==='family'){swapId(x.o.id,x.next.id);bump('trained')}
  }
+ // Starter packs keep everything: repeats train or evolve on their own, anything that can't sells.
+ function starterPlan(ids){const list=owned(),out=[];for(const id of ids){const m=card(id),x=outcome(m,list);out.push(x);if(x.kind==='new')list.push(m);else if(x.next)list[list.indexOf(x.o)]=x.next}return out}
+ function ensurePending(kind){if(!S.pending){S.pending={kind,ids:drawPack(kind)};save()}return S.pending}
 
- // ---------- gyms ----------
- const GYM_CACHE={};
- function gymSlots(g){
-  if(GYM_CACHE[g.n])return GYM_CACHE[g.n];
-  const typed=pool().filter(m=>m.types.some(t=>g.types.includes(t)));
-  // Try every rating cap and keep the club closest to the target (the lower cap on a tie).
+ // ---------- clubs to play ----------
+ // Try every rating cap on a set of cards and keep the club (chemistry applied) closest to the target.
+ function buildClub(cards,target){
   let pick=null,gap=1e9;
-  for(let cap=45;cap<=99;cap++){const c=typed.filter(m=>m.ovr<=cap);if(c.length<16)continue;const s=assign(c,FULL);if(!full(s))continue;const d=Math.abs(rosterRating(s,FULL)-g.target);if(d<gap){gap=d;pick=s}}
-  return GYM_CACHE[g.n]=pick;
+  for(let cap=45;cap<=99;cap++){const c=cards.filter(m=>m.ovr<=cap);if(c.length<16)continue;const s=assign(c,FULL);if(!full(s))continue;const e=effective(s),r=rosterRating(e,FULL),d=Math.abs(r-target);if(d<gap){gap=d;pick=e}if(r>target+3)break}
+  return pick;
  }
- const gymRoster=g=>{const s=gymSlots(g);return FULL.map(x=>s[x].id)};
+ const GYM_CACHE={};
+ const gymClub=g=>GYM_CACHE[g.n]||(GYM_CACHE[g.n]=buildClub(pool().filter(m=>m.types.some(t=>g.types.includes(t))),g.target));
  const nextGym=()=>GYMS.find(g=>!S.badges.includes(g.n))||null;
  const unlocked=g=>S.badges.includes(g.n)||g===nextGym();
- // Chance to win the series: the same ballgame engine as the real thing, played out quietly.
+ function exhClub(){
+  const me=clubRating(effective(slots())),target=me+Math.floor(Math.random()*7)-3;
+  const cards=shuffle(pool().slice(),rngFrom((Math.random()*2**32)>>>0)).slice(0,110);
+  return {name:TRAINERS[Math.floor(Math.random()*TRAINERS.length)],slots:buildClub(cards,target)};
+ }
+ // Chance to win a gym series: the same ballgame engine, played out quietly.
  const ODDS_CACHE=new Map();
  function seriesOdds(me,them,n=120){
-  const key=FULL.map(s=>me[s].id).join()+'|'+FULL.map(s=>them[s].id).join();
+  const key=FULL.map(s=>me[s].id+':'+posOvr(me[s],s)).join()+'|'+FULL.map(s=>them[s].id).join();
   if(ODDS_CACHE.has(key))return ODDS_CACHE.get(key);
   const r=rngFrom(hash(key)),a=Ballgame.club(me,'me'),b=Ballgame.club(them,'them');let won=0;
   for(let k=0;k<n;k++){
@@ -130,68 +179,85 @@ window.vrRendering=false;
   const p=won/n;ODDS_CACHE.set(key,p);return p;
  }
 
- // The live field's look is keyed to #field and #pen. Copy those rules for the Victory Road field (.vrf / .vrp).
- function cloneFieldCss(){
-  const swap=sel=>sel.replace(/#field\b/g,'.vrf').replace(/#pen\b/g,'.vrp').replace(/#staff\b/g,'.vrs').replace(/#bullpen\b/g,'.vrb');
-  const walk=(rules,target)=>{for(const r of [...rules]){
-   if(r.cssRules&&r.conditionText!==undefined){walk(r.cssRules,r);continue}
-   const sel=r.selectorText;if(!sel||!/#(field|pen|staff|bullpen)\b/.test(sel))continue;
-   try{target.insertRule(swap(sel)+'{'+r.style.cssText+'}',target.cssRules.length)}catch(e){}
-  }};
-  for(const ss of [...document.styleSheets]){try{walk(ss.cssRules,ss)}catch(e){}}
- }
- cloneFieldCss();
+ // ---------- missions ----------
+ const MISSIONS=[
+  ['p5','Open 5 packs',5,()=>stat('packs'),{coins:150}],
+  ['e3','Win 3 exhibitions',3,()=>stat('exhWon'),{coins:100}],
+  ['t3','Train cards 3 times',3,()=>stat('trained'),{coins:100}],
+  ['g1','Earn your first badge',1,()=>S.badges.length,{coins:100}],
+  ['d1','Finish a draft season',1,()=>stat('drafts'),{coins:100}],
+  ['ev2','Evolve 2 cards',2,()=>stat('evolved'),{coins:150}],
+  ['ch44','Reach 44 team chemistry',44,()=>chemistry(slots()).total,{coins:150}],
+  ['c70','Reach a 70 club rating',70,()=>clubRating(effective(slots())),{coins:200}],
+  ['dx40','Collect 40 different Pokémon',40,()=>S.dex.length,{free:1}],
+  ['p20','Open 20 packs',20,()=>stat('packs'),{rods:1}],
+  ['max','Max a card at +10',1,()=>owned().some(m=>(m.friendship||0)>=10)?1:0,{free:1}],
+  ['g4','Earn 4 badges',4,()=>S.badges.length,{candy:1}],
+  ['ch48','Max out team chemistry at 48',48,()=>chemistry(slots()).total,{rods:1}],
+  ['c80','Reach an 80 club rating',80,()=>clubRating(effective(slots())),{candy:1}],
+  ['e15','Win 15 exhibitions',15,()=>stat('exhWon'),{free:2}],
+  ['p50','Open 50 packs',50,()=>stat('packs'),{candy:1}],
+  ['dx100','Collect 100 different Pokémon',100,()=>S.dex.length,{free:2}],
+  ['c90','Reach a 90 club rating',90,()=>clubRating(effective(slots())),{free:3}],
+  ['g8','Earn all 8 badges',8,()=>S.badges.length,{coins:1000}]].map(([id,t,goal,v,rw])=>({id,t,goal,v,rw}));
+ const rewardText=rw=>[rw.coins?`${fmt(rw.coins)} coins`:'',rw.free?`${rw.free} free pack${rw.free>1?'s':''}`:'',rw.rods?`${rw.rods} Super Rod`:'',rw.candy?`${rw.candy} Rare Candy`:''].filter(Boolean).join(' + ');
+ const give=rw=>{S.coins+=rw.coins||0;S.free+=rw.free||0;S.rods+=rw.rods||0;S.candy+=rw.candy||0};
+ const claimable=()=>MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()>=m.goal);
+ const dailyReady=()=>S.daily?.day!==day();
+ const exhLeft=()=>EXH_DAY-(S.exhDay?.day===day()?S.exhDay.n:0);
 
- // ---------- the sheet ----------
- const ui={view:null,region:0,pick:null,sel:null,gym:null,result:null,msg:'',candy:null};
- const sheet=document.createElement('div');sheet.className='bg vr';sheet.id='vr';sheet.hidden=true;sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','Victory Road');
- sheet.innerHTML='<div class="bg-in"><header class="bg-top"><span>Victory Road</span><span class="vr-topr"><span class="vr-coins" id="vrCoins"></span><button type="button" class="btn" id="vrClose">Close</button></span></header><div id="vrBody" class="vr-body"></div></div>';
- document.body.appendChild(sheet);
+ // ---------- the screen ----------
+ // Victory Road is its own page under the Road tab: the tab bar stays, and a reload comes back here.
+ const ui={view:'home',region:0,pick:null,sel:null,gym:null,result:null,msg:'',candy:null,keep:null,release:null};
+ const page=document.createElement('div');page.className='vr-page';page.id='vr';page.hidden=true;page.setAttribute('role','region');page.setAttribute('aria-label','Victory Road');
+ page.innerHTML='<div class="vr-in" id="vrIn"></div>';
+ document.body.appendChild(page);
  function open(){
-  S=load();ui.sel=null;ui.msg='';if(ui.view!=='result')ui.view=null;
-  document.querySelectorAll('.sheet').forEach(x=>{if(!x.hidden)x.hidden=true});
-  sheet.hidden=false;document.documentElement.classList.add('lg-lock');draw();sheet.scrollTop=0;$('vrClose').focus({preventScroll:true});
+  S=load();ui.sel=null;ui.msg='';if(ui.view==='result'&&!ui.result)ui.view='home';
+  page.hidden=false;document.body.classList.add('vr-on');document.documentElement.classList.add('lg-lock');
+  store.set(TAB,'road');draw();page.scrollTop=0;
  }
  function close(){
-  sheet.hidden=true;
-  const under=[...document.querySelectorAll('.bg')].some(el=>el!==sheet&&!el.hidden&&getComputedStyle(el).display!=='none');
+  if(page.hidden)return;page.hidden=true;document.body.classList.remove('vr-on');store.set(TAB,'draft');
+  const under=[...document.querySelectorAll('.bg')].some(el=>!el.hidden&&getComputedStyle(el).display!=='none');
   document.documentElement.classList.toggle('lg-lock',under);
  }
- window.openVR=open;
- $('vrClose').onclick=close;
- sheet.addEventListener('keydown',e=>{if(e.key==='Escape'&&!revealEl){if(ui.view&&ui.view!=='home'){ui.view=null;draw()}else close()}});
- let reopen=false;
- document.addEventListener('ballclub-signed-in',()=>{S=load();if(reopen){reopen=false;open()}else if(!sheet.hidden)draw();chip()});
- document.addEventListener('ballclub-account-cancel',()=>{if(reopen){reopen=false;open()}});
- document.addEventListener('pbc-vr-synced',()=>{S=load();if(!sheet.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
+ window.openVR=open;window.closeVR=close;
+ const go=v=>{ui.view=v;ui.sel=null;ui.keep=null;draw();page.scrollTop=0};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
+ document.addEventListener('ballclub-signed-in',()=>{S=load();if(!page.hidden)draw();chip()});
+ document.addEventListener('pbc-vr-synced',()=>{S=load();if(!page.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
 
  const dash=(n,on)=>`<div class="vr-dash" style="--n:${n}" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join('')}</div>`;
- const step=(label,n,of)=>`<div class="vr-step"><b>${label}</b>${n!=null?`<strong>${n}</strong><span>/ ${of}</span>`:''}</div>`;
+ const stepHTML=(label,n,of)=>`<div class="vr-step"><b>${label}</b>${n!=null?`<strong>${n}</strong><span>/ ${of}</span>`:''}</div>`;
  const types=g=>g.types.map(cap).join(' and ');
  const art=n=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${n}.png`;
  const itemImg=k=>ITEM_ART[k]?`<img src="${ITEM_ART[k]}" alt="">`:'';
+ const BACK={club:['home','Road'],packs:['home','Road'],gyms:['home','Road'],earn:['home','Road'],gym:['gyms','Gyms'],candy:['home','Road'],result:['home','Road']};
 
  function draw(){
-  const body=$('vrBody');if(!body)return;
-  const u=user();let html;
-  if(!u)html=introHTML();
+  const box=$('vrIn');if(!box)return;
+  const u=user();let body,ready=false;
+  if(!u)body=introHTML();
   else{
    if(S&&S.uid&&S.uid!==u.id)S=null;
-   if(!S||S.starter==null)html=pickHTML();
-   else if(S.pending)html=packHTML(S.pending.kind);
-   else if(S.starterLeft>0)html=packHTML('starter');
-   else if(ui.view==='gym')html=gymHTML(GYMS[ui.gym-1]);
-   else if(ui.view==='result'&&ui.result)html=resultHTML();
-   else if(ui.view==='candy')html=candyHTML();
-   else html=homeHTML();
+   if(!S||S.starter==null)body=pickHTML();
+   else if(S.pending?.kind==='starter'||S.starterLeft>0)body=packHTML();
+   else{ready=true;
+    if(S.pending&&ui.view!=='packs')ui.view='packs';
+    body=ui.view==='club'?clubHTML():ui.view==='packs'?packsHTML():ui.view==='gyms'?gymsHTML():ui.view==='earn'?earnHTML():ui.view==='gym'?gymHTML(GYMS[ui.gym-1]):ui.view==='result'&&ui.result?resultHTML():ui.view==='candy'?candyHTML():homeHTML();
+   }
   }
-  body.innerHTML=html;wire();chip();
+  const back=ready&&BACK[ui.view],s=live(),msg=ui.msg;ui.msg='';
+  if(msg)body=`<p class="vr-msg" role="status">${msg}</p>`+body;
+  box.innerHTML=`<header class="vr-top">${back?`<button type="button" class="vr-backbtn" id="vrBack"><span aria-hidden="true">‹</span> ${back[1]}</button>`:'<span class="vr-brand">Victory Road</span>'}<span class="vr-topr">${s?`<span class="vr-coins" aria-label="${s.coins} coins">${COIN}${fmt(s.coins)}</span>`:''}<button type="button" class="btn vr-exit" id="vrClose">Back to draft</button></span></header><div class="vr-body">${body}</div>`;
+  wire();chip();
  }
 
  // ---------- screens ----------
  function introHTML(){
   return `<section class="panel vr-intro"><img src="vr-starter-pack.webp" alt="" class="vr-intro-pack"><div><h2 class="vr-title">Victory Road</h2>
-   <p class="vr-sub">Pick a starter, open starter packs and build a club that lasts. Beat the eight Kanto gyms in best-of-5 series to earn coins, items and badges.</p></div></section>
+   <p class="vr-sub">Pick a starter, open starter packs and build a club that lasts. Beat the eight Kanto gyms to earn coins, items and badges.</p></div></section>
    <p class="vr-note">Your club saves to your account, so sign in to start.</p>
    <button type="button" class="btn primary vr-cta" id="vrSignIn">Sign in to play</button>`;
  }
@@ -203,90 +269,130 @@ window.vrRendering=false;
  function pickHTML(){
   const list=STARTERS[ui.region];if(!list.includes(ui.pick))ui.pick=list[1];
   const forms=line(ui.pick),m=forms[0],c=TYPE_COLORS[m.types[0]]||'#777';
-  return `<div>${step('STEP',1,4)}${dash(4,1)}</div>
-   <div><h2 class="vr-title">Choose your starter</h2><p class="vr-sub">Your first card. The rest of your club comes from packs.</p></div>
+  return `<div>${stepHTML('STEP',1,4)}${dash(4,1)}</div>
+   <div><h2 class="vr-title">Choose your starter</h2><p class="vr-sub">Your region sets your starter packs. Players from one region link up for chemistry.</p></div>
    <div class="seg vr-seg" role="group" aria-label="Region">${REGIONS.map((r,i)=>`<button type="button" data-region="${i}" aria-pressed="${i===ui.region}">${r}</button>`).join('')}</div>
    <div class="vr-starters" role="radiogroup" aria-label="${REGIONS[ui.region]} starters">${list.map(n=>{const s=card(n);return `<button type="button" role="radio" class="vr-st${n===ui.pick?' on':''}" aria-checked="${n===ui.pick}" data-st="${n}" aria-label="${esc(s.name)}, rated ${s.ovr}">${cardHTML(s,true)}</button>`}).join('')}</div>
    <section class="panel vr-line" aria-label="How ${esc(m.name)} evolves"><p class="vr-label">${esc(m.name)}'s line</p><div class="vr-forms">${forms.map((x,i)=>`${i?'<i aria-hidden="true">›</i>':''}<span><span class="vr-orb" style="--c:${c}"><img src="${SPRITE_URL(x.num)}" alt=""></span><small>${esc(x.name)}</small><b class="${x.ovr>=80?'hi':''}">${x.ovr}</b></span>`).join('')}</div>
-    <p class="vr-sub">Evolve it by pulling the next form in a pack, or with a Rare Candy from a gym.</p></section>
+    <p class="vr-sub">Evolve it by keeping the next form from a pack, or with a Rare Candy.</p></section>
    <button type="button" class="btn primary vr-cta" id="vrChoose">Choose ${esc(m.name)}</button>`;
  }
- function packHTML(kind){
-  const starter=kind==='starter',no=STARTER_PACKS-S.starterLeft+1,bonus=starter&&S.bonus>0;
-  const first=starter&&no===1&&!S.pending,s=card(S.starter);
+ const tearHTML=src=>`<div class="vr-tearwrap"><button type="button" class="pack vr-tear" id="vrPack" data-src="${src}" aria-label="Open the pack"></button></div><p class="vr-cue">Swipe across the seam · or tap</p>`;
+ function packHTML(){
+  const no=STARTER_PACKS-S.starterLeft+1,bonus=S.bonus>0,first=no===1&&!S.pending,s=card(S.starter);
   return `<section class="panel vr-packp">
-    ${starter?(bonus?step('BONUS PACK'):step('PACK',no,STARTER_PACKS))+(bonus?'':dash(STARTER_PACKS,no)):step(kind==='free'?'FREE PACK':'VICTORY ROAD PACK')}
+    ${bonus?stepHTML('BONUS PACK'):stepHTML('PACK',no,STARTER_PACKS)+dash(STARTER_PACKS,no)}
     ${first?`<div class="vr-joined">${tok(s)}<span><b>${esc(s.name)} joined your club</b><small>STARTER · ${s.ovr} ${s.hspot}</small></span></div>`:''}
-    <button type="button" class="vr-pack" id="vrPack" aria-label="Open the pack"><img src="${starter?'vr-starter-pack.webp':'pack-foil-v6.webp'}" alt=""></button>
-    <p class="vr-cue">Tap the pack to open it</p>
-    <p class="vr-label vr-center">${bonus?'You need 16 players, so here is one more':starter?'Mostly bronze · enough for all 16 spots':'5 cards · any region · gold 1 in 20'}</p>
+    ${tearHTML('vr-starter-pack.webp')}
+    <p class="vr-label vr-center">${bonus?'You need 16 players, so here is one more':'Starter packs: you keep every card'}</p>
    </section>`;
  }
- function scoreboard(sl){
-  const w=projected(sl);
-  return `<div class="vr-board" role="group" aria-label="Club summary"><span><small>CLUB</small><b>${clubRating(sl)}</b></span><span><small>PROJECTED</small><b>${w?w+'–'+(162-w):'—'}</b></span><span><small>BADGES</small><b>${S.badges.length} / 8</b></span></div>`;
- }
- function tagHTML(sl,s,xy){
-  const m=sl[s],sel=ui.sel?.slot===s,r=m?posOvr(m,s):0,target=ui.sel&&!sel;
-  return `<button type="button" class="tag${m?'':' empty'}${sel?' moving':''}${target?' open':''}" data-slot="${s}" data-vrslot="${s}"${xy?` style="left:${xy[0]}%;top:${xy[1]}%"`:''} aria-label="${SLOT_NAME[s]}: ${m?esc(m.name)+', '+r:'open'}${sel?', selected':''}">${m?tok(m,`<span class="pos">${lbl(s)}</span><span class="pr ${ovCls(r)}">${r}</span>`):`<span class="tok"><span class="pos">${lbl(s)}</span></span>`}<span class="nm">${m?esc(m.name):'Open'}</span></button>`;
- }
- function fieldHTML(sl){
-  const park=document.querySelector('#field .park')?.outerHTML||'';
-  return `<div class="field vrf">${park}${[...FIELD_SLOTS,'SP1'].map(s=>tagHTML(sl,s,POS_XY[s])).join('')}</div>
-   <div class="pen vrp" style="grid-template-columns:4fr 2fr"><div class="pengrp rot"><div class="penhead"><b>Rotation</b></div><div class="staff vrs" style="grid-template-columns:repeat(4,minmax(0,1fr))">${['SP2','SP3','SP4','SP5'].map(s=>tagHTML(sl,s)).join('')}</div></div><div class="pengrp bull"><div class="penhead"><b>Bullpen</b></div><div class="staff vrb" style="grid-template-columns:repeat(2,minmax(0,1fr))">${['RP1','RP2'].map(s=>tagHTML(sl,s)).join('')}</div></div></div>`;
- }
- function homeHTML(){
-  const sl=slots(),b=bench(),g=nextGym(),cur=clubRating(sl),top=clubRating(best()),canBuy=S.free>0||S.coins>=PACK_PRICE;
-  const fresh=!S.badges.length&&!Object.keys(S.record).length;
-  const msg=ui.msg;ui.msg='';
-  return `${msg?`<p class="vr-msg" role="status">${msg}</p>`:''}
-   ${scoreboard(sl)}
-   ${g?`<button type="button" class="panel vr-next" data-gym="${g.n}" style="--gc:${TYPE_COLORS[g.types[0]]}">
-     <img src="${art(g.ace)}" alt="" class="vr-ace"><span class="vr-next-in"><span class="vr-label">${fresh?'STEP 4 / 4 · ':''}GYM ${g.n} / 8</span><b class="vr-title">${g.town} Gym</b><span class="vr-sub">${esc(g.leader)} · ${types(g)}</span>
-     <span class="vr-rew">${COIN}${fmt(g.coins)}${g.item?`<i>+</i>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):''}${ITEM_NAME[g.item]}`:''}</span><span class="vr-go">Challenge ›</span></span></button>`
-    :`<section class="panel vr-champ"><b class="vr-title">All 8 badges</b><p class="vr-sub">Rematch any gym for coins, and keep building your club.</p></section>`}
-   ${fresh?'<p class="vr-note">A rough start on purpose. Packs, training and evolving build it up.</p>':''}
-   <section class="vr-sec" aria-labelledby="vrClubH"><div class="vr-sec-h"><h3 id="vrClubH">Your club</h3>${top>cur?`<button type="button" class="btn vr-auto" id="vrAuto">Best lineup · ${top}</button>`:''}</div>
-    <p class="vr-tip" aria-live="polite">${ui.sel?ui.sel.slot?`Tap a spot or a bench player to swap with ${esc(sl[ui.sel.slot]?.name||lbl(ui.sel.slot))}.`:'Now tap the spot for this player.':'Tap two players to swap them. Tap a bench player to put him in.'}</p>
-    ${fieldHTML(sl)}
-    <div class="vr-bench"><h4>Bench · ${b.length}</h4>${b.length?`<div class="vr-bench-row">${b.map(m=>`<button type="button" class="vr-bc${ui.sel?.id===m.id?' on':''}" data-bench="${m.id}" aria-label="${esc(m.name)}, ${m.ovr} ${m.hspot}${ui.sel?.slot?', '+posOvr(m,ui.sel.slot)+' at '+lbl(ui.sel.slot):''}">${tok(m)}<span><b>${esc(m.name)}</b><small>${ui.sel?.slot?`${lbl(ui.sel.slot)} ${posOvr(m,ui.sel.slot)}`:`${m.hspot} ${m.ovr}`}${m.friendship?` · +${m.friendship}`:''}</small></span></button>`).join('')}</div>`:'<p class="vr-tip">No one on the bench. New players from packs land here.</p>'}</div>
-   </section>
-   <section class="vr-sec" aria-labelledby="vrShopH"><div class="vr-sec-h"><h3 id="vrShopH">Store and bag</h3></div>
-    <div class="vr-buy"><img src="pack-foil-v6.webp" alt=""><span><b>Victory Road pack</b><small>5 cards · any region · gold 1 in 20</small></span><button type="button" class="btn primary sm" id="vrBuy"${canBuy?'':' disabled'}>${S.free>0?'Open free pack':`${COIN}${PACK_PRICE}`}</button></div>
-    <div class="pk-hud vr-hud" role="group" aria-label="Your items">${hudChip('super-rod',S.rods,'Super Rod')}${hudChip('rare-candy',S.candy,'Rare Candy',S.candy>0&&candyList().length>0)}<span class="chip${S.free?'':' out'}" role="img" aria-label="Free packs, ${S.free}"><span class="ico"><img class="pk" src="pack-foil-v6.webp" alt=""><b>${S.free}</b></span><small>Free packs</small></span></div>
-    <p class="vr-tip">Super Rod: swap a pack you just opened. Duplicates train a card (+2, up to +10) or sell: 25 bronze, 75 silver, 250 gold. Draft seasons add a few coins too.</p>
-   </section>
-   <section class="vr-sec" aria-labelledby="vrRoadH"><div class="vr-sec-h"><h3 id="vrRoadH">Gym road</h3></div>
-    <ol class="vr-gyms">${GYMS.map(x=>{const won=S.badges.includes(x.n),open=unlocked(x),rec=S.record[x.n];return `<li><button type="button" data-gym="${x.n}"${open?'':' disabled'} class="${won?'won':open?'next':''}"><span class="vr-gpin" style="--gc:${TYPE_COLORS[x.types[0]]}" aria-hidden="true"><i>${won?'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':x.n}</i></span><span><b>${x.town} Gym</b><small>${esc(x.leader)} · ${types(x)}${rec?` · ${rec.w}–${rec.l} in series`:''}</small></span><em>${won?`Rematch · ${fmt(Math.round(x.coins*REMATCH))}`:open?'Next':'Locked'}</em></button></li>`}).join('')}</ol>
-   </section>
-   <p class="vr-foot">${S.cards.length} cards in your collection · ${fmt(S.earned||0)} coins from draft seasons</p>`;
+ function scoreboard(cells){return `<div class="vr-board" role="group" aria-label="Club summary">${cells.map(([k,v])=>`<span><small>${k}</small><b>${v}</b></span>`).join('')}</div>`}
+ function gymCard(g,fresh){
+  return `<button type="button" class="panel vr-next" data-gym="${g.n}" style="--gc:${TYPE_COLORS[g.types[0]]}">
+   <img src="${art(g.ace)}" alt="" class="vr-ace"><span class="vr-next-in"><span class="vr-label">${fresh?'STEP 4 / 4 · ':''}GYM ${g.n} / 8</span><b class="vr-title">${g.town} Gym</b><span class="vr-sub">${esc(g.leader)} · ${types(g)}</span>
+   <span class="vr-rew">${COIN}${fmt(g.coins)}${g.item?`<i>+</i>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):''}${ITEM_NAME[g.item]}`:''}</span><span class="vr-go">Challenge ›</span></span></button>`;
  }
  const hudChip=(k,n,label,use)=>{const inner=`<span class="ico">${itemImg(k)}<b>${n}</b></span><small>${label}${use?'<i>Tap to use</i>':''}</small>`;return use?`<button type="button" class="use" id="vrCandy" aria-label="Use ${label}, ${n} left">${inner}</button>`:`<span class="chip${n?'':' out'}" role="img" aria-label="${label}, ${n}">${inner}</span>`};
+ const hud=()=>`<div class="pk-hud vr-hud" role="group" aria-label="Your items">${hudChip('super-rod',S.rods,'Super Rod')}${hudChip('rare-candy',S.candy,'Rare Candy',S.candy>0&&candyList().length>0)}<span class="chip${S.free?'':' out'}" role="img" aria-label="Free packs, ${S.free}"><span class="ico"><img class="pk" src="pack-foil-v6.webp" alt=""><b>${S.free}</b></span><small>Free packs</small></span></div>`;
+ const ICON={
+  club:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44 6 26a25 25 0 0 1 36 0Z" fill="#2c7341"/><path d="M24 40 13 29l11-11 11 11Z" fill="#b8693f"/><path d="M24 34l-5-5 5-5 5 5Z" fill="#348049"/><circle cx="24" cy="11" r="3" fill="#f4eedc"/><circle cx="13" cy="20" r="3" fill="#f4eedc"/><circle cx="35" cy="20" r="3" fill="#f4eedc"/><circle cx="24" cy="38" r="3" fill="#f4eedc"/></svg>',
+  gyms:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l17 10v20L24 44 7 34V14Z" fill="#2b3240"/><path d="M24 8l13 8v16l-13 8-13-8V16Z" fill="#c5b78c"/><path d="M24 8l13 8-13 8Z" fill="#fff" opacity=".35"/><path d="M11 16l13-8v16Z" fill="#fff" opacity=".5"/><path d="M37 32l-13 8V24Z" fill="#000" opacity=".2"/></svg>',
+  earn:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="20" cy="26" r="15" fill="#ffcb05"/><circle cx="20" cy="26" r="10" fill="none" stroke="#a87800" stroke-width="2.5"/><circle cx="32" cy="17" r="11" fill="#ffd84a" stroke="#0b1b33" stroke-width="2"/><circle cx="32" cy="17" r="7" fill="none" stroke="#a87800" stroke-width="2"/></svg>'};
+ function homeHTML(){
+  const sl=slots(),eff=effective(sl),c=chemistry(sl),g=nextGym(),b=bench(),fresh=!S.badges.length&&!Object.keys(S.record).length;
+  const claims=claimable().length,daily=dailyReady();
+  const tile=(v,iconHTML,title,sub,dot)=>`<button type="button" class="vr-tile2" data-go="${v}">${dot?'<i class="vr-dot" aria-hidden="true"></i>':''}<span class="vr-ti">${iconHTML}</span><b>${title}</b><small>${sub}</small></button>`;
+  return `${scoreboard([['CLUB',clubRating(eff)],['CHEMISTRY',`${c.total}<em>/48</em>`],['BADGES',`${S.badges.length}<em>/8</em>`]])}
+   ${g?gymCard(g,fresh):`<section class="panel vr-champ"><b class="vr-title">All 8 badges</b><p class="vr-sub">Rematch any gym for coins and keep building your club.</p></section>`}
+   ${fresh?'<p class="vr-note">A rough start on purpose. Packs, training and chemistry build it up.</p>':''}
+   <div class="vr-tiles2">
+    ${tile('club',ICON.club,'Club',`16 starters · bench ${b.length}/${BENCH_MAX}`)}
+    ${tile('packs',`<img src="pack-foil-v6.webp" alt="">`,'Packs',S.free?`${S.free} free pack${S.free>1?'s':''} ready`:`${PACK_PRICE} coins · keep 1`,S.free>0)}
+    ${tile('gyms',ICON.gyms,'Gyms',`${S.badges.length} of 8 badges`)}
+    ${tile('earn',ICON.earn,'Earn',claims?`${claims} reward${claims>1?'s':''} to claim`:daily?'Daily pack ready':'Missions · exhibitions',claims>0||daily)}
+   </div>
+   ${hud()}`;
+ }
+ function tagHTML(sl,eff,per,s,xy){
+  const m=sl[s],e=eff[s],sel=ui.sel?.slot===s,r=e?posOvr(e,s):0,target=ui.sel&&!sel,ch=per[s]||0;
+  const pip=m?`<i class="vr-cp" data-c="${ch}" aria-hidden="true"><b></b><b></b><b></b></i>`:'';
+  return `<button type="button" class="tag${m?'':' empty'}${sel?' moving':''}${target?' open':''}" data-slot="${s}" data-vrslot="${s}"${xy?` style="left:${xy[0]}%;top:${xy[1]}%"`:''} aria-label="${SLOT_NAME[s]}: ${m?`${esc(m.name)}, ${r}, chemistry ${ch} of 3`:'open'}${sel?', selected':''}">${m?tok(m,`<span class="pos">${lbl(s)}</span><span class="pr ${ovCls(r)}">${r}</span>${pip}`):`<span class="tok"><span class="pos">${lbl(s)}</span></span>`}<span class="nm">${m?esc(m.name):'Open'}</span></button>`;
+ }
+ function fieldHTML(sl,eff,per){
+  const park=document.querySelector('#field .park')?.outerHTML||'';
+  return `<div class="field vrf">${park}${[...FIELD_SLOTS,'SP1'].map(s=>tagHTML(sl,eff,per,s,POS_XY[s])).join('')}</div>
+   <div class="pen vrp" style="grid-template-columns:4fr 2fr"><div class="pengrp rot"><div class="penhead"><b>Rotation</b></div><div class="staff vrs" style="grid-template-columns:repeat(4,minmax(0,1fr))">${['SP2','SP3','SP4','SP5'].map(s=>tagHTML(sl,eff,per,s)).join('')}</div></div><div class="pengrp bull"><div class="penhead"><b>Bullpen</b></div><div class="staff vrb" style="grid-template-columns:repeat(2,minmax(0,1fr))">${['RP1','RP2'].map(s=>tagHTML(sl,eff,per,s)).join('')}</div></div></div>`;
+ }
+ function clubHTML(){
+  const sl=slots(),c=chemistry(sl),eff=effective(sl),cur=clubRating(eff),b=bench(),best=bestLineup(),w=projected(eff),pick=ui.sel?.id?card(ui.sel.id):null;
+  return `<div class="vr-sec-h"><h2 class="vr-title">Your club</h2>${best.score>cur?`<button type="button" class="btn vr-auto" id="vrAuto">Best lineup · ${best.score}</button>`:''}</div>
+   ${scoreboard([['CLUB',cur],['PROJECTED',w?`${w}–${162-w}`:'—'],['CHEMISTRY',`${c.total}<em>/48</em>`]])}
+   <p class="vr-tip" aria-live="polite">${ui.sel?ui.sel.slot?`Tap a spot or a bench player to swap with ${esc(sl[ui.sel.slot]?.name||lbl(ui.sel.slot))}.`:`Tap the spot for ${esc(pick?.name||'him')}, or release him below.`:'Tap two players to swap them. Tap a bench player to put him in.'}</p>
+   ${fieldHTML(sl,eff,c.per)}
+   <section class="panel vr-chem" aria-labelledby="vrChemH"><div class="vr-sec-h"><h3 id="vrChemH">Chemistry</h3><span class="vr-label">${c.total} / 48</span></div>
+    <div class="vr-links">${c.links.length?c.links.map(l=>`<span class="vr-link" style="--lc:${l.c}"><b>${esc(l.k)}</b> ×${l.n}<i>+${l.v}</i></span>`).join(''):'<span class="vr-tip">No links yet.</span>'}</div>
+    <p class="vr-tip">Teammates who share a type (3 or more, then 6) or a region (5 or more, then 9) link up. Each player holds up to 3 chemistry, and each point adds 2 to his ratings. The dots on each player show his chemistry.</p></section>
+   <section class="vr-bench" aria-labelledby="vrBenchH"><div class="vr-sec-h"><h3 id="vrBenchH">Bench · ${b.length} / ${BENCH_MAX}</h3></div>
+    ${b.length?`<div class="vr-bench-row">${b.map(m=>`<button type="button" class="vr-bc${ui.sel?.id===m.id?' on':''}" data-bench="${m.id}" aria-label="${esc(m.name)}, ${m.ovr} ${m.hspot}${ui.sel?.slot?', '+posOvr(m,ui.sel.slot)+' at '+lbl(ui.sel.slot):''}">${tok(m)}<span><b>${esc(m.name)}</b><small>${ui.sel?.slot?`${lbl(ui.sel.slot)} ${posOvr(m,ui.sel.slot)}`:`${m.hspot} ${m.ovr}`}${m.friendship?` · +${m.friendship}`:''}</small></span></button>`).join('')}</div>`:'<p class="vr-tip">No one on the bench. Cards you keep from packs land here.</p>'}
+    ${pick?`<div class="vr-release"><span>Release ${esc(pick.name)} for ${QUICK[tierOf(pick)]} coins?</span><button type="button" class="btn" id="vrRelease">Release</button></div>`:''}
+   </section>`;
+ }
+ function packsHTML(){
+  const p=S.pending;
+  if(p)return `<h2 class="vr-title">${p.kind==='free'?'Free pack':'Victory Road pack'}</h2><section class="panel vr-packp">${tearHTML('pack-foil-v6.webp')}<p class="vr-label vr-center">Keep 1 card · the other 4 sell for coins</p></section>`;
+  const canBuy=S.coins>=PACK_PRICE;
+  return `<h2 class="vr-title">Packs</h2>
+   <section class="panel vr-store"><img src="pack-foil-v6.webp" alt="" class="vr-store-pack"><div><b class="vr-title">Victory Road pack</b><p class="vr-sub">5 cards from any region. Keep 1, and the other 4 sell for coins.</p>
+    <p class="vr-odds2"><span class="t-b">Bronze 55%</span><span class="t-s">Silver 40%</span><span class="t-g">Gold 5%</span></p></div>
+    <div class="vr-store-btns">${S.free?`<button type="button" class="btn primary vr-cta" id="vrFree">Open a free pack · ${S.free} left</button>`:''}<button type="button" class="btn ${S.free?'':'primary '}vr-cta" id="vrBuy"${canBuy?'':' disabled'}>Buy for ${COIN}${PACK_PRICE}</button></div></section>
+   ${canBuy||S.free?'':`<p class="vr-tip vr-center">You need ${PACK_PRICE-S.coins} more coins. Play an exhibition or check your missions in Earn.</p>`}
+   ${hud()}
+   <p class="vr-tip">Super Rod: swap the pack you just opened for a new one, before you keep a card. Quick sell: bronze ${QUICK.bronze}, silver ${QUICK.silver}, gold ${QUICK.gold}.</p>`;
+ }
+ function gymsHTML(){
+  return `<h2 class="vr-title">Gyms</h2><p class="vr-sub">Best-of-5 series. First wins pay coins, an item and a badge. Rematches pay a quarter of the coins.</p>
+   <ol class="vr-gyms">${GYMS.map(x=>{const won=S.badges.includes(x.n),open=unlocked(x),rec=S.record[x.n];return `<li><button type="button" data-gym="${x.n}"${open?'':' disabled'} class="${won?'won':open?'next':''}"><span class="vr-gpin" style="--gc:${TYPE_COLORS[x.types[0]]}" aria-hidden="true"><i>${won?'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':x.n}</i></span><span><b>${x.town} Gym</b><small>${esc(x.leader)} · ${types(x)}${rec?` · ${rec.w}–${rec.l} in series`:''}</small></span><em>${won?`Rematch · ${fmt(Math.round(x.coins*REMATCH))}`:open?'Next':'Locked'}</em></button></li>`}).join('')}</ol>`;
+ }
+ function earnHTML(){
+  const list=MISSIONS.slice().sort((a,b)=>{const r=m=>S.claimed.includes(m.id)?2:m.v()>=m.goal?0:1;return r(a)-r(b)}),streak=S.daily?.day===yesterday()||S.daily?.day===day()?S.daily.streak:0;
+  return `<h2 class="vr-title">Earn</h2>
+   <section class="panel vr-earn"><div class="vr-earn-ic"><img src="pack-foil-v6.webp" alt=""></div><div><b>Daily pack</b><small>${dailyReady()?`Day ${streak+1} of your streak. Every 7th day adds a Super Rod.`:`Day ${streak} done. Come back tomorrow.`}</small></div><button type="button" class="btn primary sm" id="vrDaily"${dailyReady()?'':' disabled'}>${dailyReady()?'Claim':'Claimed'}</button></section>
+   <section class="panel vr-earn"><div class="vr-earn-ic">${ICON.club}</div><div><b>Exhibition</b><small>One game against a club near your level. Win ${EXH_WIN} coins, lose ${EXH_LOSS}. ${exhLeft()} of ${EXH_DAY} left today.</small></div><button type="button" class="btn primary sm" id="vrExh"${exhLeft()>0&&full(slots())?'':' disabled'}>Play</button></section>
+   <div class="vr-sec-h"><h3>Missions</h3><span class="vr-label">${S.claimed.length} / ${MISSIONS.length}</span></div>
+   <ol class="vr-missions">${list.map(m=>{const v=Math.min(m.goal,m.v()),done=v>=m.goal,got=S.claimed.includes(m.id);return `<li class="${got?'got':done?'done':''}"><span><b>${esc(m.t)}</b><small>${rewardText(m.rw)}</small><span class="vr-bar" aria-hidden="true"><i style="width:${Math.round(v/m.goal*100)}%"></i></span></span>${got?'<em>Claimed</em>':done?`<button type="button" class="btn primary sm" data-claim="${m.id}">Claim</button>`:`<em>${v} / ${m.goal}</em>`}</li>`}).join('')}</ol>
+   <p class="vr-tip">Every draft season you finish adds coins too: 10, plus 1 for every 8 wins.</p>`;
+ }
  function gymHTML(g){
-  const them=gymSlots(g),me=slots(),ok=full(me),p=ok?seriesOdds(me,them):0,won=S.badges.includes(g.n);
-  const top=FULL.map(s=>them[s]).sort((a,b)=>b.ovr-a.ovr).slice(0,4),coins=won?Math.round(g.coins*REMATCH):g.coins;
+  const them=gymClub(g),me=effective(slots()),ok=full(me),p=ok?seriesOdds(me,them):0,won=S.badges.includes(g.n);
+  const top=FULL.map(s=>them[s]).map(m=>{setOverall(m);return m}).sort((a,b)=>b.ovr-a.ovr).slice(0,4),coins=won?Math.round(g.coins*REMATCH):g.coins;
   const cell='<td></td>'.repeat(5);
-  return `<div>${step('GYM',g.n,8)}${dash(8,g.n)}</div>
+  return `<div>${stepHTML('GYM',g.n,8)}${dash(8,g.n)}</div>
    <section class="panel vr-gymhero" style="--gc:${TYPE_COLORS[g.types[0]]}"><img src="${art(g.ace)}" alt="" class="vr-ace"><div class="vr-gym-in"><h2 class="vr-title">${g.town} Gym</h2><p class="vr-sub">${esc(g.leader)}'s ${types(g)} club</p><span class="vr-pill">Best of 5</span>
     <p class="vr-label">Top cards</p><p class="vr-tops">${top.map(m=>`${esc(m.name)} ${m.ovr}`).join(' · ')}</p></div></section>
    <div class="vr-score"><table aria-label="Series scoreboard"><thead><tr><th></th>${[1,2,3,4,5].map(i=>`<th scope="col">${i}</th>`).join('')}<th scope="col" class="ovr">OVR</th></tr></thead><tbody><tr><th scope="row">You</th>${cell}<td class="ovr">${clubRating(me)}</td></tr><tr><th scope="row">${esc(g.leader)}</th>${cell}<td class="ovr">${clubRating(them)}</td></tr></tbody></table></div>
    <p class="vr-odds">${ok?`About a ${Math.max(5,Math.min(95,Math.round(p*20)*5))}% chance to win the series`:'Fill all 16 spots to play'}</p>
    <section class="vr-dug" aria-label="${won?'Rematch reward':'First win rewards'}"><h4>${won?'REMATCH':'FIRST WIN'}</h4><div class="vr-dug-in"><span>${COIN}<b>${fmt(coins)}</b><small>COINS</small></span>${!won&&g.item?`<span>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):`<img class="pk" src="pack-foil-v6.webp" alt="">`}<b>${ITEM_NAME[g.item]}</b></span>`:''}</div><p>${won?`You have the ${g.badge} Badge. Rematches pay a quarter of the coins.`:`Plus the ${g.badge} Badge. Rematches pay ${fmt(Math.round(g.coins*REMATCH))} coins.`}</p></section>
    <button type="button" class="btn primary vr-cta" id="vrPlay"${ok?'':' disabled'}>Play series</button>
-   <button type="button" class="btn quiet vr-back" id="vrHome">Edit lineup</button>`;
+   <button type="button" class="btn quiet vr-back" data-go="club">Edit lineup</button>`;
  }
  function badgeSVG(g){
   const c=TYPE_COLORS[g.types[0]]||'#968233';
   return `<svg class="vr-badge" viewBox="0 0 170 170" aria-hidden="true"><path d="M85 8L150 46V124L85 162L20 124V46Z" fill="#2b3240"/><path d="M85 18L141 51V119L85 152L29 119V51Z" fill="${c}"/><path d="M85 18L141 51L85 85Z" fill="#fff" opacity=".28"/><path d="M29 51L85 18V85Z" fill="#fff" opacity=".42"/><path d="M141 119L85 152V85Z" fill="#000" opacity=".2"/><path d="M85 152L29 119L85 85Z" fill="#000" opacity=".1"/><path d="M85 58L108 72V100L85 113L62 100V72Z" fill="#14233a" opacity=".75"/><text x="85" y="96" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="30" fill="#fff">${g.n}</text></svg>`;
  }
+ function lineScore(R,name){
+  const games=R.results.map(x=>`<td class="${x.won?'w':'l'}">${x.me}</td>`).join(''),theirs=R.results.map(x=>`<td>${x.opp}</td>`).join(''),head=R.results.map((x,i)=>`<th scope="col">${i+1}</th>`).join('');
+  return `<div class="vr-score"><table aria-label="Line score"><thead><tr><th></th>${head}<th scope="col" class="ovr">W</th></tr></thead><tbody><tr><th scope="row">You</th>${games}<td class="ovr${R.won?' hi':''}">${R.w}</td></tr><tr><th scope="row">${esc(name)}</th>${theirs}<td class="ovr${R.won?'':' hi'}">${R.l}</td></tr></tbody></table></div>`;
+ }
  function resultHTML(){
-  const R=ui.result,g=GYMS[R.n-1],nx=nextGym();
-  const games=R.results.map((x,i)=>`<td class="${x.won?'w':'l'}">${x.me}</td>`).join(''),theirs=R.results.map(x=>`<td>${x.opp}</td>`).join('');
-  const head=R.results.map((x,i)=>`<th scope="col">${i+1}</th>`).join('');
-  const table=`<div class="vr-score"><table aria-label="Series line score"><thead><tr><th></th>${head}<th scope="col" class="ovr">W</th></tr></thead><tbody><tr><th scope="row">You</th>${games}<td class="ovr${R.won?' hi':''}">${R.w}</td></tr><tr><th scope="row">${esc(g.leader)}</th>${theirs}<td class="ovr${R.won?'':' hi'}">${R.l}</td></tr></tbody></table></div>`;
+  const R=ui.result;
+  if(R.exh){const g=R.results[0];return `<p class="vr-banner ${R.won?'w':'l'}"><small>Exhibition · ${esc(R.name)}</small><b>${R.won?`You win ${g.me}–${g.opp}`:`You lose ${g.me}–${g.opp}`}</b></p>
+   <div class="vr-tiles"><span class="vr-tile">${COIN}<b class="vr-cnt wide">+${R.coins}</b><small>COINS</small></span><span class="vr-tile"><b class="vr-big">${exhLeft()}</b><small>LEFT TODAY</small></span></div>
+   <button type="button" class="btn primary vr-cta" id="vrExh"${exhLeft()>0?'':' disabled'}>Play another</button><button type="button" class="btn quiet vr-back" data-go="earn">Back to Earn</button>`}
+  const g=GYMS[R.n-1],nx=nextGym(),table=lineScore(R,g.leader);
   if(!R.won)return `<p class="vr-banner l"><small>${g.town} Gym · lost ${R.l}–${R.w}</small><b>${esc(g.leader)} wins this one</b></p>${table}
-   <section class="panel vr-tips"><p class="vr-label">Build it up</p><ul><li>Open packs in the store: ${PACK_PRICE} coins each.</li><li>Duplicates train a card, up to +10.</li><li>Evolve with the next form or a Rare Candy.</li><li>Check Best lineup after new cards.</li></ul></section>
-   <button type="button" class="btn primary vr-cta" id="vrRetry">Try again</button><button type="button" class="btn quiet vr-back" id="vrHome">Back to your club</button>`;
+   <section class="panel vr-tips"><p class="vr-label">Build it up</p><ul><li>Open packs and keep the card that helps most.</li><li>Keep repeats to train a player, up to +10.</li><li>Line up types and regions for chemistry.</li><li>Earn coins with exhibitions and missions.</li></ul></section>
+   <button type="button" class="btn primary vr-cta" id="vrRetry">Try again</button><button type="button" class="btn quiet vr-back" data-go="club">Edit your club</button>`;
   const rew=[`<span class="vr-tile">${COIN}<b class="vr-cnt wide">+${fmt(R.coins)}</b><small>COINS</small></span>`];
   if(R.item)rew.push(`<span class="vr-tile">${ITEM_ICON[R.item]?itemImg(ITEM_ICON[R.item]):`<img class="pk" src="pack-foil-v6.webp" alt="">`}<b class="vr-cnt">${R.item==='candy2'?2:1}</b><small>${R.item==='candy2'?'RARE CANDY':ITEM_NAME[R.item].toUpperCase()}</small></span>`);
   return `<p class="vr-victory">Victory!</p><p class="vr-label vr-center">${g.town} Gym · won ${R.w}–${R.l}</p>
@@ -295,7 +401,7 @@ window.vrRendering=false;
    <p class="vr-label">You got</p><div class="vr-tiles">${rew.join('')}</div>
    ${nx&&R.first?`<button type="button" class="panel vr-next sm" data-gym="${nx.n}" style="--gc:${TYPE_COLORS[nx.types[0]]}"><span class="vr-next-in"><span class="vr-label">NEXT UP · GYM ${nx.n} / 8</span><b class="vr-title">${nx.town} Gym</b><span class="vr-sub">${esc(nx.leader)}'s ${types(nx)} club · first win ${fmt(nx.coins)} coins + ${ITEM_NAME[nx.item]}</span></span></button>`:''}
    ${!nx&&R.first?'<p class="vr-note">That is all eight badges. Your club is a champion.</p>':''}
-   <button type="button" class="btn primary vr-cta" id="vrHome">Back to Victory Road</button>`;
+   <button type="button" class="btn primary vr-cta" data-go="home">Back to Victory Road</button>`;
  }
  function candyList(){
   const out=[];for(const m of owned())for(const k of kidsOf(m.num))out.push({m,k,next:evolved(m,k)});
@@ -303,57 +409,70 @@ window.vrRendering=false;
  }
  function candyHTML(){
   const list=candyList(),pick=ui.candy;
-  return `<div class="vr-sec-h"><h3 class="vr-title">Rare Candy</h3><span class="vr-label">${S.candy} left</span></div>
+  return `<div class="vr-sec-h"><h2 class="vr-title">Rare Candy</h2><span class="vr-label">${S.candy} left</span></div>
    <p class="vr-sub">Evolve any card one stage. It keeps its training and gets the evolution boost.</p>
    <div class="vr-candies" role="radiogroup" aria-label="Choose a card to evolve">${list.map(x=>{const on=pick&&pick.id===x.m.id&&pick.k===x.k;return `<button type="button" role="radio" aria-checked="${!!on}" class="vr-cd${on?' on':''}" data-cid="${x.m.id}" data-k="${x.k}">${tok(x.m)}<span><b>${esc(x.m.name)} › ${esc(x.next.name)}</b><small>${x.m.hspot} ${x.m.ovr} › ${x.next.hspot} ${x.next.ovr}</small></span><em>+${x.next.ovr-x.m.ovr}</em></button>`}).join('')||'<p class="vr-tip">None of your cards can evolve right now.</p>'}</div>
-   <button type="button" class="btn primary vr-cta" id="vrUseCandy"${pick&&S.candy?'':' disabled'}>${pick?`Evolve ${esc(card(pick.id)?.name||'')}`:'Choose a card'}</button>
-   <button type="button" class="btn quiet vr-back" id="vrHome">Back</button>`;
+   <button type="button" class="btn primary vr-cta" id="vrUseCandy"${pick&&S.candy?'':' disabled'}>${pick?`Evolve ${esc(card(pick.id)?.name||'')}`:'Choose a card'}</button>`;
  }
 
- // ---------- actions ----------
- function openPack(kind){
-  if(!S.pending){
-   if(kind==='store'){if(S.free>0){S.free--;kind='free'}else if(S.coins>=PACK_PRICE)S.coins-=PACK_PRICE;else return}
-   S.pending={kind,ids:drawPack(kind)};save();
-  }
-  const btn=$('vrPack');
-  if(btn&&!matchMedia('(prefers-reduced-motion: reduce)').matches){btn.classList.add('tear');setTimeout(()=>reveal(),420)}else reveal();
+ // ---------- packs: tear, reveal, choose ----------
+ function wireTear(){
+  const pk=$('vrPack');if(!pk||!window.vrTearPack)return;
+  const kind=S.pending?.kind||'starter';
+  vrTearPack(pk,pk.dataset.src,{ids:()=>ensurePending(kind).ids,open:()=>{ensurePending(kind);reveal()}});
  }
  function reveal(){if(!S.pending)return;openReveal({ids:S.pending.ids.slice(),vr:{spread}})}
- const ACT={train:'Train +2',family:'Train +1',evolve:'Evolve',sell:'Sell'};
- function spread(el){
-  const p=S.pending;if(!p){closeReveal();draw();return}
-  p.choices=p.choices||{};
+ function spread(el){const p=S.pending;if(!p){closeReveal();draw();return}if(p.kind==='starter')starterSpread(el,p);else keepSpread(el,p)}
+ const FLAG={new:['new','New'],train:['dupe','Train +2'],family:['dupe','Train +1'],evolve:['evo','Evolves'],maxed:['dull','Maxed'],sibling:['dull','Same family']};
+ function starterSpread(el,p){
+  const pl=starterPlan(p.ids),no=STARTER_PACKS-S.starterLeft+1;
+  el.innerHTML=`<div class="rv-top"><span class="rv-count">${S.bonus>0?'Bonus pack':`Pack ${no} of ${STARTER_PACKS}`}</span><span class="vr-rvcoins">${COIN}${fmt(S.coins)}</span></div>
+   <div class="rv-grid">${pl.map(x=>`<div class="rv-mini vr-mini">${cardHTML(x.m,true)}<span class="vr-flag ${FLAG[x.kind][0]}">${x.kind==='maxed'||x.kind==='sibling'?`Sells · ${QUICK[tierOf(x.m)]}`:FLAG[x.kind][1]}</span></div>`).join('')}</div>
+   <button type="button" class="btn primary vr-keep" id="vrKeep">Add to your club</button>
+   <p class="rv-hint vr-rvhint">Starter packs keep every card. Repeats train or evolve your player.</p>`;
+  el.querySelector('#vrKeep').onclick=()=>{
+   for(const x of pl){if(keepable(x))applyOutcome(x);else S.coins+=QUICK[tierOf(x.m)]}
+   S.pending=null;S.starterLeft=Math.max(0,S.starterLeft-1);
+   if(!S.starterLeft&&S.cards.length<16){S.starterLeft=1;S.bonus=(S.bonus||0)+1}
+   if(!S.starterLeft){S.bonus=0;S.lineup={};const a=assign(owned(),FULL);for(const s of FULL)if(a[s])S.lineup[s]=a[s].id;S.lineup={...bestLineup().L};ui.msg='Your club is set. Every player is in his best spot.';ui.view='home'}
+   save();closeReveal();draw();page.scrollTop=0;
+  };
+  el.querySelector('#vrKeep').focus({preventScroll:true});
+ }
+ function keepSpread(el,p){
   const paint=()=>{
-   const pl=plan(p.ids,p.choices),dupes=pl.filter(x=>x.kind==='dupe');
-   const no=STARTER_PACKS-S.starterLeft+1,title=p.kind==='starter'?(S.bonus>0?'Bonus pack':`Pack ${no} of ${STARTER_PACKS}`):p.kind==='free'?'Free pack':'Your pack';
-   const flag=x=>x.kind==='new'?'<span class="vr-flag new">New</span>':`<span class="vr-flag ${x.act==='evolve'?'evo':'dupe'}">${x.m.num===x.o.num?'Duplicate':x.act==='evolve'?'Evolves':'Same family'}</span>`;
-   const sub=(x,a)=>{if(a==='sell')return `${SELL[tierOf(x.m)]} coins`;const n=nextFor(x.o,a,x.m);return a==='evolve'?`${esc(n.name)} · ${n.ovr}`:`${x.o.ovr} › ${n.ovr}`};
-   const why=x=>x.m.num===x.o.num?((x.o.friendship||0)>=10?`Your ${esc(x.o.name)} is maxed at +10`:`You have ${esc(x.o.name)} · +${x.o.friendship||0}`):descends(x.m.num,x.o.num)?`Your ${esc(x.o.name)} can evolve`:`Same family as your ${esc(x.o.name)}`;
-   el.innerHTML=`<div class="rv-top"><span class="rv-count">${title}</span><span class="vr-rvcoins">${COIN}${fmt(S.coins)}</span></div>
-    <div class="rv-grid">${pl.map(x=>`<div class="rv-mini vr-mini">${cardHTML(x.m,true)}${flag(x)}</div>`).join('')}</div>
-    ${dupes.length?`<div class="vr-dupes">${dupes.map(x=>`<div class="vr-dupe"><p class="vr-dupe-h">${tok(x.o)}<span><b>${esc(x.m.name)}</b><small>${why(x)}</small></span></p><div class="vr-dupe-opts" role="radiogroup" aria-label="${esc(x.m.name)}">${x.acts.map(a=>`<button type="button" role="radio" class="btn rv-opt${a===x.act?' armed':''}" aria-checked="${a===x.act}" data-i="${x.i}" data-a="${a}">${ACT[a]}<small>${sub(x,a)}</small></button>`).join('')}</div></div>`).join('')}</div>`:''}
-    ${S.rods>0?`<div class="rv-opts vr-rv-opts"><button type="button" class="btn rv-opt" id="vrRod">Super Rod<small>Swap this pack · ${S.rods} left</small></button></div>`:''}
-    <button type="button" class="btn primary vr-keep" id="vrKeep">${dupes.length?'Done':'Add to your club'}</button>
-    <p class="rv-hint vr-rvhint">${dupes.length?'Choose what each repeat does':'Every card joins your club'}</p>`;
-   el.querySelectorAll('.vr-dupe-opts .rv-opt').forEach(b=>b.onclick=()=>{p.choices[b.dataset.i]=b.dataset.a;save();paint()});
-   const rod=el.querySelector('#vrRod');if(rod)rod.onclick=()=>{if(!S.rods)return;S.rods--;p.ids=drawPack(p.kind==='free'?'store':p.kind);p.choices={};save();closeReveal();reveal()};
-   el.querySelector('#vrKeep').onclick=()=>keep(plan(p.ids,p.choices));
-   el.querySelector('#vrKeep').focus({preventScroll:true});
+   const list=owned(),xs=p.ids.map(id=>outcome(card(id),list)),pick=ui.keep!=null?xs[ui.keep]:null,b=bench(),roomy=b.length<BENCH_MAX||Object.keys(S.lineup).length<16;
+   const others=xs.filter((x,i)=>i!==ui.keep).reduce((a,x)=>a+QUICK[tierOf(x.m)],0),all=xs.reduce((a,x)=>a+QUICK[tierOf(x.m)],0);
+   const needRelease=pick&&pick.kind==='new'&&!roomy,ready=pick&&keepable(pick)&&(!needRelease||ui.release!=null);
+   const info=!pick?'Tap the card you want to keep. The other four sell for coins.'
+    :pick.kind==='new'?(roomy?`${esc(pick.m.name)} joins your bench (${b.length+1} / ${BENCH_MAX}).`:`Your bench is full. Release one to make room for ${esc(pick.m.name)}:`)
+    :pick.kind==='evolve'?`${esc(pick.o.name)} evolves into ${esc(pick.next.name)}: ${pick.o.ovr} › ${pick.next.ovr}.`
+    :pick.kind==='train'||pick.kind==='family'?`${esc(pick.o.name)} trains +${pick.kind==='train'?2:1}: ${pick.o.ovr} › ${pick.next.ovr}.`
+    :pick.kind==='maxed'?`Your ${esc(pick.o.name)} is already maxed at +10.`:`You already have ${esc(pick.o.name)} from this family.`;
+   el.innerHTML=`<div class="rv-top"><span class="rv-count">Keep 1 card</span><span class="vr-rvcoins">${COIN}${fmt(S.coins)}</span></div>
+    <div class="rv-grid">${xs.map((x,i)=>`<button type="button" class="rv-mini vr-mini${ui.keep===i?' vr-picked':''}" data-k="${i}" aria-pressed="${ui.keep===i}" aria-label="${esc(x.m.name)}, ${FLAG[x.kind][1]}">${cardHTML(x.m,true)}<span class="vr-flag ${FLAG[x.kind][0]}">${FLAG[x.kind][1]}</span></button>`).join('')}</div>
+    <p class="vr-keepinfo" aria-live="polite">${info}</p>
+    ${needRelease?`<div class="vr-rels" role="radiogroup" aria-label="Release a bench player">${b.map(m=>`<button type="button" role="radio" class="vr-bc${ui.release===m.id?' on':''}" aria-checked="${ui.release===m.id}" data-rel="${m.id}">${tok(m)}<span><b>${esc(m.name)}</b><small>${m.hspot} ${m.ovr} · sells ${QUICK[tierOf(m)]}</small></span></button>`).join('')}</div>`:''}
+    <div class="rv-opts"><button type="button" class="btn rv-opt" id="vrRod"${S.rods?'':' disabled'}>Super Rod<small>New pack · ${S.rods} left</small></button><button type="button" class="btn rv-opt" id="vrSellAll">Sell all<small>${all} coins</small></button></div>
+    <button type="button" class="btn primary vr-keep" id="vrKeep"${ready?'':' disabled'}>${pick&&keepable(pick)?`Keep ${esc(pick.m.name)} · +${others} coins`:'Choose a card to keep'}</button>`;
+   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ui.keep=+b.dataset.k;ui.release=null;paint()});
+   el.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>{ui.release=+b.dataset.rel;paint()});
+   el.querySelector('#vrRod').onclick=()=>{if(!S.rods)return;S.rods--;p.ids=drawPack('store');ui.keep=null;ui.release=null;save();closeReveal();ui.view='packs';draw();page.scrollTop=0};
+   el.querySelector('#vrSellAll').onclick=()=>finishKeep(null,all,null);
+   el.querySelector('#vrKeep').onclick=()=>{if(ready)finishKeep(pick,others,needRelease?ui.release:null)};
   };
   paint();
  }
- function keep(pl){
-  const p=S.pending;if(!p)return;
-  applyPlan(pl);S.pending=null;
-  const added=pl.filter(x=>x.kind==='new').length,coins=pl.filter(x=>x.act==='sell').reduce((a,x)=>a+SELL[tierOf(x.m)],0);
-  if(p.kind==='starter'){
-   S.starterLeft=Math.max(0,S.starterLeft-1);
-   if(!S.starterLeft&&S.cards.length<16){S.starterLeft=1;S.bonus=(S.bonus||0)+1}
-   if(!S.starterLeft){autoFill();ui.msg='Your club is set. Every card is placed in its best spot.'}
-  }else ui.msg=`${added} new card${added===1?'':'s'} on your bench${coins?`, ${coins} coins from sales`:''}. Check Best lineup.`;
-  save();closeReveal();ui.view=null;draw();sheet.scrollTop=0;
+ function finishKeep(pick,coins,release){
+  if(release){const r=card(release);if(r)S.coins+=QUICK[tierOf(r)];removeCard(release)}
+  if(pick)applyOutcome(pick);
+  S.coins+=coins;bump('packs');S.pending=null;
+  ui.msg=!pick?`Sold the pack for ${coins} coins.`:pick.kind==='new'?`${esc(pick.m.name)} joined your bench. +${coins} coins for the rest.`:pick.kind==='evolve'?`${esc(pick.o.name)} evolved into ${esc(pick.next.name)}. +${coins} coins for the rest.`:`${esc(pick.o.name)} trained up to ${pick.next.ovr}. +${coins} coins for the rest.`;
+  ui.keep=null;ui.release=null;ui.view=pick?.kind==='new'?'club':'home';
+  save();closeReveal();draw();page.scrollTop=0;
  }
+
+ // ---------- lineup ----------
  function swap(a,b){const x=S.lineup[a],y=S.lineup[b];if(y)S.lineup[a]=y;else delete S.lineup[a];if(x)S.lineup[b]=x;else delete S.lineup[b]}
  function tapSlot(s){
   if(!ui.sel){if(S.lineup[s]||bench().length)ui.sel={slot:s}}
@@ -367,9 +486,11 @@ window.vrRendering=false;
   else ui.sel=ui.sel?.id===id?null:{id};
   draw();
  }
- function play(g){
-  const me=slots();if(!full(me))return;
-  window.playGymSeries?.({team:g.leader,roster:gymRoster(g),myRoster:FULL.map(s=>me[s].id),device:'gym'+g.n},{bestOf:5,home:HOME5,title:`${g.town} Gym · Best of 5`,onEnd:res=>finishSeries(g,res)});
+
+ // ---------- games ----------
+ function playGym(g){
+  const me=effective(slots());if(!full(me))return;
+  window.playGymSeries?.({team:g.leader,slots:gymClub(g),mySlots:me,device:'gym'+g.n},{bestOf:5,home:HOME5,title:`${g.town} Gym · Best of 5`,onEnd:res=>finishSeries(g,res)});
  }
  function finishSeries(g,res){
   S=load()||S;
@@ -380,39 +501,52 @@ window.vrRendering=false;
    coins=first?g.coins:Math.round(g.coins*REMATCH);S.coins+=coins;
    if(first){S.badges.push(g.n);item=g.item;if(item==='rod')S.rods++;else if(item==='candy')S.candy++;else if(item==='candy2')S.candy+=2;else if(item==='pack')S.free++}
   }
-  save();ui.result={n:g.n,won:res.won,w:res.w,l:res.l,results:res.results,first,coins,item};ui.view='result';
-  sheet.hidden=false;document.documentElement.classList.add('lg-lock');draw();sheet.scrollTop=0;
+  save();ui.result={n:g.n,won:res.won,w:res.w,l:res.l,results:res.results,first,coins,item};go('result');
+ }
+ function playExh(){
+  if(exhLeft()<=0||!full(slots()))return;
+  const o=exhClub();if(!o.slots)return;
+  window.playGymSeries?.({team:o.name,slots:o.slots,mySlots:effective(slots()),device:'exh'},{bestOf:1,home:[Math.random()<.5],title:`Exhibition · ${o.name}`,onEnd:res=>{
+   S=load()||S;const coins=res.won?EXH_WIN:EXH_LOSS;S.coins+=coins;bump('exh');if(res.won)bump('exhWon');
+   S.exhDay={day:day(),n:(S.exhDay?.day===day()?S.exhDay.n:0)+1};save();
+   ui.result={exh:true,name:o.name,won:res.won,results:res.results,coins};go('result');
+  }});
  }
  function useCandy(){
   const c=ui.candy;if(!c||!S.candy)return;const m=card(c.id);if(!m)return;
-  const next=evolved(m,c.k);swapId(m.id,next.id);S.candy--;ui.candy=null;ui.view=null;
-  ui.msg=`${esc(m.name)} evolved into ${esc(next.name)}: ${m.ovr} › ${next.ovr}.`;save();draw();sheet.scrollTop=0;
+  const next=evolved(m,c.k);swapId(m.id,next.id);S.candy--;bump('evolved');ui.candy=null;
+  ui.msg=`${esc(m.name)} evolved into ${esc(next.name)}: ${m.ovr} › ${next.ovr}.`;save();go('home');
  }
  function wire(){
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
-  // The sign-in sheet sits under full-screen pages, so step out of the way and come back after.
-  on('vrSignIn',()=>{reopen=true;close();window.Account?.open('in')});
-  sheet.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>{ui.region=+b.dataset.region;ui.pick=null;draw()});
-  sheet.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ui.pick=+b.dataset.st;draw()});
-  on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;S.cards=[ui.pick];save();draw();sheet.scrollTop=0});
-  on('vrPack',()=>openPack(S.pending?.kind||(S.starterLeft>0?'starter':'store')));
-  sheet.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;ui.view='gym';ui.sel=null;draw();sheet.scrollTop=0});
-  sheet.querySelectorAll('[data-vrslot]').forEach(b=>b.onclick=()=>tapSlot(b.dataset.vrslot));
-  sheet.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>tapBench(+b.dataset.bench));
-  on('vrAuto',()=>{autoFill();ui.sel=null;save();draw()});
-  on('vrBuy',()=>{if(S.free>0||S.coins>=PACK_PRICE){openPack('store');draw()}});
-  on('vrCandy',()=>{ui.view='candy';ui.candy=null;draw();sheet.scrollTop=0});
-  sheet.querySelectorAll('[data-cid]').forEach(b=>b.onclick=()=>{ui.candy={id:+b.dataset.cid,k:+b.dataset.k};draw()});
+  on('vrClose',close);
+  on('vrBack',()=>go((BACK[ui.view]||['home'])[0]));
+  on('vrSignIn',()=>window.Account?.open('in'));
+  page.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>{ui.region=+b.dataset.region;ui.pick=null;draw()});
+  page.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ui.pick=+b.dataset.st;draw()});
+  on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);save();draw();page.scrollTop=0});
+  page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  page.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;go('gym')});
+  page.querySelectorAll('[data-vrslot]').forEach(b=>b.onclick=()=>tapSlot(b.dataset.vrslot));
+  page.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>tapBench(+b.dataset.bench));
+  page.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{const m=MISSIONS.find(x=>x.id===b.dataset.claim);if(!m||S.claimed.includes(m.id)||m.v()<m.goal)return;S.claimed.push(m.id);give(m.rw);save();draw()});
+  page.querySelectorAll('[data-cid]').forEach(b=>b.onclick=()=>{ui.candy={id:+b.dataset.cid,k:+b.dataset.k};draw()});
+  on('vrAuto',()=>{S.lineup={...bestLineup().L};ui.sel=null;save();draw()});
+  on('vrRelease',()=>{const id=ui.sel?.id,m=id&&card(id);if(!m)return;S.coins+=QUICK[tierOf(m)];removeCard(id);ui.sel=null;save();draw()});
+  on('vrBuy',()=>{if(S.pending||S.coins<PACK_PRICE)return;S.coins-=PACK_PRICE;S.pending={kind:'store',ids:drawPack('store')};save();draw()});
+  on('vrFree',()=>{if(S.pending||S.free<1)return;S.free--;S.pending={kind:'free',ids:drawPack('store')};save();draw()});
+  on('vrDaily',()=>{if(!dailyReady())return;const streak=S.daily?.day===yesterday()?S.daily.streak+1:1;S.daily={day:day(),streak};S.free++;const rod=streak%7===0;if(rod)S.rods++;ui.msg=`Daily pack added${rod?' plus a Super Rod for a 7-day streak':''}. Open it in Packs.`;save();go('home')});
+  on('vrExh',playExh);
+  on('vrCandy',()=>{ui.candy=null;go('candy')});
   on('vrUseCandy',useCandy);
-  on('vrPlay',()=>play(GYMS[ui.gym-1]));
-  on('vrRetry',()=>{ui.view='gym';draw();sheet.scrollTop=0});
-  on('vrHome',()=>{ui.view=null;ui.result=null;draw();sheet.scrollTop=0});
+  on('vrPlay',()=>playGym(GYMS[ui.gym-1]));
+  on('vrRetry',()=>go('gym'));
+  wireTear();
  }
 
- // ---------- coins outside the sheet ----------
+ // ---------- coins outside the screen ----------
  function chip(){
   const s=live();let c=$('vrChip');
-  const k=$('vrCoins');if(k)k.innerHTML=s?`${COIN}${fmt(s.coins)}`:'';
   const btn=$('vrBtn');if(btn)btn.textContent=s?`Victory Road · ${fmt(s.coins)}`:'Victory Road';
   if(!s){c?.remove();return}
   if(!c){c=document.createElement('button');c.type='button';c.id='vrChip';c.className='vr-chip';c.onclick=open;document.querySelector('header.top')?.appendChild(c)}
@@ -421,15 +555,19 @@ window.vrRendering=false;
  // Desktop header: a button beside League and Records.
  {const b=document.createElement('button');b.className='btn lbbtn';b.id='vrBtn';b.type='button';b.textContent='Victory Road';b.onclick=open;document.getElementById('settings')?.appendChild(b)}
  function toast(text){const t=document.createElement('p');t.className='vr-toast';t.setAttribute('role','status');t.textContent=text;document.body.appendChild(t);setTimeout(()=>t.remove(),3600)}
- // Every finished draft season pays a few coins to your Victory Road club.
+ // Every finished draft season pays coins to your Victory Road club.
  const fin=finish;
  finish=function(){
   const had=!!run?.result,v=fin.apply(this,arguments);
   try{
    S=load();const s=live();
-   if(!had&&run?.result&&!run.vrPaid&&s){const c=5+Math.round((run.result.wins||0)/10);s.coins+=c;s.earned=(s.earned||0)+c;run.vrPaid=true;saveRun();save();toast(`+${c} coins for your Victory Road club`)}
+   if(!had&&run?.result&&!run.vrPaid&&s){const c=10+Math.floor((run.result.wins||0)/8);s.coins+=c;s.earned=(s.earned||0)+c;bump('drafts');run.vrPaid=true;saveRun();save();toast(`+${c} coins for your Victory Road club`)}
   }catch(e){}
   return v;
  };
+ // Tuning hook, only with ?vrdebug in the address.
+ if(/vrdebug/.test(location.search))window.__vr={chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
  chip();
+ // Left the app on the Road tab: come back to it.
+ if(store.get(TAB)==='road')setTimeout(open,0);
 })();
