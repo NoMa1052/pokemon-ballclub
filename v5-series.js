@@ -258,7 +258,8 @@
  function end(){
   stop();
   // Gym series (Victory Road) hand the result back instead of showing the rival screen.
-  if(S.opts?.onEnd){const cb=S.opts.onEnd,res={won:S.w>S.l,w:S.w,l:S.l,results:S.results.slice()};leave();cb(res);return}
+  if(S.opts?.onEnd){const cb=S.opts.onEnd,m=S.mine.order.reduce((a,b)=>(b.ser.h+2*b.ser.hr+1.5*b.ser.rbi)>(a.ser.h+2*a.ser.hr+1.5*a.ser.rbi)?b:a);
+   const res={won:S.w>S.l,w:S.w,l:S.l,results:S.results.slice(),box:S.box||null,mvp:{m:m.m,name:short(m.m),line:`${m.ser.h} for ${m.ser.ab}${m.ser.hr?`, ${m.ser.hr} HR`:''}${m.ser.rbi?`, ${m.ser.rbi} RBI`:''}`}};leave();cb(res);return}
   strip();
   const won=S.w>S.l,key=S.rival.device+'|'+S.rival.team,all=book(),rec=all[key]||{team:S.rival.team,w:0,l:0};
   const fresh=!S.saved;
