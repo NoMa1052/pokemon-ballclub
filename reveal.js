@@ -74,11 +74,13 @@ function openReveal(sp,chooseAll=false){
   const ms=sp.ids.map(id=>BYID.get(id)).filter(m=>m&&!sp.usedIds?.includes(m.id));
   ms.forEach(setOverall);
   if(!ms.length)return;
-  const el=revealEl=document.createElement("div");el.className="reveal";el.setAttribute("role","dialog");el.setAttribute("aria-label","Pack opening");
+  const el=revealEl=document.createElement("div");el.className="reveal";if(sp.vr){el.classList.add("vr-reveal");el.dataset.vr="1"}el.setAttribute("role","dialog");el.setAttribute("aria-label","Pack opening");
   revealScroll=window.scrollY;document.body.style.setProperty('--reveal-scroll',-revealScroll+'px');document.querySelector('.wrap')?.setAttribute('inert','');document.documentElement.classList.add('rv-root');document.body.classList.add('rv-open');document.body.appendChild(el);
   let i=0,busy=false,selected=[],pendingAdvance=null,masterWarn=false;
   const pick=id=>{closeReveal();run.selected=id;render();const pl=document.getElementById("place");if(pl)pl.scrollIntoView({behavior:"smooth",block:"center"})};
   const spread=()=>{
+    // Victory Road draws its own spread: every card joins the club, duplicates train or sell.
+    if(sp.vr){sp.vr.spread(el,ms);return}
     el.innerHTML=`<div class="rv-top"><span class="rv-count">${run.doubleArmed?`Choose 2 cards · ${selected.length}/2`:"Your pack"}</span><button class="btn rv-btn" id="rvList">Back to field</button></div>
       <div class="rv-grid">${ms.map(m=>`<button class="rv-mini${selected.includes(m.id)?' master-selected':''}" data-id="${m.id}" aria-pressed="${selected.includes(m.id)}" aria-label="${run.doubleArmed?'Select':'Pick'} ${esc(m.name)}">${tcardHTML(m,true)}${selected.includes(m.id)?`<span class="master-order">${selected.indexOf(m.id)+1}</span>`:""}</button>`).join("")}</div>
       <div class="rv-opts">
@@ -205,7 +207,7 @@ function openReveal(sp,chooseAll=false){
   const show=()=>{
     if(revealEl!==el)return;
     if(i>=ms.length){spread();return}
-    el.innerHTML=`<div class="rv-top"><button class="btn rv-close" id="rvClose">Back to field</button><span class="rv-count"></span><button class="btn rv-btn" id="rvSkip">Show all cards</button></div>
+    el.innerHTML=`<div class="rv-top">${sp.vr?'<span></span>':'<button class="btn rv-close" id="rvClose">Back to field</button>'}<span class="rv-count"></span><button class="btn rv-btn" id="rvSkip">Show all cards</button></div>
     <button class="rv-stage physical-stage" id="rvStage" aria-label="Next card" data-autofocus><span class="physical-reveal-glow" aria-hidden="true"></span><span class="physical-stack">${ms.map(m=>tcardHTML(m)).join('')}</span></button><p class="rv-hint"></p>`;
     stage=el.querySelector('#rvStage');stack=stage.querySelector('.physical-stack');cards=[...stack.children];
     cards.forEach(card=>{
@@ -215,7 +217,7 @@ function openReveal(sp,chooseAll=false){
       card._physicalEntrance=()=>entrance(card);
     });
     position();
-    el.querySelector('#rvClose').onclick=returnToField;
+    const rvc=el.querySelector('#rvClose');if(rvc)rvc.onclick=returnToField;
     el.querySelector('#rvSkip').onclick=e=>{e.stopPropagation();pendingAdvance=null;busy=false;i=ms.length;spread();stage=null};
     stage.onclick=()=>{if(suppressClick){suppressClick=false;return}advance()};
     stage.addEventListener('pointerdown',e=>{
@@ -283,4 +285,4 @@ function positionPickerHTML(sel){
     if(run.selected&&run.selected!==lastSel){const pl=document.querySelector(".dpick");if(pl)pl.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"})}}
   lastSel=run&&run.selected;
   if(ripped)openReveal(run.spin)}}
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&revealEl)returnToField()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&revealEl&&!revealEl.dataset.vr)returnToField()});

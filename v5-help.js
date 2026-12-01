@@ -44,6 +44,12 @@
    'Tap an occupied spot to swap the two.',
    'Undo reverses your last move.',
    'Your roster locks when the season starts. Your best starter pitches first and your best reliever closes.']))}
+  ${topic('Victory Road',list([
+   'Open the <b>Road</b> tab and sign in. Your club saves to your account.',
+   'Pick a region and a starter, then open 4 starter packs. Every card joins your club.',
+   'Beat the 8 Kanto gyms in best-of-5 series. Each first win pays coins, an item and a badge. Rematches pay a quarter of the coins.',
+   'Spend coins on packs. Duplicates train a card (+2, up to +10) or sell for coins.',
+   'Evolve by pulling the next form or with a Rare Candy. Every draft season adds a few coins too.']))}
   ${topic('Legendaries and shinies',`<div class="help-duo">${leg?`<figure>${tok(leg)}<figcaption>Legendary</figcaption></figure>`:''}${shiny?`<figure class="sh">${tok(shiny)}<figcaption>Shiny</figcaption></figure>`:''}</div>`+list([
    '<b>Legendary</b>: a pack can hold a rare sixth card. One on your roster adds +1 team rating. More do not stack.',
    '<b>Shiny</b>: a rare version with boosted stats.',

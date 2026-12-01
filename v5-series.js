@@ -30,19 +30,20 @@
  };
 
  let S=null,timer=0,seriesFrom=null;
+ window.playGymSeries=(rival,opts)=>start(rival,opts);
  const HOME=[true,true,false,false,false,true,true];
- function start(rival){
+ function start(rival,opts){
   stop();
   const them=Object.fromEntries(rival.roster.map((id,i)=>[FULL[i],BYID.get(id)]).filter(x=>x[1]));
   const mineSlots=rival.myRoster?slotsOf(rival.myRoster):team();if(!mineSlots)return;
-  S={rival,mine:Ballgame.club(mineSlots,'Your club'),theirs:Ballgame.club(them,rival.team),r:rngFrom((Math.random()*2**32)>>>0),no:0,w:0,l:0,results:[],game:null,fast:false,auto:false,asked:'',saved:false};
+  S={rival,opts:opts||null,need:opts?.bestOf?Math.ceil(opts.bestOf/2):4,mine:Ballgame.club(mineSlots,'Your club'),theirs:Ballgame.club(them,rival.team),r:rngFrom((Math.random()*2**32)>>>0),no:0,w:0,l:0,results:[],game:null,fast:false,auto:false,asked:'',saved:false};
   shell();pre();
  }
  function shell(){
   let el=$('series');
   if(!el){seriesFrom=document.activeElement;el=document.createElement('div');el.id='series';el.className='bg';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Rival series');document.body.appendChild(el);
    el.addEventListener('keydown',e=>{if(e.key==='Escape')leave()})}
-  el.innerHTML=`<div class="bg-in"><header class="bg-top"><span>Rival series · Best of 7</span><button type="button" class="btn" id="bgClose">Leave</button></header><div class="bg-series" id="bgSeries" hidden></div><div class="bg-stage" id="bgStage"></div></div>`;
+  el.innerHTML=`<div class="bg-in"><header class="bg-top"><span>${esc(S?.opts?.title||'Rival series · Best of 7')}</span><button type="button" class="btn" id="bgClose">Leave</button></header><div class="bg-series" id="bgSeries" hidden></div><div class="bg-stage" id="bgStage"></div></div>`;
   $('bgClose').onclick=leave;
   document.documentElement.classList.add('lg-lock');
   document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.hidden=true});
@@ -100,7 +101,7 @@
   if(seriesFrom?.isConnected&&!seriesFrom.disabled)seriesFrom.focus({preventScroll:true});
   seriesFrom=null;
  }
- const pips=n=>Array.from({length:4},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
+ const pips=n=>Array.from({length:S?.need||4},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
  function strip(){
   $('bgSeries').innerHTML=`<div class="bg-club me"><b>Your club</b><span class="bg-pips" aria-hidden="true">${pips(S.w)}</span></div><strong aria-label="Series ${S.w} to ${S.l}">${S.w}–${S.l}</strong><div class="bg-club"><b>${esc(S.rival.team)}</b><span class="bg-pips" aria-hidden="true">${pips(S.l)}</span></div>`;
  }
@@ -110,7 +111,7 @@
  // ---------- before the game ----------
  function pre(){
   stop();$('bgSeries').hidden=false;strip();
-  const no=S.no,home=HOME[no],ts=theirStarter(),avail=S.mine.rot.map(p=>Ballgame.rested(p,no));
+  const no=S.no,home=(S.opts?.home||HOME)[no],ts=theirStarter(),avail=S.mine.rot.map(p=>Ballgame.rested(p,no));
   let pick=S.mine.rot.findIndex((p,i)=>avail[i]);
   S.mine.rot.forEach((p,i)=>{if(avail[i]&&posOvr(p.m,'SP1')>posOvr(S.mine.rot[pick].m,'SP1'))pick=i});
   const draw=()=>{
@@ -124,12 +125,12 @@
    $('bgStage').querySelectorAll('.bg-pick button').forEach(b=>b.onclick=()=>{pick=+b.dataset.i;draw()});
    $('bgAuto').onchange=e=>{S.auto=e.target.checked};
    $('bgGo').onclick=()=>play(pick);
-   if($('bgSim'))$('bgSim').onclick=()=>{S.auto=true;while(S.w<4&&S.l<4){const a=S.mine.rot.map((p,i)=>Ballgame.rested(p,S.no)?i:-1).filter(i=>i>=0);newGame(a[0]);finishGame(true);if(S.w<4&&S.l<4)S.no++}end()};
+   if($('bgSim'))$('bgSim').onclick=()=>{S.auto=true;while(S.w<S.need&&S.l<S.need){const a=S.mine.rot.map((p,i)=>Ballgame.rested(p,S.no)?i:-1).filter(i=>i>=0);newGame(a[0]);finishGame(true);if(S.w<S.need&&S.l<S.need)S.no++}end()};
   };
   draw();$('bgGo').focus({preventScroll:true});
  }
  function newGame(pick){
-  const home=HOME[S.no],mine=S.mine.rot[pick],theirs=theirStarter();
+  const home=(S.opts?.home||HOME)[S.no],mine=S.mine.rot[pick],theirs=theirStarter();
   S.side=home?1:0;
   S.game=home?Ballgame.create(S.theirs,S.mine,S.r,S.no,[theirs,mine]):Ballgame.create(S.mine,S.theirs,S.r,S.no,[mine,theirs]);
   S.asked='';S.feed=[];S.myStarter=mine;
@@ -242,7 +243,7 @@
  // ---------- after the game ----------
  function post(){
   stop();strip();
-  const g=S.game,res=S.results[S.results.length-1],star=Ballgame.star(g,S.side),sp=S.myStarter,over=S.w===4||S.l===4;
+  const g=S.game,res=S.results[S.results.length-1],star=Ballgame.star(g,S.side),sp=S.myStarter,over=S.w===S.need||S.l===S.need;
   S.names=S.names||['',''];
   $('bgStage').innerHTML=`<div class="bg-post"><p class="bg-final ${res.won?'w':'l'}"><small>Game ${S.no+1} final${g.inning>9?' · '+g.inning+' innings':''}</small><b>${res.won?'You win':'You lose'} ${res.me}–${res.opp}</b></p>
    <div class="bg-board"><table class="bg-line" id="bgLine" aria-label="Line score"></table></div>
@@ -254,7 +255,10 @@
   $('bgNext').onclick=()=>{if(over)end();else{S.no++;pre()}};$('bgNext').focus({preventScroll:true});
  }
  function end(){
-  stop();strip();
+  stop();
+  // Gym series (Victory Road) hand the result back instead of showing the rival screen.
+  if(S.opts?.onEnd){const cb=S.opts.onEnd,res={won:S.w>S.l,w:S.w,l:S.l,results:S.results.slice()};leave();cb(res);return}
+  strip();
   const won=S.w>S.l,key=S.rival.device+'|'+S.rival.team,all=book(),rec=all[key]||{team:S.rival.team,w:0,l:0};
   const fresh=!S.saved;
   if(!S.saved){rec[won?'w':'l']++;rec.team=S.rival.team;rec.last=Date.now();all[key]=rec;store.set(KEY,JSON.stringify(all));S.saved=true}

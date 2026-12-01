@@ -12,7 +12,7 @@
  const cardBase=tcardHTML;
  tcardHTML=function(m,mini){
   let html=cardBase(m,mini),label=m.friendship?`Friendship +${m.friendship} · Raised on your team`:'';
-  const opts=developmentOptions(m),chains=chainOptions(m);
+  const opts=window.vrRendering?[]:developmentOptions(m),chains=window.vrRendering?[]:chainOptions(m);
   if(!label&&(opts.length||chains.length))label=[...opts.map(o=>o.maxedDuplicate?'Friendship maxed · 10/10':`${o.kind==='evolve'?'Evolve':o.kind==='family'?'Family train':'Train'} ${o.owned.name} · +${o.added} friendship`),...chains.map(o=>`Candy: ${o.owned.name} → ${o.next.name} → ${m.name}`)].join(' / ');
   if(mini&&(opts.length||chains.length)&&!m.friendship)label=[...opts.map(o=>o.maxedDuplicate?'Friendship maxed · 10/10':`${o.kind==='evolve'?'Evolve':o.kind==='family'?'Family train':'Train'} ${o.owned.name}`),...chains.map(o=>`Candy combo: ${o.owned.name}`)].join(' / ');
   // Under the art: the art's top edge holds the type orbs. The art box only holds spans and an img, so its first </div> closes it.

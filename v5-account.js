@@ -2,7 +2,7 @@
    so posted teams, leagues, Clubhouse history, collection and series records follow you. */
 (() => {
  const BASE_URL=LB_URL.replace(/\/rest\/v1\/.*$/,''),AUTH=BASE_URL+'/auth/v1',PROFILES=BASE_URL+'/rest/v1/ballclub_profiles';
- const SKEY='pbc6-session',DKEY='pbc6-devices',AKEY='pbc7-avatar',SYNCED=['pbc3-clubhouse-v1','pbc5-dex','pbc5-rivals','pbc5-leagues','pbc2-team'];
+ const SKEY='pbc6-session',DKEY='pbc6-devices',AKEY='pbc7-avatar',SYNCED=['pbc3-clubhouse-v1','pbc5-dex','pbc5-rivals','pbc5-leagues','pbc2-team','pbc8-vr'];
  const $=id=>document.getElementById(id),dev=()=>deviceId().slice(0,16);
  const json=(k,d)=>{try{const v=JSON.parse(store.get(k)||'null');return v??d}catch(e){return d}};
  let session=json(SKEY,null),devices=json(DKEY,[]),status='',busy=false,pushTimer=0,applying=false;
@@ -37,7 +37,9 @@
  const mergeDex=(a,b)=>!a?b||null:!b?a:{...a,...b,v:Math.max(a.v||0,b.v||0),nums:uniq([...(a.nums||[]),...(b.nums||[])]),shiny:uniq([...(a.shiny||[]),...(b.shiny||[])])};
  function mergeRivals(a,b){const o={...(b||{})};Object.entries(a||{}).forEach(([k,v])=>{const w=o[k];if(!w||(v.w||0)+(v.l||0)>(w.w||0)+(w.l||0))o[k]=v});return o}
  const mergeLeagues=(a,b)=>{const m=new Map();[...(a||[]),...(b||[])].forEach(l=>{if(l&&l.code&&!m.has(l.code))m.set(l.code,l)});return [...m.values()].slice(0,3)};
- const local=()=>({clubhouse:json('pbc3-clubhouse-v1',null),dex:json('pbc5-dex',null),rivals:json('pbc5-rivals',{}),leagues:json('pbc5-leagues',[]),team:store.get('pbc2-team')||null});
+ // Victory Road: one save per account. A save from another account on this browser is never merged in.
+ const mergeVR=(a,b,uid)=>{const ok=x=>x&&x.v===1&&(!x.uid||x.uid===uid);a=ok(a)?a:null;b=ok(b)?b:null;if(!a||!b)return a||b;return (b.t||0)>(a.t||0)?b:a};
+ const local=()=>({vr:json('pbc8-vr',null),clubhouse:json('pbc3-clubhouse-v1',null),dex:json('pbc5-dex',null),rivals:json('pbc5-rivals',{}),leagues:json('pbc5-leagues',[]),team:store.get('pbc2-team')||null});
 
  async function sync(){
   const t=await token();if(!t)return false;
@@ -49,14 +51,16 @@
   if(av)store.set(AKEY,String(av));
   const merged={user_id:session.user.id,...(want?{screen_name:want}:{}),...(av?{avatar:av}:{}),devices:uniq([...(remote.devices||[]),...devices,dev()]).slice(-40),team:mine.team||remote.team||null,
    clubhouse:mergeClub(mine.clubhouse,remote.clubhouse),dex:mergeDex(mine.dex,remote.dex),rivals:mergeRivals(mine.rivals,remote.rivals),leagues:mergeLeagues(mine.leagues,remote.leagues),updated_at:new Date().toISOString()};
+  const vr=mergeVR(mine.vr,remote.vr,session.user.id);if(vr)merged.vr={...vr,uid:session.user.id};
   applying=true;
   try{
    if(merged.clubhouse)store.set('pbc3-clubhouse-v1',JSON.stringify(merged.clubhouse));
    if(merged.dex)store.set('pbc5-dex',JSON.stringify(merged.dex));
    store.set('pbc5-rivals',JSON.stringify(merged.rivals));store.set('pbc5-leagues',JSON.stringify(merged.leagues));
    if(merged.team&&!mine.team)store.set('pbc2-team',merged.team);
+   if(merged.vr){if(JSON.stringify(merged.vr)!==JSON.stringify(mine.vr))store.set('pbc8-vr',JSON.stringify(merged.vr))}else if(mine.vr)store.set('pbc8-vr','null');
   }finally{applying=false}
-  devices=merged.devices;save();
+  devices=merged.devices;save();document.dispatchEvent(new Event('pbc-vr-synced'));
   const put=body=>call(PROFILES+'?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)},t);
   try{await put(merged);if(want){session.user.name=want;save()}}
   catch(e){if(e.code!=='23505')throw e;
