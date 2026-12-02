@@ -692,7 +692,7 @@ button.vr-mini{cursor:pointer}
 .vr-hhint button{padding:7px 10px;border:2px solid #14233a;border-radius:3px;background:none;color:#14233a;font:700 13px/1 "Barlow",sans-serif;cursor:pointer}
 .vr-home button.vr-pl,.vr-home button.vr-fslot{padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vr-home button.vr-fbn{padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.vr-home [data-ps],.vr-home [data-pb]{touch-action:none;-webkit-user-select:none;user-select:none}
+.vr-home [data-ps],.vr-home [data-pb]{-webkit-user-select:none;user-select:none}
 .vr-home [data-ps]:focus-visible,.vr-home [data-pb]:focus-visible{outline:none!important}
 .vr-home [data-ps]:focus-visible .vr-pltag,.vr-home [data-ps]:focus-visible .vr-fcirc,.vr-home [data-pb]:focus-visible{box-shadow:0 0 0 2px var(--gold)}
 .vr-home.picking .vr-pl.empty .vr-pltag{border:1.5px dashed var(--gold);background:rgba(20,35,58,.85)}
@@ -735,3 +735,17 @@ button.vr-mini{cursor:pointer}
 .vr-cclose svg{width:18px;height:18px}
 @keyframes vrPop{from{opacity:0;transform:scale(.85) translateY(20px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.vr-csheet,.vr-csheet-card{animation:none}}
+
+/* Ratings: a cream chip on field labels, after the spot in the circles, in the corner of bench boxes. */
+.vr-pltag em{display:inline-block;margin-left:6px;padding:2px 4px;border-radius:2px;background:#f4eedc;color:#14233a;font:700 11px/1 var(--f-data);font-style:normal;vertical-align:1px}
+.vr-pl.sel .vr-pltag em{background:#14233a;color:#f4eedc}
+.vr-fslot small em{font-style:normal;color:#f4eedc;font-weight:700}
+.vr-fbr{position:absolute;left:2px;top:2px;z-index:2;padding:2px 3px;border-radius:2px;background:#f4eedc;color:#14233a;font:700 10px/1 var(--f-data);font-style:normal}
+/* The Card / Move menu by a tapped player on home. */
+.vr-pcatch{position:fixed;inset:0;z-index:29}
+.vr-pmenu{position:fixed;z-index:30;display:flex;flex-direction:column;min-width:140px;padding:8px 6px 6px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 3px #f4eedc,inset 0 0 0 5px #14233a,4px 4px 0 rgba(11,27,51,.6);animation:vrFade .12s ease-out both}
+.vr-pmenu b{padding:2px 12px 6px 30px;font:600 13px/1.1 var(--f-data);letter-spacing:.06em;color:#5d6b80}
+.vr-pmenu button{position:relative;min-height:44px;padding:0 14px 0 30px;border:0;background:none;color:#14233a;text-align:left;font:800 18px/1 "Barlow",sans-serif;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-pmenu button::before{content:"";position:absolute;left:12px;top:50%;margin-top:-7px;width:0;height:0;border-style:solid;border-width:7px 0 7px 10px;border-color:transparent transparent transparent #14233a;visibility:hidden}
+.vr-pmenu button:hover::before,.vr-pmenu button:focus-visible::before,.vr-pmenu:not(:has(button:hover,button:focus-visible)) button:first-of-type::before{visibility:visible}
+.vr-pmenu button:focus-visible{outline:none!important}

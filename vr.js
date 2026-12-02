@@ -332,7 +332,7 @@ window.vrRendering=false;
  const BACK={club:['home','Road'],packs:['home','Road'],gyms:['home','Road'],earn:['home','Road'],gym:['gyms','Gyms'],candy:['home','Road'],result:['home','Road'],tm:['club','Club'],practice:['earn','Earn'],options:['home','Road']};
 
  function draw(){
-  const box=$('vrIn');if(!box)return;
+  const box=$('vrIn');if(!box)return;closePMenu();
   const u=user();let body,ready=false;
   if(!u)body=introHTML();
   else{
@@ -418,11 +418,11 @@ window.vrRendering=false;
   const player=s=>{const [x,y]=PARK_XY[s],m=sl[s];
    if(!m)return `<button type="button" class="vr-pl empty${on(s)}" data-ps="${s}" style="left:${x}%;top:${y}%" aria-label="${SLOT_NAME[s]}, empty"><span class="vr-pltag"><b>${parkLbl(s)}</b></span></button>`;
    const w=who(m),from=f.prev[w.r],glide=from&&from!==s&&PARK_XY[from]&&at(w.r)<0?PARK_XY[from]:null;
-   return `<button type="button" class="vr-pl${w.cls}${on(s)}" data-ps="${s}" data-r="${w.r}" style="left:${(glide||[x])[0]}%;top:${(glide||[0,y])[1]}%;${w.d}"${glide?` data-to="${x},${y}"`:''} aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><img class="vr-plimg" data-fit="field" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}<span class="vr-pltag"><b>${parkLbl(s)}</b> · ${esc(m.name)}</span></button>`};
+   return `<button type="button" class="vr-pl${w.cls}${on(s)}" data-ps="${s}" data-r="${w.r}" style="left:${(glide||[x])[0]}%;top:${(glide||[0,y])[1]}%;${w.d}"${glide?` data-to="${x},${y}"`:''} aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><img class="vr-plimg" data-fit="field" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}<span class="vr-pltag"><b>${parkLbl(s)}</b> · ${esc(m.name)}<em>${posOvr(m,s)}</em></span></button>`};
   const pen=s=>{const m=sl[s];if(!m)return `<button type="button" class="vr-fslot${on(s)}" data-ps="${s}" aria-label="${SLOT_NAME[s]}, empty"><span class="vr-fcirc"></span><small>${parkLbl(s)}</small></button>`;
-   const w=who(m);return `<button type="button" class="vr-fslot on${w.cls}${on(s)}" data-ps="${s}" style="${w.d}" aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><span class="vr-fcirc"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span>${w.tag}<small>${parkLbl(s)}</small><b>${esc(m.name)}</b></button>`};
+   const w=who(m);return `<button type="button" class="vr-fslot on${w.cls}${on(s)}" data-ps="${s}" style="${w.d}" aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><span class="vr-fcirc"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span>${w.tag}<small>${parkLbl(s)} · <em>${posOvr(m,s)}</em></small><b>${esc(m.name)}</b></button>`};
   const benchBox=i=>{const m=b[i];if(!m)return `<button type="button" class="vr-fbn" data-pb="0" aria-label="Empty bench spot"><span aria-hidden="true">–</span></button>`;
-   const w=who(m);return `<button type="button" class="vr-fbn on${w.cls}${sel?.id===m.id?' sel':''}" data-pb="${m.id}" style="${w.d}" aria-label="Bench: ${esc(m.name)}, ${m.ovr} ${m.hspot}"><img data-fit="bench" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}</button>`};
+   const w=who(m);return `<button type="button" class="vr-fbn on${w.cls}${sel?.id===m.id?' sel':''}" data-pb="${m.id}" style="${w.d}" aria-label="Bench: ${esc(m.name)}, ${m.ovr} ${m.hspot}"><img data-fit="bench" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""><i class="vr-fbr">${m.ovr}</i>${w.tag}</button>`};
   const cur=clubRating(effective(sl)),best=parkBest(),pickM=sel&&(sel.slot?sl[sel.slot]:mine(sel.id));
   return {cur,
    field:[...FIELD_SLOTS,'SP1'].map(player).join(''),
@@ -459,9 +459,9 @@ window.vrRendering=false;
   if(ui.field){Object.assign(ui.field,{prev:before,settled:true});S.manual=true}else ui.hprev=before;
   save();return true;
  }
- function parkTap(t){
+ function parkTap(t,el){
   const a=ui.psel;if(ui.field)ui.field.settled=true;
-  if(!a&&!ui.field&&(t.slot?S.lineup[t.slot]:t.id)){ui.cardPop={id:t.slot?S.lineup[t.slot]:t.id,slot:t.slot||null};draw();return}
+  if(!a&&!ui.field&&(t.slot?S.lineup[t.slot]:t.id)){showPMenu(el,t);return}
   if(!a){if(t.slot?(S.lineup[t.slot]||bench().length):t.id)ui.psel=t}
   else if(a.slot?a.slot===t.slot:a.id===t.id)ui.psel=null;
   else if(a.id&&t.id)ui.psel=t;
@@ -478,14 +478,31 @@ window.vrRendering=false;
    const m=pool.reduce((x,y)=>posOvr(y,s)>posOvr(x,s)?y:x);S.lineup[s]=m.id;pool=pool.filter(z=>z!==m);
   }
  }
+ // Home: the small menu by a tapped player. Card pops his card up, Move picks him (then tap a spot).
+ function closePMenu(){page.querySelector('.vr-pmenu')?.remove();page.querySelector('.vr-pcatch')?.remove()}
+ function showPMenu(el,t){
+  closePMenu();const id=t.slot?S.lineup[t.slot]:t.id,m=mine(id);if(!m)return;
+  const r=(el.querySelector('.vr-pltag')||el.querySelector('.vr-fcirc')||el).getBoundingClientRect();
+  const catcher=Object.assign(document.createElement('div'),{className:'vr-pcatch'}),menu=document.createElement('div');
+  menu.className='vr-pmenu';menu.setAttribute('role','menu');menu.setAttribute('aria-label',m.name);
+  menu.innerHTML=`<b>${esc(m.name)}</b><button type="button" role="menuitem" data-pm="card">Card</button><button type="button" role="menuitem" data-pm="move">Move</button>`;
+  page.append(catcher,menu);
+  const w=menu.offsetWidth,h=menu.offsetHeight;let top=r.bottom+6;if(top+h>innerHeight-8)top=r.top-h-6;
+  menu.style.left=Math.round(Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)))+'px';menu.style.top=Math.round(Math.max(8,top))+'px';
+  catcher.onclick=closePMenu;page.addEventListener('scroll',closePMenu,{once:true});
+  menu.querySelector('[data-pm=card]').onclick=()=>{closePMenu();ui.cardPop={id,slot:t.slot||null};draw()};
+  menu.querySelector('[data-pm=move]').onclick=()=>{closePMenu();ui.psel=t;draw()};
+  menu.onkeydown=e=>{const b=[...menu.querySelectorAll('button')],i=b.indexOf(document.activeElement);if(e.key==='Escape'){e.stopPropagation();closePMenu();el.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();b[(i+1)%2].focus()}};
+  if(!el.matches(':hover'))menu.querySelector('button').focus({preventScroll:true});
+ }
  function wirePark(){
   const scr=page.querySelector('.vr-fs')||page.querySelector('.vr-home');if(!scr)return;
   let drag=null,lastDrag=0;
   const targets=[...scr.querySelectorAll('[data-ps],[data-pb]')];
   const under=(x,y)=>{const e=document.elementFromPoint(x,y)?.closest('[data-ps],[data-pb]');return e&&scr.contains(e)?e:null};
   for(const el of targets){
-   el.onclick=()=>{if(Date.now()-lastDrag<400)return;parkTap(parkTarget(el))};
-   el.onpointerdown=e=>{const t=parkTarget(el),img=el.querySelector('img');if(e.button>0||!img||(t.slot&&!S.lineup[t.slot]))return;drag={el,t,img,x:e.clientX,y:e.clientY,on:false,over:null}};
+   el.onclick=()=>{if(Date.now()-lastDrag<400)return;parkTap(parkTarget(el),el)};
+   if(scr.classList.contains('vr-fs'))el.onpointerdown=e=>{const t=parkTarget(el),img=el.querySelector('img');if(e.button>0||!img||(t.slot&&!S.lineup[t.slot]))return;drag={el,t,img,x:e.clientX,y:e.clientY,on:false,over:null}};
   }
   scr.onpointermove=e=>{
    if(!drag)return;
@@ -604,6 +621,8 @@ window.vrRendering=false;
   const sc=page?.querySelector('.vr-hscene');if(!sc)return;
   const W=sc.clientWidth,H=sc.clientHeight,sh=W*512/341;
   sc.querySelector('.vr-hstage').style.transform=`translateY(${Math.round(Math.min(0,Math.max(H-.835*sh,-.3*sh)))}px)`;
+  const L=sc.getBoundingClientRect().left;
+  for(const t of sc.querySelectorAll('.vr-pltag')){t.style.marginLeft='';const r=t.getBoundingClientRect(),a=r.left-L,z=r.right-L;if(a<6)t.style.marginLeft=(6-a)+'px';else if(z>W-6)t.style.marginLeft=(W-6-z)+'px'}
  }
  addEventListener('resize',()=>fitHome());
  function tagHTML(sl,eff,per,s,xy){
