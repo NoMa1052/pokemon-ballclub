@@ -888,3 +888,9 @@ button.vr-mini{cursor:pointer}
 .vr-chandle:focus-visible{outline:2px solid var(--gold)!important;outline-offset:-4px!important}
 .vr-cs img[data-fit]:not(.fit){visibility:hidden}
 .vr-clist .vr-cempty{margin:14px 0;font-size:14px}
+
+/* Type orbs in roster rows, the same icons the cards use. */
+.vr-cnm small{display:flex;align-items:center;gap:8px;overflow:visible}
+.vr-cnm .tc-types{--s:20px;--ring:#14233a;position:static;display:inline-flex;gap:5px}
+.vr-cnm .tc-type{box-shadow:0 0 0 2px var(--ring),0 0 0 3px rgba(244,238,220,.35)}
+.vr-cnm .tc-type img{position:absolute;left:calc(var(--s)*(.5 - var(--cx)/52));top:calc(var(--s)*(.5 - var(--cy)/52));width:calc(var(--s)*3.846);height:calc(var(--s)*.846);max-width:none;margin:0;filter:none;clip-path:polygon(0 0,29.4% 0,19.3% 100%,0 100%)}
