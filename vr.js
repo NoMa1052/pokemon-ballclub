@@ -940,7 +940,7 @@ window.vrRendering=false;
   if(ui.field){fitPark();fitSprites(page);
    requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const p of page.querySelectorAll('.vr-pl[data-to]')){const [x,y]=p.dataset.to.split(',');p.style.left=x+'%';p.style.top=y+'%'}}));
    wirePark();
-   on('vrParkGo',()=>{ui.psel=null;if(ui.field.done){ui.field=null;ui.packUp=false;draw();page.scrollTop=0;return}ui.field.settled=true;ui.packUp=true;draw()});
+   on('vrParkGo',()=>{ui.psel=null;if(ui.field.done){if(!full(slots())){fillHoles();fillRotation();save()}ui.field=null;ui.packUp=false;draw();page.scrollTop=0;return}ui.field.settled=true;ui.packUp=true;draw()});
    on('vrPackBack',()=>{ui.packUp=false;draw()});
   }
   on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);S.lineup=parkBest().L;const m=card(ui.pick);ui.field={...parkIdle(),idle:false,settled:false,fresh:[root(m.num)],joined:m.name};ui.packUp=false;save();draw();page.scrollTop=0});
