@@ -534,9 +534,9 @@ window.vrRendering=false;
  function fitSprite(img,fallback){
   const b=spriteBox(img)||(fallback?[24,24,48,48,96]:null);if(!b)return false;
   const [x,y,w,h,N]=b,m=Math.max(w,h),k=img.dataset.fit;
-  let sc=k==='field'?Math.min(.75,44/m):Math.min(1.1,30/m);if(k==='field'&&m*sc<30)sc=Math.min(1.1,30/m);
+  let sc=k==='field'?Math.min(.75,44/m):k==='lead'?+img.dataset.sc:k==='ace'?Math.min(1.5,+img.dataset.max/m):Math.min(1.1,30/m);if(k==='field'&&m*sc<30)sc=Math.min(1.1,30/m);
   const st=img.style;st.width=st.height=(N*sc).toFixed(1)+'px';st.bottom='auto';st.marginLeft=st.marginTop='';
-  if(k==='field'){st.left=(-(x+w/2)*sc).toFixed(1)+'px';st.top=(3-(y+h)*sc).toFixed(1)+'px'}
+  if(k==='field'||k==='lead'||k==='ace'){st.left=(-(x+w/2)*sc).toFixed(1)+'px';st.top=((k==='field'?3:0)-(y+h)*sc).toFixed(1)+'px'}
   else{st.left=st.top='50%';st.marginLeft=(-(x+w/2)*sc).toFixed(1)+'px';st.marginTop=(-(y+h/2)*sc).toFixed(1)+'px'}
   img.classList.add('fit');return true;
  }
@@ -560,7 +560,7 @@ window.vrRendering=false;
  addEventListener('resize',()=>fitPark());
  function scoreboard(cells){return `<div class="vr-board" role="group" aria-label="Club summary">${cells.map(([k,v])=>`<span><small>${k}</small><b>${v}</b></span>`).join('')}</div>`}
  const LEADER_PIC=['','brock','misty','ltsurge','erika','koga','sabrina','blaine','giovanni'],GYM_TILE=['',96,96,48,96,48,48,96,48];
- const arenaHTML=(g,big)=>`<span class="vr-arena${big?' big':''}" style="--tile:url(vr-gym-${g.n}.png);--ts:${GYM_TILE[g.n]}px" aria-hidden="true"><img class="vr-aace" src="${SPRITE_URL(g.ace)}" alt=""><img class="vr-alead" src="vr-leader-${LEADER_PIC[g.n]}.png" alt=""></span>`;
+ const arenaHTML=(g,big)=>`<span class="vr-arena${big?' big':''}" style="--tile:url(vr-gym-${g.n}.png);--ts:${GYM_TILE[g.n]}px" aria-hidden="true"><span class="vr-apt vr-apt-ace"><img data-fit="ace" data-max="${big?136:92}" crossorigin="anonymous" src="${SPRITE_URL(g.ace)}" alt=""></span><span class="vr-apt vr-apt-lead"><img data-fit="lead" data-sc="${big?3:2}" src="vr-leader-${LEADER_PIC[g.n]}.png" alt=""></span></span>`;
  function gymCard(g){
   return `<button type="button" class="panel vr-next" data-gym="${g.n}" style="--gc:${TYPE_COLORS[g.types[0]]}">
    <img src="${art(g.ace)}" alt="" class="vr-ace"><span class="vr-next-in"><span class="vr-label">GYM ${g.n} / 8</span><b class="vr-title">${g.town} Gym</b><span class="vr-sub">${esc(g.leader)} · ${types(g)}</span>
