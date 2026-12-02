@@ -426,3 +426,15 @@ button.vr-mini{cursor:pointer}
 .vr-rg i{position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:999px;background:var(--gold);color:#0b1b33;font:700 10px/1.2 var(--f-data);font-style:normal;letter-spacing:.08em;text-transform:uppercase}
 .vr-rg.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);background:#183568}
 .vr-rg.on img{transform:translateY(-2px) scale(1.04)}
+/* Options: start over sits behind a typed confirmation */
+.vr-optlink{align-self:center;min-height:44px;padding:0 14px;border:0;background:none;color:#8fa3c4;font:600 13px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.vr-optlink:hover,.vr-optlink:focus-visible{color:var(--chalk)}
+.vr-danger{display:flex;flex-direction:column;gap:10px;border-color:rgba(255,92,77,.55)!important}
+.vr-danger h3{margin:0;font:700 15px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:#ff8a7a}
+.vr-danger p{margin:0;font:500 15px/1.4 "Barlow",sans-serif;color:var(--chalk)}
+.vr-danger label{font:500 14px/1.3 "Barlow",sans-serif;color:#a3b2c8}
+.vr-danger label b{color:var(--chalk);letter-spacing:.06em}
+.vr-danger input{min-height:48px;padding:0 14px;border-radius:10px;border:1px solid rgba(244,238,220,.3);background:#0b1b33;color:var(--chalk);font:600 17px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase}
+.vr-danger input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.vr-reset:not([disabled]){background:#c42b1c!important;border-color:#c42b1c!important;color:#fff!important}
+.vr-reset[disabled]{opacity:.45}

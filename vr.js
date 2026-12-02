@@ -329,7 +329,7 @@ window.vrRendering=false;
  const types=g=>g.types.map(cap).join(' and ');
  const art=n=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${n}.png`;
  const itemImg=k=>ITEM_ART[k]?`<img src="${ITEM_ART[k]}" alt="">`:'';
- const BACK={club:['home','Road'],packs:['home','Road'],gyms:['home','Road'],earn:['home','Road'],gym:['gyms','Gyms'],candy:['home','Road'],result:['home','Road'],tm:['club','Club'],practice:['earn','Earn']};
+ const BACK={club:['home','Road'],packs:['home','Road'],gyms:['home','Road'],earn:['home','Road'],gym:['gyms','Gyms'],candy:['home','Road'],result:['home','Road'],tm:['club','Club'],practice:['earn','Earn'],options:['home','Road']};
 
  function draw(){
   const box=$('vrIn');if(!box)return;
@@ -341,7 +341,7 @@ window.vrRendering=false;
    else if(S.pending?.kind==='starter'||S.starterLeft>0)body=packHTML();
    else{ready=true;
     if(S.pending&&ui.view!=='packs')ui.view='packs';
-    body=ui.view==='club'?clubHTML():ui.view==='packs'?packsHTML():ui.view==='gyms'?gymsHTML():ui.view==='earn'?earnHTML():ui.view==='gym'?gymHTML(GYMS[ui.gym-1]):ui.view==='result'&&ui.result?resultHTML():ui.view==='candy'?candyHTML():ui.view==='tm'?tmHTML():ui.view==='practice'?practiceHTML():homeHTML();
+    body=ui.view==='club'?clubHTML():ui.view==='packs'?packsHTML():ui.view==='gyms'?gymsHTML():ui.view==='earn'?earnHTML():ui.view==='gym'?gymHTML(GYMS[ui.gym-1]):ui.view==='result'&&ui.result?resultHTML():ui.view==='candy'?candyHTML():ui.view==='tm'?tmHTML():ui.view==='practice'?practiceHTML():ui.view==='options'?optionsHTML():homeHTML();
    }
   }
   const back=ready&&BACK[ui.view],s=live(),msg=ui.msg;ui.msg='';
@@ -403,7 +403,8 @@ window.vrRendering=false;
     ${tile('packs',`<img class="vr-tpack" src="${PACK_ART(S.region)}" alt="">`,'Packs',S.free?`${S.free} free pack${S.free>1?'s':''}`:`${PACK_PRICE} coins`,S.free?`${S.free} free`:'')}
     ${tile('gyms',`<span class="vr-pips">${pips}</span>`,'Gyms',`${S.badges.length} of 8 badges`)}
     ${tile('earn',ICON.earn,'Earn',due?`${due} ready`:'Missions and games',due?String(due):'')}
-   </div>`;
+   </div>
+   <button type="button" class="vr-optlink" data-go="options">Options</button>`;
  }
  function tagHTML(sl,eff,per,s,xy){
   const m=sl[s],e=eff[s],sel=ui.sel?.slot===s,r=e?posOvr(e,s):0,target=ui.sel&&!sel,ch=per[s]||0;
@@ -551,6 +552,20 @@ window.vrRendering=false;
   };
   if(mode==='bat'){const p=sparring('pit',1)[0];window.vrMini.bat({batter:m,pitcher:p,abs:3,kicker:'Batting practice',title:`${m.name} vs ${p.name}`}).then(done)}
   else{const b=sparring('bat',3);window.vrMini.pitch({pitcher:m,batters:b,kicker:'Pitching practice',title:`${m.name} on the mound`}).then(done)}
+ }
+ // Starting over is on purpose hard to reach: Options, then type START OVER.
+ const RESET_WORD='START OVER';
+ function optionsHTML(){
+  return `<h2 class="vr-title">Options</h2>
+   <section class="panel vr-danger" aria-labelledby="vrResetH"><h3 id="vrResetH">Start over</h3>
+    <p>Deletes your Victory Road club for good: every card, level, TM, badge, coin and item. Your draft game is not touched.</p>
+    <label for="vrResetIn">Type <b>${RESET_WORD}</b> to confirm</label>
+    <input id="vrResetIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button type="button" class="btn vr-cta vr-reset" id="vrReset" disabled>Start over</button></section>`;
+ }
+ function startOver(){
+  const u=user(),v=$('vrResetIn')?.value.trim().toUpperCase();if(!u||v!==RESET_WORD)return;
+  S=blank(u.id);save();ui.view='home';ui.result=null;ui.sel=null;ui.packRegion=null;ui.msg='';draw();page.scrollTop=0;
  }
  function resultHTML(){
   const R=ui.result;
@@ -768,6 +783,7 @@ window.vrRendering=false;
   page.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{ui.tm=+b.dataset.tm;go('tm')});
   page.querySelectorAll('[data-tmk]').forEach(b=>b.onclick=()=>learnTM(b.dataset.tmk));
   page.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{ui.prMode=b.dataset.pr;draw()});
+  {const i=$('vrResetIn'),b=$('vrReset');if(i&&b){i.oninput=()=>{b.disabled=i.value.trim().toUpperCase()!==RESET_WORD};b.onclick=startOver}}
   page.querySelectorAll('[data-prm]').forEach(b=>b.onclick=()=>practice(+b.dataset.prm));
   wireTear();
  }
