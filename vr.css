@@ -1278,3 +1278,7 @@ button.vr-mini{cursor:pointer}
 .vr-fntsay{border-color:#7a1f14}
 .vr-fntsay strong{color:#a32718}
 .vr-in:has(.vr-snav) .vr-top .vr-exit{display:none}
+
+/* Games worth playing */
+.vr-xpplay{margin:6px 0 4px;padding:8px 12px;border:2px solid #1f8a4c;border-radius:3px;background:rgba(63,191,111,.12);font:700 13px/1.2 var(--f-data);letter-spacing:.05em;color:#8ee6a8}
+.vr-xpplay.sim{border-color:rgba(244,238,220,.25);background:none;color:rgba(244,238,220,.6)}

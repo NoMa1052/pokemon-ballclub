@@ -1761,3 +1761,9 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
 
 /* Pack swipe: the pack owns every touch gesture so the page never scrolls or cancels mid-tear (vertical drags scroll by hand in pack.js) */
 #spinBtn.pack{touch-action:none!important}
+
+/* Manager calls in a game */
+.bg-prompt .bg-calls{display:flex;flex-wrap:wrap;gap:8px}
+.bg-calls .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:96px}
+.bg-calls .btn small{font:600 11px/1 var(--f-data);letter-spacing:.04em;opacity:.75}
+.bg-bonus{margin:4px 0 0;font:600 13px/1.35 var(--f-data);letter-spacing:.03em;color:#8ee6a8;text-align:center}

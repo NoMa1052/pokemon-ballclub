@@ -121,6 +121,7 @@
     <h4 id="bgPickH">Who gets the ball?</h4>
     <div class="bg-pick" role="radiogroup" aria-labelledby="bgPickH">${S.mine.rot.map((p,i)=>`<button type="button" role="radio" aria-checked="${i===pick}" data-i="${i}"${avail[i]?'':' disabled'}>${tok(p.m)}<b>${esc(short(p.m))}</b><em>${posOvr(p.m,'SP1')}</em><small>${avail[i]?'Rested':'Started game '+(p.lastStart+1)}</small></button>`).join('')}</div>
     <label class="bg-auto"><input type="checkbox" id="bgAuto"${S.auto?' checked':''}> Let my coaches make the pitching changes</label>
+    ${S.opts?.clutch?`<p class="bg-bonus">Play it out: games where you make a call or take a clutch at-bat earn <b>+50% XP</b>.</p>`:''}
     <button type="button" class="btn primary bg-go" id="bgGo">Play ball</button>
     ${no?`<button type="button" class="btn quiet bg-sim" id="bgSim">Sim the rest of the series</button>`:''}</div>`;
    $('bgStage').querySelectorAll('.bg-pick button').forEach(b=>b.onclick=()=>{pick=+b.dataset.i;draw()});
@@ -221,7 +222,7 @@
   const why=sp.g.r>=4&&!Ballgame.tiring(g,S.side)?`has given up ${sp.g.r} runs`:'is tiring';
   box.hidden=false;
   box.innerHTML=`<h4>Your call, skipper</h4><p><b>${esc(short(sp.m))}</b> ${why}: ${ip(sp.g.outs)} innings, ${sp.g.r} run${sp.g.r===1?'':'s'}, ${f.bf} batters faced.</p><div><button type="button" class="btn" id="bgStay">Leave him in</button><button type="button" class="btn primary" id="bgPull">Go to ${esc(next.m.id?short(next.m):'the bullpen')}</button></div>`;
-  const go=pull=>{box.hidden=true;box.innerHTML='';if(pull){Ballgame.relief(g,S.side);paint(null)}timer=setTimeout(tick,350)};
+  const go=pull=>{box.hidden=true;box.innerHTML='';if(pull){S.engaged=S.engaged||{};S.engaged[S.no]=1;Ballgame.relief(g,S.side);paint(null)}timer=setTimeout(tick,350)};
   $('bgStay').onclick=()=>go(false);$('bgPull').onclick=()=>go(true);$('bgPull').focus({preventScroll:true});
  }
  function tick(){
@@ -236,7 +237,9 @@
     const k=g.inning+'-'+g.half;if(S.asked!==k){S.asked=k;ask();return}
    }
   }
-  if(S.opts?.clutch&&window.vrMini){const c=clutchSpot(g);if(c){S.clutchAsked=S.clutchAsked||{};const k=S.no+':'+c.mode;if(!S.clutchAsked[k]){S.clutchAsked[k]=1;askClutch(c);return}}}
+  if(S.opts?.clutch&&window.vrMini){const c=clutchSpot(g);if(c){S.clutchAsked=S.clutchAsked||{};const k=S.no+':'+c.mode,h=S.no+':'+g.inning+':'+g.half,n=S.clutchAsked[k]||0;if(n<(c.mode==='bat'?3:2)&&!S.clutchAsked[h]){S.clutchAsked[k]=n+1;S.clutchAsked[h]=1;askClutch(c);return}}}
+  // Manager calls (Victory Road): late in a close game, a runner on and fewer than two outs, you choose the play.
+  if(S.opts?.clutch){const m=callSpot(g);if(m){const k='m'+S.no+':'+g.inning+':'+g.half;S.mgr=S.mgr||{};const n=S.mgr['n'+S.no]||0;if(!S.mgr[k]&&n<3){S.mgr[k]=1;S.mgr['n'+S.no]=n+1;askCall(m);return}}}
   const ev=Ballgame.step(g);paint(ev);call(ev);
   const base=ev.runs?1300:ev.out?260:480,extra=ev.endHalf?250:0;
   timer=setTimeout(tick,(base+extra)/(S.fast?3.2:1));
@@ -244,11 +247,11 @@
  // Clutch moments (Victory Road): late in a close game you can take the at-bat or pitch to the batter yourself.
  // Once per game for each: batting with a runner in scoring position or down to the last chance, pitching to protect a late lead.
  function clutchSpot(g){
-  if(g.inning<7)return null;
+  if(g.inning<5)return null;
   const bs=g.half,diff=g.score[S.side]-g.score[1-S.side],B=g.bases,risp=!!(B[1]||B[2]),on=B.some(Boolean);
   const b=g.teams[bs].order[g.idx[bs]%9],p=g.pit[1-bs].cur;if(!b?.m?.num||!p?.m?.num&&bs===S.side)return null;
   if(bs===S.side){if(diff>=-3&&diff<=1&&(risp||g.inning>=9&&diff<=0))return {mode:'bat',b,p,diff}}
-  else if(g.inning>=8&&diff>=0&&diff<=3&&(on||g.inning>=9)&&p.m?.num)return {mode:'pitch',b,p,diff};
+  else if(g.inning>=6&&diff>=-1&&diff<=3&&(risp||g.inning>=9&&on)&&p.m?.num)return {mode:'pitch',b,p,diff};
   return null;
  }
  function spotText(g,diff){
@@ -268,6 +271,7 @@
    run.then(r=>{
     if(!S||S.game!==g)return;
     if(!r?.type)return resume(null);
+    S.engaged=S.engaged||{};S.engaged[S.no]=1;
     const ev=Ballgame.step(g,r.type);
     const ok=bat?(['1B','2B','3B','HR','BB'].includes(r.type)||ev.runs>0):(r.type==='K'||r.type==='OUT')&&!ev.runs;
     S.clutch=(S.clutch||[]).concat({id:who.id,ok,mode:c.mode,type:r.type});
@@ -275,6 +279,29 @@
    });
   };
   $('bgCl1').focus({preventScroll:true});
+ }
+
+ // Your call: steal, bunt or swing away on offense; walk their hitter on purpose on defense.
+ function callSpot(g){
+  if(g.done||g.inning<4)return null;
+  const diff=g.score[S.side]-g.score[1-S.side];if(diff<-3||diff>3)return null;
+  const B=g.bases;
+  if(g.half===S.side){const st=Ballgame.canSteal(g),bu=Ballgame.canBunt(g);if((st>=0||bu)&&g.outs<2&&(g.inning>=6||B[1]))return {mode:'off',st,bu,diff}}
+  else if(!B[0]&&(B[1]||B[2])&&g.outs<2&&g.inning>=6)return {mode:'def',diff};
+  return null;
+ }
+ function askCall(c){
+  const g=S.game,box=$('bgPrompt'),bs=g.half,b=g.teams[bs].order[g.idx[bs]%9],sub=spotText(g,c.diff);
+  const runner=c.st>=0?g.bases[c.st]:null;
+  box.hidden=false;
+  box.innerHTML=c.mode==='off'?`<h4>Your call, skipper</h4><p>${esc(sub)}. <b>${esc(short(b.m))}</b> is up.</p><div class="bg-calls"><button type="button" class="btn" id="bgCallGo">Swing away</button>${c.st>=0?`<button type="button" class="btn" id="bgCallSt">Steal ${c.st?'3rd':'2nd'}<small>${esc(short(runner.m))} runs</small></button>`:''}${c.bu?`<button type="button" class="btn" id="bgCallBu">Bunt<small>Runners move up</small></button>`:''}</div>`
+   :`<h4>Your call, skipper</h4><p>${esc(sub)}. <b>${esc(short(b.m))}</b> is up and first base is open.</p><div class="bg-calls"><button type="button" class="btn" id="bgCallGo">Pitch to him</button><button type="button" class="btn" id="bgCallBB">Walk him<small>Set up the force</small></button></div>`;
+  const done=ev=>{box.hidden=true;box.innerHTML='';if(ev){S.engaged=S.engaged||{};S.engaged[S.no]=1;paint(ev);call(ev)}timer=setTimeout(tick,ev?(ev.runs?1300:800):350)};
+  $('bgCallGo').onclick=()=>done(null);
+  if($('bgCallSt'))$('bgCallSt').onclick=()=>done(Ballgame.steal(g));
+  if($('bgCallBu'))$('bgCallBu').onclick=()=>done(Ballgame.bunt(g));
+  if($('bgCallBB'))$('bgCallBB').onclick=()=>{const ev=Ballgame.step(g,'BB');if(ev)ev.text=ev.text.replace(/ walks$/,' is walked on purpose').replace(/ walks,/,' is walked on purpose,');done(ev)};
+  $('bgCallGo').focus({preventScroll:true});
  }
 
  // ---------- after the game ----------
@@ -295,7 +322,7 @@
   stop();
   // Gym series (Victory Road) hand the result back instead of showing the rival screen.
   if(S.opts?.onEnd){const cb=S.opts.onEnd,m=S.mine.order.reduce((a,b)=>(b.ser.h+2*b.ser.hr+1.5*b.ser.rbi)>(a.ser.h+2*a.ser.hr+1.5*a.ser.rbi)?b:a);
-   const res={won:S.w>S.l,w:S.w,l:S.l,results:S.results.slice(),box:S.box||null,clutch:S.clutch||[],bat:S.mine.order.map(b=>({id:b.m.id,ab:b.ser.ab,h:b.ser.h,hr:b.ser.hr,rbi:b.ser.rbi,r:b.ser.r,bb:b.ser.bb})),mvp:{m:m.m,name:short(m.m),line:`${m.ser.h} for ${m.ser.ab}${m.ser.hr?`, ${m.ser.hr} HR`:''}${m.ser.rbi?`, ${m.ser.rbi} RBI`:''}`}};leave();cb(res);return}
+   const res={won:S.w>S.l,w:S.w,l:S.l,results:S.results.slice(),box:S.box||null,clutch:S.clutch||[],engaged:Object.keys(S.engaged||{}).length,bat:S.mine.order.map(b=>({id:b.m.id,ab:b.ser.ab,h:b.ser.h,hr:b.ser.hr,rbi:b.ser.rbi,r:b.ser.r,bb:b.ser.bb})),mvp:{m:m.m,name:short(m.m),line:`${m.ser.h} for ${m.ser.ab}${m.ser.hr?`, ${m.ser.hr} HR`:''}${m.ser.rbi?`, ${m.ser.rbi} RBI`:''}`}};leave();cb(res);return}
   strip();
   const won=S.w>S.l,key=S.rival.device+'|'+S.rival.team,all=book(),rec=all[key]||{team:S.rival.team,w:0,l:0};
   const fresh=!S.saved;

@@ -53,6 +53,10 @@
    '<b>Clutch</b>: late in a close game you can take the at-bat or pitch to the batter yourself. <b>Practice</b> (3 a day) earns XP for anyone, bench included.',
    '<b>Chemistry</b>: teammates who share a type or a region boost each other, up to +6 each.',
    '<b>Type matchups</b>: in Victory Road games, a hitter whose type beats the pitcher\'s hits him better, and one the pitcher\'s type beats hits worse. Each gym throws its own types, so bat your ▲ hitters higher. Your batting order is set in Club.',
+   '<b>Route trainers</b>: beat the three trainers on the road to a gym before you can challenge it. Gyms charge a fee that a loss keeps; your first win lets you take one of the leader\'s five best.',
+   '<b>HP and the Pokémon Center</b>: games wear players down and sitting out or time heals them. A Pokémon at 0 HP faints and the club can\'t play until he\'s healed (Pokémon Center on Home) or swapped out.',
+   '<b>Play it out</b>: late in close games you get clutch at-bats and manager calls (steal, bunt, walk him on purpose). Games where you make a call earn 50% more XP than simmed ones.',
+   '<b>Poké Mart</b>: in Packs. Luck Incense triples the gold odds on one pack, a Master Ball makes one card gold. Gold cards also get likelier as you earn badges.',
    'Beat the 8 Kanto gyms in best-of-5 series. Earn coins with daily missions, the daily pack, exhibitions, missions and draft seasons.']))}
   ${topic('Legendaries and shinies',`<div class="help-duo">${leg?`<figure>${tok(leg)}<figcaption>Legendary</figcaption></figure>`:''}${shiny?`<figure class="sh">${tok(shiny)}<figcaption>Shiny</figcaption></figure>`:''}</div>`+list([
    '<b>Legendary</b>: a pack can hold a rare sixth card. One on your roster adds +1 team rating. More do not stack.',

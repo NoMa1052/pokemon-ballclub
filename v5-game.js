@@ -84,8 +84,30 @@ const Ballgame=(()=>{
   else if(g.outs>=3){ev.endHalf=true;endHalf(g)}
   ev.done=g.done;g.log.push(ev);return ev;
  }
+ // Manager calls. A steal sends the lead runner who has an open base ahead of him; a bunt trades an out to move everyone up.
+ const nm=x=>x.m.name.replace(/^Shiny /,'');
+ function canSteal(g){const B=g.bases;if(g.done||g.outs>=3)return -1;if(B[1]&&!B[2])return 1;if(B[0]&&!B[1])return 0;return -1}
+ function callEnd(g,ev){const bs=ev.half;if(bs===1&&g.inning>=9&&g.score[1]>g.score[0]){ev.walkoff=true;finish(g)}else if(g.outs>=3){ev.endHalf=true;endHalf(g)}ev.done=g.done;g.log.push(ev);return ev}
+ function steal(g){
+  const i=canSteal(g);if(i<0)return null;const bs=g.half,fs=1-bs,f=g.pit[fs],B=g.bases,x=B[i],p=f.cur;
+  const ok=g.r()<Math.max(.35,Math.min(.92,.73+.12*(x.zSpd||0)-.06*(g.teams[fs].defZ||0)-(i===1?.08:0)));
+  let text;if(ok){B[i+1]=x;B[i]=null;text=`${nm(x)} steals ${i?'third':'second'}`}else{B[i]=null;g.outs++;p.g.outs++;if(p!==f.sp)f.reliefOuts++;text=`${nm(x)} is caught stealing`}
+  return callEnd(g,{inning:g.inning,half:bs,batter:null,pitcher:p,type:ok?'SB':'CS',text,runs:0,out:!ok,outs:Math.min(3,g.outs),bases:B.map(z=>z?z.m:null),score:[...g.score],walkoff:false,endHalf:false,call:true});
+ }
+ const canBunt=g=>!g.done&&g.outs<2&&!!(g.bases[0]||g.bases[1]);
+ function bunt(g){
+  if(!canBunt(g))return null;const bs=g.half,fs=1-bs,bt=g.teams[bs],f=g.pit[fs],b=bt.order[g.idx[bs]%9],p=f.cur,B=g.bases,scored=[];
+  g.idx[bs]++;if(p===f.sp)f.bf++;
+  const ok=g.r()<.8+.05*(b.zCon||0);let text;
+  if(ok){if(B[2])scored.push(B[2]);B[2]=B[1];B[1]=B[0];B[0]=null;text=`${nm(b)} lays down a sacrifice bunt`}
+  else{const lead=B[1]?1:0;B[lead]=null;if(lead===1&&B[0])B[1]=B[0];B[0]=b;b.g.ab++;b.ser.ab++;text=`${nm(b)} bunts, but the lead runner is thrown out`}
+  g.outs++;p.g.outs++;if(p!==f.sp)f.reliefOuts++;
+  const runs=scored.length;for(const x of scored){x.g.r++;x.ser.r++}
+  if(runs){b.g.rbi+=runs;b.ser.rbi+=runs;g.score[bs]+=runs;g.line[bs][g.line[bs].length-1]+=runs;p.g.r+=runs;text+=`, ${scored.map(nm).join(' and ')} scores`}
+  return callEnd(g,{inning:g.inning,half:bs,batter:b,pitcher:p,type:ok?'SAC':'FC',text,runs,out:true,outs:Math.min(3,g.outs),bases:B.map(z=>z?z.m:null),score:[...g.score],walkoff:false,endHalf:false,call:true});
+ }
  // The computer's manager, also used for your side when you choose to let the game run.
  function autoManage(g,side){const f=g.pit[side];if(f.cur===f.sp&&(spent(g,side)||(g.outs===0&&tiring(g,side)&&g.inning>=6)))relief(g,side)}
  function star(g,side){return g.teams[side].order.reduce((a,b)=>(b.g.h+2*b.g.hr+1.5*b.g.rbi)>(a.g.h+2*a.g.hr+1.5*a.g.rbi)?b:a)}
- return{club,create,step,relief,autoManage,tiring,spent,rested,star};
+ return{club,create,step,relief,autoManage,tiring,spent,rested,star,canSteal,steal,canBunt,bunt};
 })();

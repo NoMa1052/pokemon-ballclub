@@ -337,12 +337,14 @@ window.vrRendering=false;
   for(const [id,t] of Object.entries(res.box?.pit?.[0]||{})){const n=+id,[outs,,,,k,starts]=t;if(!n||!outs)continue;add(n,outs*2+k*3+starts*5+wins*8);tally(n,{k,outs});ev.k+=k}
   if(res.mvp?.m?.id)add(res.mvp.m.id,20);
   for(const c of res.clutch||[])if(c.ok)add(c.id,25);
+  // Games you managed yourself (a call, a clutch at-bat, a pitching change) pay 50% more XP than simmed ones.
+  const play=1+.5*Math.min(1,(res.engaged||0)/Math.max(1,res.results.length));
   const rows=[],tms=[];
   for(const [id,x0] of gain){const before=card(id),t=st.get(id)||{},p=pk(before);for(const k in t)p.st[k]=(p.st[k]||0)+t[k];
-   const r=giveXP(id,Math.round(x0*mult));if(!r)continue;const now=mine(r.m.id);if(checkTM(now))tms.push(now);
+   const r=giveXP(id,Math.round(x0*mult*play));if(!r)continue;const now=mine(r.m.id);if(checkTM(now))tms.push(now);
    rows.push({id:r.m.id,name:before.name,x:r.x,from:r.from,to:r.to,evo:r.evo?{from:before.name,fromNum:before.num,to:r.evo.name,num:r.evo.num}:null,xp:pk(now).xp})}
   rows.sort((a,b)=>b.x-a.x);
-  return {rows,tms:tms.map(m=>root(m.num)),daily:tickDaily(ev)};
+  return {rows,tms:tms.map(m=>root(m.num)),daily:tickDaily(ev),play};
  }
 
  // ---------- the screen ----------
@@ -985,7 +987,8 @@ window.vrRendering=false;
   const evo=X.rows.filter(r=>r.evo),list=[...X.rows.filter(r=>r.to>r.from),...X.rows.filter(r=>r.to<=r.from)];
   const row=r=>{const m=card(r.id);return m?`<li class="${r.to>r.from?'up':''}">${tok(m)}<span><b>${esc(m.name)}</b><span class="vr-bar" aria-hidden="true"><i style="width:${xpBar(r.xp,r.to)}%"></i></span></span><em>+${r.x}</em><strong>${r.to>r.from?`Lv ${r.from} › ${r.to}`:`Lv ${r.to}`}</strong></li>`:''};
   const tms=X.tms.map(n=>curOf(n)).filter(m=>m&&(pk(m).tmReady||0)>0);
-  return `${evo.map(r=>`<div class="vr-evo" role="status"><img src="${SPRITE_URL(r.evo.fromNum)}" alt=""><i aria-hidden="true">›</i><img src="${SPRITE_URL(r.evo.num)}" alt=""><b>${esc(r.evo.from)} evolved into ${esc(r.evo.to)}!</b></div>`).join('')}
+  const bonus=X.play>1?`<p class="vr-xpplay">${X.play>=1.5?'You played it out':'You managed some of it'}: +${Math.round((X.play-1)*100)}% XP</p>`:'<p class="vr-xpplay sim">Simmed: play it out next time for +50% XP</p>';
+  return `${bonus}${evo.map(r=>`<div class="vr-evo" role="status"><img src="${SPRITE_URL(r.evo.fromNum)}" alt=""><i aria-hidden="true">›</i><img src="${SPRITE_URL(r.evo.num)}" alt=""><b>${esc(r.evo.from)} evolved into ${esc(r.evo.to)}!</b></div>`).join('')}
    ${tms.map(m=>`<button type="button" class="vr-tmready" data-tm="${root(m.num)}">${tok(m)}<span><b>${esc(m.name)} can learn a TM</b><small>Pick a stat to improve</small></span><em>›</em></button>`).join('')}
    ${X.daily.length?`<p class="vr-dldone">${X.daily.map(t=>`<span>✓ ${esc(t)}</span>`).join('')}</p>`:''}
    ${list.length?`<section class="vr-xp" aria-label="XP earned"><div class="vr-sec-h"><h3>XP</h3><span class="vr-label">${list.filter(r=>r.to>r.from).length} leveled up</span></div><ol class="vr-xpl">${list.slice(0,5).map(row).join('')}</ol>${list.length>5?`<details class="vr-xpmore"><summary>All ${list.length}</summary><ol class="vr-xpl">${list.slice(5).map(row).join('')}</ol></details>`:''}</section>`:''}`;
@@ -1395,7 +1398,7 @@ window.vrRendering=false;
   return v;
  };
  // Tuning hook, only with ?vrdebug in the address.
- if(/vrdebug/.test(location.search))window.__vr={state:()=>S,orderSlots:()=>orderSlots(),gameOrder:()=>gameSlots().battingOrder||null,spRatings:()=>['SP1','SP2','SP3','SP4','SP5','RP1','RP2'].map(x=>S.lineup[x]?posOvr(mine(S.lineup[x]),x.startsWith('SP')?'SP1':'RP1'):null),giveXP:(id,x)=>{const r=giveXP(id,x);save();return r},lvl:id=>lvl(card(id)),reload:()=>{S=load();draw()},redraw:()=>{save();draw()},spoilIds:n=>spoilIds(GYMS[n-1]),chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
+ if(/vrdebug/.test(location.search))window.__vr={state:()=>S,orderSlots:()=>orderSlots(),gameOrder:()=>gameSlots().battingOrder||null,spRatings:()=>['SP1','SP2','SP3','SP4','SP5','RP1','RP2'].map(x=>S.lineup[x]?posOvr(mine(S.lineup[x]),x.startsWith('SP')?'SP1':'RP1'):null),giveXP:(id,x)=>{const r=giveXP(id,x);save();return r},lvl:id=>lvl(card(id)),reload:()=>{S=load();draw()},redraw:()=>{save();draw()},slots:()=>gameSlots(),spoilIds:n=>spoilIds(GYMS[n-1]),chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
  chip();
  // Left the app on the Road tab: come back to it.
  if(store.get(TAB)==='road')setTimeout(open,0);
