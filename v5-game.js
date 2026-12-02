@@ -4,12 +4,12 @@
 const Ballgame=(()=>{
  // Head-to-head pits elite bats against elite arms. Tools are compressed so scores read like baseball
  // (about 4 to 5 runs a side between strong clubs) instead of the season sim's higher-scoring world.
- const DAMP=.6,PITCH_EDGE=.55;
+ const DAMP=.6,PITCH_EDGE=.55,TYPE_BOOST=.3;
  const bat=h=>({...h,zCon:h.zCon*DAMP,zPow:h.zPow*DAMP,zEye:h.zEye*DAMP,zSpd:h.zSpd,g:{ab:0,r:0,h:0,hr:0,rbi:0,bb:0,k:0},ser:{ab:0,r:0,h:0,hr:0,rbi:0,bb:0,k:0}});
  const arm=p=>({...p,zStf:p.zStf*DAMP+PITCH_EDGE,zCtl:p.zCtl*DAMP+PITCH_EDGE,lastStart:-9,g:{outs:0,h:0,r:0,bb:0,k:0}});
  function club(slots,name){
   const t=simTeam(slots,name,false);
-  return{name,order:t.order.map(bat),rot:t.rot.map(arm),cl:arm(t.cl),su:arm(t.pen),mid:arm(t.bulk),defZ:t.defZ*DAMP,hasCl:!!slots.RP1,hasSu:!!slots.RP2};
+  return{name,order:t.order.map(bat),rot:t.rot.map(arm),cl:arm(t.cl),su:arm(t.pen),mid:arm(t.bulk),defZ:t.defZ*DAMP,hasCl:!!slots.RP1,hasSu:!!slots.RP2,tm:!!slots.typeMatch};
  }
  // A starter needs three games off before he can go again.
  const rested=(p,gameNo)=>gameNo-p.lastStart>3;
@@ -53,7 +53,9 @@ const Ballgame=(()=>{
   g.idx[bs]++;
   const over=p===f.sp?Math.max(0,f.bf-(f.limit-5)):0,fat=over?.3+.09*over:0;
   if(p===f.sp)f.bf++;
-  const o=force||pa(b,p,ft.defZ,fat,g.r),B=g.bases,scored=[];
+  // Type matchups only when a Victory Road club is playing: the edge shifts the hitter's tools for this one plate appearance.
+  const e=(bt.tm||ft.tm)?typeEdge(b.m,p.m):0;g.edge=e;
+  const o=force||pa(e?{...b,zCon:b.zCon+TYPE_BOOST*e,zPow:b.zPow+TYPE_BOOST*e,zEye:b.zEye+TYPE_BOOST*.5*e}:b,p,ft.defZ,fat,g.r),B=g.bases,scored=[];
   let text='',out=false,dp=false;
   const name=b.m.name.replace(/^Shiny /,'');
   if(o==='K'){out=true;p.g.k++;b.g.k++;b.ser.k++;text=`${name} strikes out`}

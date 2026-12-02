@@ -52,6 +52,7 @@
    '<b>TMs</b>: a hitter\'s first 10 hits and a pitcher\'s first 15 strikeouts each unlock a TM, then a second one later. You pick the stat it improves.',
    '<b>Clutch</b>: late in a close game you can take the at-bat or pitch to the batter yourself. <b>Practice</b> (3 a day) earns XP for anyone, bench included.',
    '<b>Chemistry</b>: teammates who share a type or a region boost each other, up to +6 each.',
+   '<b>Type matchups</b>: in Victory Road games, a hitter whose type beats the pitcher\'s hits him better, and one the pitcher\'s type beats hits worse. Each gym throws its own types, so bat your ▲ hitters higher. Your batting order is set in Club.',
    'Beat the 8 Kanto gyms in best-of-5 series. Earn coins with daily missions, the daily pack, exhibitions, missions and draft seasons.']))}
   ${topic('Legendaries and shinies',`<div class="help-duo">${leg?`<figure>${tok(leg)}<figcaption>Legendary</figcaption></figure>`:''}${shiny?`<figure class="sh">${tok(shiny)}<figcaption>Shiny</figcaption></figure>`:''}</div>`+list([
    '<b>Legendary</b>: a pack can hold a rare sixth card. One on your roster adds +1 team rating. More do not stack.',

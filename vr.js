@@ -660,7 +660,7 @@ window.vrRendering=false;
   for(const p of auto)if(!out.includes(p))out.push(p);return out;
  }
  // What the game gets: the club with chemistry, plus your batting order when you set one.
- function gameSlots(){const me=effective(slots());if(S.order)Object.defineProperty(me,'battingOrder',{value:orderSlots(),enumerable:false});return me}
+ function gameSlots(){const me=effective(slots());if(S.order)Object.defineProperty(me,'battingOrder',{value:orderSlots(),enumerable:false});Object.defineProperty(me,'typeMatch',{value:true,enumerable:false});return me}
  // Club: a grid of every card (sort and filter), tap one to open the close-up ring you can spin all the way round.
  const CLUB_SORT=[['line','Lineup'],['ovr','Rating'],['lv','Level'],['type','Type']];
  const clubRate=x=>x.slot?posOvr(x.m,x.slot):x.m.ovr;
@@ -674,12 +674,14 @@ window.vrRendering=false;
     <div class="vr-cmid"><div class="vr-car vr-ring" id="vrCCar" tabindex="0" aria-label="Cards, swipe to spin">${list.map((x,i)=>`<div class="vr-ci" data-i="${i}">${cardHTML(x.m,false)}</div>`).join('')}</div></div>
     <section class="vr-cinfo" id="vrCInfo" aria-live="polite">${clubInfo(list[at])}</section></div>`;
   }
+  const ng=nextGym(),them=ng&&gymClub(ng),mk=x=>!them?'':edgeMark(x.slot&&!FIELD_SLOTS.includes(x.slot)?pitEdge(x.m,them):roleOf(x.m)==='pit'&&!x.slot?pitEdge(x.m,them):hitEdge(x.m,them));
   const row=(x,n,drag)=>{const m=x.m,lab=x.slot?parkLbl(x.slot):m.hspot,r=x.slot?posOvr(m,x.slot):m.ovr;
-   return `<li class="vr-crow" data-id="${m.id}"><button type="button" class="vr-crow-main" data-ccard="${m.id}" aria-label="${esc(m.name)}, ${x.slot?SLOT_NAME[x.slot]:'bench, best at '+m.hspot}, ${r}. Open card">${n!=null?`<span class="vr-cn">${n}</span>`:''}<span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><span class="vr-cnm"><b>${esc(m.name)}</b><small><span>Lv ${lvl(m)}</span>${typeChips(m)}</small></span><i class="vr-cpos2${x.slot?'':' bn'}">${lab}</i><strong>${r}</strong></button>${drag?`<button type="button" class="vr-chandle" aria-label="Move ${esc(m.name)} in the batting order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></button>`:''}</li>`};
+   return `<li class="vr-crow" data-id="${m.id}"><button type="button" class="vr-crow-main" data-ccard="${m.id}" aria-label="${esc(m.name)}, ${x.slot?SLOT_NAME[x.slot]:'bench, best at '+m.hspot}, ${r}. Open card">${n!=null?`<span class="vr-cn">${n}</span>`:''}<span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><span class="vr-cnm"><b>${esc(m.name)}</b><small><span>Lv ${lvl(m)}</span>${typeChips(m)}</small></span>${mk(x)}<i class="vr-cpos2${x.slot?'':' bn'}">${lab}</i><strong>${r}</strong></button>${drag?`<button type="button" class="vr-chandle" aria-label="Move ${esc(m.name)} in the batting order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></button>`:''}</li>`};
   const bat=list.filter(x=>x.slot&&FIELD_SLOTS.includes(x.slot)),pit=list.filter(x=>x.slot&&!FIELD_SLOTS.includes(x.slot)),bnc=list.filter(x=>!x.slot);
   return `<div class="vr-cs"><header class="vr-chead">${back}<b>Your club</b><span>${all.length} cards · ${bn} bench</span></header>
    <div class="vr-clist">
     <section class="vr-csec"><div class="vr-csec-h"><h3>Batting order</h3>${S.order?'<button type="button" class="vr-fbest" id="vrOrderAuto">Auto order</button>':'<span>Auto · drag to change</span>'}</div>
+     ${them?`<p class="vr-csub">▲ ▼ type matchup vs ${esc(ng.leader)} ${typeChips({types:ng.types})}</p>`:''}
      <ol class="vr-crows" id="vrOrder">${bat.map((x,i)=>row(x,i+1,true)).join('')}</ol></section>
     <section class="vr-csec"><div class="vr-csec-h"><h3>Pitching</h3><span>Sorted by rating</span></div><ol class="vr-crows">${pit.map(x=>row(x)).join('')}</ol></section>
     <section class="vr-csec"><div class="vr-csec-h"><h3>Bench</h3><span>${bnc.length} / ${BENCH_MAX}</span></div>${bnc.length?`<ol class="vr-crows">${bnc.map(x=>row(x)).join('')}</ol>`:'<p class="vr-cempty">Nobody on the bench</p>'}</section>
@@ -777,6 +779,12 @@ window.vrRendering=false;
  }
  // Gym page: full screen. The leader stands on his gym floor with his ace, says one line, then the matchup,
  // the rewards and Play series. "See his club" shows his whole lineup on the field.
+ // Type matchups against a club: a hitter's average edge against its staff, a pitcher's against its lineup.
+ const staffOf=sl=>['SP1','SP2','SP3','SP4','SP5','RP1','RP2'].map(x=>sl[x]).filter(Boolean),batsOf=sl=>FIELD_SLOTS.map(x=>sl[x]).filter(Boolean);
+ const hitEdge=(m,them)=>{const st=staffOf(them);return st.length?st.reduce((a,p)=>a+typeEdge(m,p),0)/st.length:0};
+ const pitEdge=(m,them)=>{const bs=batsOf(them);return bs.length?-bs.reduce((a,h)=>a+typeEdge(h,m),0)/bs.length:0};
+ const edgeMark=v=>v>=.4?'<i class="vr-edge up" aria-label="type edge">▲</i>':v<=-.4?'<i class="vr-edge dn" aria-label="type disadvantage">▼</i>':'';
+ const typesOf=list=>[...new Set(list.flatMap(m=>m.types))];
  const GYM_LINE=['','Rock and Ground. Hit through this wall if you can.','My club plays like the tide. Try to keep up.','Electric pitching. Hope your bats are quick.','Grass grows on you. So does my rotation.','Poison works slowly. So does losing.','I already know how this series ends.','My lineup runs hot. Bring water.','The last badge is mine to give. Earn it.'];
  function teamParts(sl){
   const player=x=>{const [px,py]=PARK_XY[x],m=sl[x];return m?`<span class="vr-pl" style="left:${px}%;top:${py}%"><img class="vr-plimg" data-fit="field" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""><span class="vr-pltag"><b>${parkLbl(x)}</b> · ${esc(m.name)}<em>${posOvr(m,x)}</em></span></span>`:''};
@@ -786,6 +794,8 @@ window.vrRendering=false;
  function gymHTML(g){
   const them=gymClub(g),me=effective(slots()),ok=full(me),p=ok?seriesOdds(me,them):0,won=S.badges.includes(g.n);
   const top=FULL.map(s=>[s,them[s]]).sort((a,b)=>posOvr(b[1],b[0])-posOvr(a[1],a[0])).slice(0,4),coins=won?Math.round(g.coins*REMATCH):g.coins,odds=Math.max(5,Math.min(95,Math.round(p*20)*5));
+  const myBats=orderSlots().map(x=>({x,m:me[x]})).filter(o=>o.m),myArms=staffOf(me),hE=myBats.map(o=>hitEdge(o.m,them)),pE=myArms.map(m=>pitEdge(m,them));
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,odds2=Math.max(5,Math.min(95,Math.round((p+.06*(avg(hE)+avg(pE)))*20)*5));
   const mine=clubRating(me),his=clubRating(them),back=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>`;
   if(ui.gymTeam){const T=teamParts(them);
    return `<div class="vr-gp vr-gteam"><div class="vr-hscene vr-gfield"><div class="vr-hstage"><div class="vr-fbg" aria-hidden="true"></div>${T.field}</div></div>
@@ -800,9 +810,13 @@ window.vrRendering=false;
     <div class="vr-gname"><h2>${g.town} Gym</h2><p>${types(g)} · ${g.badge} Badge</p></div>
     <section class="vr-gvs" aria-label="Matchup">
      <div class="vr-gvs-row"><span><small>You</small><b>${mine}</b></span><i>vs</i><span><small>${esc(g.leader)}</small><b>${his}</b></span></div>
-     <p class="vr-gvs-odds">${ok?`<b>${odds}%</b> chance to win · best of 5`:'Fill all 16 spots to play'}</p>
+     <p class="vr-gvs-odds">${ok?`<b>${odds2}%</b> chance to win · best of 5`:'Fill all 16 spots to play'}</p>
      <div class="vr-gtop"><span class="vr-gtop-h">His best</span>${top.map(([x,m])=>`<span class="vr-gtop-p"><span class="vr-gtop-i"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><b>${posOvr(m,x)}</b></span>`).join('')}<button type="button" class="vr-fbest" id="vrGymTeam">See his club</button></div>
     </section>
+    <section class="vr-gmatch" aria-label="Type matchups"><div class="vr-gmatch-h"><h3>Type matchups</h3><span>His club ${typeChips({types:g.types})}</span></div>
+     <div class="vr-gmx">${myBats.map((o,i)=>`<span class="vr-gmh${hE[i]>=.4?' up':hE[i]<=-.4?' dn':''}"><span class="vr-gtop-i"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(o.m.num,o.m.shiny)}" alt="${esc(o.m.name)}"></span>${edgeMark(hE[i])||'<i class="vr-edge">–</i>'}</span>`).join('')}</div>
+     <p class="vr-gmnote">${hE.filter(v=>v>=.4).length} of your hitters have the edge, ${hE.filter(v=>v<=-.4).length} struggle. Bat the ▲ ones higher. Your pitchers: ${pE.filter(v=>v>=.4).length} with the edge, ${pE.filter(v=>v<=-.4).length} at a disadvantage.</p>
+     <button type="button" class="vr-fbest" data-go="club">Set batting order</button></section>
     <section class="vr-grew" aria-label="${won?'Rematch reward':'First win rewards'}"><h3>${won?'Rematch reward':'First win'}</h3><div><span>${COIN}<b>${fmt(coins)}</b></span>${!won&&g.item?`<span>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):`<img class="pk" src="${PACK_ART(S.region)}" alt="">`}<b>${ITEM_NAME[g.item]}</b></span>`:''}${won?'':`<span>${badgeSVG(g)}<b>${g.badge} Badge</b></span>`}</div></section>
     <div class="vr-gbtns"><button type="button" class="vr-oyes" id="vrPlay"${ok?'':' disabled'}>Play series</button><button type="button" class="vr-ono" data-go="home">Edit lineup</button></div>
    </div></div>`;

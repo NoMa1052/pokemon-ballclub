@@ -894,3 +894,23 @@ button.vr-mini{cursor:pointer}
 .vr-cnm .tc-types{--s:20px;--ring:#14233a;position:static;display:inline-flex;gap:5px}
 .vr-cnm .tc-type{box-shadow:0 0 0 2px var(--ring),0 0 0 3px rgba(244,238,220,.35)}
 .vr-cnm .tc-type img{position:absolute;left:calc(var(--s)*(.5 - var(--cx)/52));top:calc(var(--s)*(.5 - var(--cy)/52));width:calc(var(--s)*3.846);height:calc(var(--s)*.846);max-width:none;margin:0;filter:none;clip-path:polygon(0 0,29.4% 0,19.3% 100%,0 100%)}
+
+/* Type matchups */
+.vr-edge{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:2px;font:700 11px/1 var(--f-data);font-style:normal;color:rgba(244,238,220,.5)}
+.vr-edge.up{background:#2f8f4e;color:#f4eedc}
+.vr-edge.dn{background:#b23a2a;color:#f4eedc}
+.vr-gmatch{padding:12px 14px 14px;background:#14233a;color:#f4eedc;border:2px solid rgba(244,238,220,.8);border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6)}
+.vr-gmatch-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.vr-gmatch-h h3{margin:0;font:700 13px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.vr-gmatch-h span{display:flex;align-items:center;gap:8px;font:600 12px/1 var(--f-data);letter-spacing:.06em;color:rgba(244,238,220,.7)}
+.vr-gmatch .tc-types,.vr-csub .tc-types{--s:20px;--ring:#14233a;position:static;display:inline-flex;gap:5px}
+.vr-gmatch .tc-type img,.vr-csub .tc-type img{position:absolute;left:calc(var(--s)*(.5 - var(--cx)/52));top:calc(var(--s)*(.5 - var(--cy)/52));width:calc(var(--s)*3.846);height:calc(var(--s)*.846);max-width:none;margin:0;filter:none;clip-path:polygon(0 0,29.4% 0,19.3% 100%,0 100%)}
+.vr-gmx{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+.vr-gmh{display:flex;flex-direction:column;align-items:center;gap:4px}
+.vr-gmh .vr-gtop-i{width:34px;height:34px}
+.vr-gmh.up .vr-gtop-i{border-color:#5bd37a}
+.vr-gmh.dn .vr-gtop-i{border-color:#f0605a}
+.vr-gmnote{margin:10px 0 10px;font:500 13px/1.35 "Barlow",sans-serif;color:rgba(244,238,220,.8)}
+.vr-gmatch .vr-fbest{display:block;margin-left:auto}
+.vr-csub{display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;font:600 12px/1.2 var(--f-data);letter-spacing:.04em;color:rgba(244,238,220,.7);border-bottom:1px solid rgba(244,238,220,.1)}
+.vr-crow-main .vr-edge{margin-right:-2px}

@@ -426,6 +426,18 @@ function simTeam(slots,name,track){
     rot,cl:mkP(slots.RP1||filler("Closer",45),"RP1"),pen:slots.RP2?mkP(slots.RP2,"RP2"):mkP(filler("Bullpen",50),"PEN"),bulk:mkP(filler("League-average relief",50),"BULK"),
     rotI:0,w:0,l:0,rs:0,ra:0};
 }
+// Type matchups (Victory Road games): a hitter whose type beats the pitcher's hits him better, and the other way round.
+const TYPE_SE={normal:[],fire:['grass','ice','bug','steel'],water:['fire','ground','rock'],electric:['water','flying'],grass:['water','ground','rock'],ice:['grass','ground','flying','dragon'],fighting:['normal','ice','rock','dark','steel'],poison:['grass','fairy'],ground:['fire','electric','poison','rock','steel'],flying:['grass','fighting','bug'],psychic:['fighting','poison'],bug:['grass','psychic','dark'],rock:['fire','ice','flying','bug'],ghost:['psychic','ghost'],dragon:['dragon'],dark:['psychic','ghost'],steel:['ice','rock','fairy'],fairy:['fighting','dragon','dark']};
+const TYPE_NVE={normal:['rock','steel'],fire:['fire','water','rock','dragon'],water:['water','grass','dragon'],electric:['electric','grass','dragon'],grass:['fire','grass','poison','flying','bug','dragon','steel'],ice:['fire','water','ice','steel'],fighting:['poison','flying','psychic','bug','fairy'],poison:['poison','ground','rock','ghost'],ground:['grass','bug'],flying:['electric','rock','steel'],psychic:['psychic','steel'],bug:['fire','fighting','poison','flying','ghost','steel','fairy'],rock:['fighting','ground','steel'],ghost:['dark'],dragon:['steel'],dark:['fighting','dark','fairy'],steel:['fire','water','electric','steel'],fairy:['fire','poison','steel']};
+const TYPE_IMM={normal:['ghost'],electric:['ground'],fighting:['ghost'],poison:['steel'],ground:['flying'],psychic:['dark'],ghost:['normal'],dragon:['fairy']};
+function typeEff(a,defs){let x=1;for(const d of defs){if(TYPE_IMM[a]?.includes(d))x*=0;else if(TYPE_SE[a]?.includes(d))x*=2;else if(TYPE_NVE[a]?.includes(d))x*=.5}return x}
+// From the hitter's side, -2 to +2: his best attacking type against the pitcher, minus the pitcher's best against him.
+function typeEdge(bm,pm){
+  if(!bm?.types?.length||!pm?.types?.length)return 0;
+  const f=x=>x>=4?1.5:x>=2?1:x===0?-1:x<=.5?-.5:0;
+  const off=Math.max(...bm.types.map(t=>typeEff(t,pm.types))),def=Math.max(...pm.types.map(t=>typeEff(t,bm.types)));
+  return Math.max(-2,Math.min(2,f(off)-f(def)));
+}
 function pa(b,p,defZ,fat,r){
   // Pitchers matter as much here as in the ratings: Stuff drives strikeouts, weak contact and fewer homers; Control limits walks.
   const pS=Math.max(-1.5,p.zStf)-fat,pC=Math.max(-1.5,p.zCtl)-fat*.6;
