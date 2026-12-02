@@ -360,32 +360,42 @@ window.vrRendering=false;
   const out=[card(n)];for(let i=0;i<2;i++){const k=evoTarget(out[i],EVO_LV[depth(out[i].num)]||99);if(!k)break;out.push(card(k))}
   return out;
  }
- // A flat Poké Ball, ink outline, so the top half can lift open.
- const BALL=`<svg class="vr-pb" viewBox="0 0 100 100" aria-hidden="true"><path d="M5 50a45 45 0 0 0 90 0Z" fill="#f4eedc" stroke="#0b1b33" stroke-width="5" stroke-linejoin="round"/><ellipse class="vr-pb-in" cx="50" cy="50" rx="43" ry="11" fill="#0b1b33"/><g class="vr-pb-top"><path d="M5 50a45 45 0 0 1 90 0Z" fill="#e3350d" stroke="#0b1b33" stroke-width="5" stroke-linejoin="round"/><path d="M22 30a32 32 0 0 1 18-13" stroke="#f4eedc" stroke-width="6" fill="none" stroke-linecap="round"/></g><path d="M5 50h90" stroke="#0b1b33" stroke-width="7"/><circle cx="50" cy="50" r="12" fill="#f4eedc" stroke="#0b1b33" stroke-width="5"/></svg>`;
- // The lab counter the balls sit on, drawn in the game's own colors.
- const COUNTER=`<svg class="vr-counter" viewBox="0 0 360 180" aria-hidden="true"><rect x="22" y="110" width="316" height="54" fill="#183568" stroke="#0b1b33" stroke-width="3"/>${[40,140,240].map(x=>`<rect x="${x}" y="122" width="80" height="24" rx="2" fill="#10254a" stroke="#2c4c7c" stroke-width="2"/><rect x="${x+30}" y="131" width="20" height="5" rx="2.5" fill="#ffcb05"/>`).join('')}<rect x="22" y="162" width="316" height="12" fill="#10254a" stroke="#0b1b33" stroke-width="3"/><path d="M36 62H324L352 100H8Z" fill="#f4eedc" stroke="#0b1b33" stroke-width="3" stroke-linejoin="round"/><path d="M36 62H324L329 69H31Z" fill="#ddd0ad"/><rect x="8" y="100" width="344" height="10" fill="#cdbf9c" stroke="#0b1b33" stroke-width="3"/>${[66,180,294].map(x=>`<ellipse cx="${x}" cy="87" rx="31" ry="6.5" fill="#d2c39d"/>`).join('')}</svg>`;
- const BALL_X=[66,180,294];
- // Choose your starter: pick a region by its pack, then open a Poké Ball on the lab counter.
+ // The opening: the view from the dugout at sunset, Victory Road winding up the mountain past the outfield.
+ // The scene is real pixel art (341 x 512) and the Poké Balls are drawn on the same pixel grid, sitting on the dugout rail.
+ const BALL_POS=[-28,0,28];
+ // The card keeps its real layout and is zoomed to whatever room the panel leaves, so small phones still see the whole thing.
+ function fitStarter(){
+  const sh=page?.querySelector('.vr-sheet');if(!sh)return;
+  const box=sh.querySelector('.vr-sheet-card'),inner=sh.querySelector('.vr-sheet-in'),t=box?.querySelector('.tcard');if(!t)return;
+  box.style.zoom=1;const h=t.offsetHeight,w=t.offsetWidth,rest=inner.offsetHeight-box.offsetHeight;
+  box.style.zoom=Math.max(.45,Math.min(1,(sh.clientHeight-rest-6)/h,sh.clientWidth*.66/w)).toFixed(3);
+ }
+ addEventListener('resize',()=>fitStarter());
  function pickHTML(){
   const list=STARTERS[ui.region];if(!list.includes(ui.pick))ui.pick=null;
   const m=ui.pick?card(ui.pick):null,pop=m&&ui.pop===ui.pick;
-  return `${stepHTML('STEP',1,4)}
-   <div><h2 class="vr-title">Choose your starter</h2><p class="vr-sub">Your region sets your starter packs.</p></div>
-   <div class="vr-packrow" role="radiogroup" aria-label="Region">${REGIONS.map((r,i)=>`<button type="button" role="radio" aria-checked="${i===ui.region}" aria-label="${r}" data-region="${i}" class="${i===ui.region?'on':''}"><img src="${PACK_ART(i)}" alt=""></button>`).join('')}</div>
-   <p class="vr-regionname"><b>${REGIONS[ui.region]}</b> Gen ${ui.region+1}</p>
-   <div class="vr-lab2" role="radiogroup" aria-label="${REGIONS[ui.region]} starters, choose a Poké Ball">${COUNTER}${list.map((n,i)=>`<button type="button" role="radio" aria-checked="${n===ui.pick}" aria-label="Poké Ball ${i+1}" class="vr-ball2${n===ui.pick?' open':''}${n===ui.pick&&pop?' pop':''}" data-st="${n}" style="left:${(BALL_X[i]/360*100).toFixed(2)}%;--d:${(i*.4).toFixed(1)}s">${BALL}</button>`).join('')}</div>
-   <p class="vr-labcue">Tap a Poké Ball</p>
-   ${m?starterSheet(m,pop):''}`;
+  return `<div class="vr-open">
+   <div class="vr-scene" aria-hidden="true"></div>
+   <div class="vr-rail" role="radiogroup" aria-label="${REGIONS[ui.region]} starters">${list.map((n,i)=>`<button type="button" role="radio" aria-checked="${n===ui.pick}" aria-label="Poké Ball ${i+1}" class="vr-pball${n===ui.pick?' open':''}${n===ui.pick&&pop?' pop':''}" data-st="${n}" style="--x:${BALL_POS[i]};--d:${(i*.6).toFixed(1)}s"><span></span></button>`).join('')}</div>
+   <button type="button" class="vr-obk" id="vrOpenBack" aria-label="Back to the draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
+   <header class="vr-ohead"><img src="logo.webp" alt="Pokémon Ballclub" class="vr-ologo"><h1 class="vr-otitle">Victory Road</h1>
+    <label class="vr-oreg"><span>Change region</span><img src="${PACK_ART(ui.region)}" alt=""><b>${REGIONS[ui.region]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3"/></svg>
+     <select id="vrRegSel" aria-label="Region">${REGIONS.map((r,i)=>`<option value="${i}"${i===ui.region?' selected':''}>${r} · Gen ${i+1}</option>`).join('')}</select></label></header>
+   <div class="vr-obox"><b>Choose your first teammate</b><span>Tap a Poké Ball to see who's inside.</span></div>
+   ${m?starterSheet(m,pop):''}</div>`;
  }
- // The classic question, with the card out of the ball.
+ // Out of the ball: the card, its evolution line and the classic question.
  function starterSheet(m,pop){
   const forms=line(m.num),kind=m.types[0];
   return `<div class="vr-sheet${pop?' pop':''}" role="dialog" aria-modal="true" aria-label="${esc(m.name)}">
    <div class="vr-sheet-in">
     <div class="vr-sheet-card">${cardHTML(m,false)}</div>
-    <p class="vr-evo2">${forms.map((x,i)=>`${i?`<span class="vr-evo2-at">Lv ${EVO_LV[i-1]}</span>`:''}<span class="vr-evo2-f"><img src="${SPRITE_URL(x.num)}" alt=""><b>${x.ovr}</b></span>`).join('')}</p>
-    <div class="vr-gbbox"><p>So! You want the ${esc(kind)} Pokémon, <b>${esc(m.name)}</b>?</p>
-     <div class="vr-gbopts"><button type="button" id="vrChoose" data-autofocus>Yes</button><button type="button" id="vrNotThis">No</button></div></div>
+    <div class="vr-opanel">
+     <h3>Evolution line</h3>
+     <ol class="vr-oevo">${forms.map((x,i)=>`<li><small>Lv. ${i?EVO_LV[i-1]:1}</small><img src="${ART_URL(x.num)}" alt=""><b>${esc(x.name)}</b><span><strong>${x.ovr}</strong> OVR</span></li>`).join('')}</ol>
+     <p class="vr-oq">So! You want the ${esc(kind)} Pokémon, <b>${esc(m.name)}</b>?</p>
+     <div class="vr-obtns"><button type="button" class="vr-oyes" id="vrChoose" data-autofocus>Choose ${esc(m.name)}</button><button type="button" class="vr-ono" id="vrNotThis">Look at another</button></div>
+    </div>
    </div></div>`;
  }
  const tearHTML=src=>`<div class="vr-tearwrap"><button type="button" class="pack vr-tear" id="vrPack" data-src="${src}" aria-label="Open the pack"></button></div><p class="vr-cue">Swipe across the seam · or tap</p>`;
@@ -778,8 +788,11 @@ window.vrRendering=false;
   on('vrBack',()=>go((BACK[ui.view]||['home'])[0]));
   on('vrSignIn',()=>window.Account?.open('in'));
   page.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>{ui.region=+b.dataset.region;ui.pick=null;ui.pop=null;draw()});
+  {const r=$('vrRegSel');if(r)r.onchange=()=>{ui.region=+r.value;ui.pick=null;ui.pop=null;draw()}}
+  on('vrOpenBack',close);
   page.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const n=+b.dataset.st;ui.pick=n;ui.pop=n;draw();setTimeout(()=>{if(ui.pop===n)ui.pop=null},1500)});
   {const no=$('vrNotThis'),sh=page.querySelector('.vr-sheet');const back=()=>{const n=ui.pick;ui.pick=null;ui.pop=null;draw();page.querySelector(`[data-st="${n}"]`)?.focus({preventScroll:true})};if(no)no.onclick=back;if(sh)sh.onclick=e=>{if(e.target===sh)back()}}
+  fitStarter();
   on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);save();draw();page.scrollTop=0});
   page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   page.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;go('gym')});
