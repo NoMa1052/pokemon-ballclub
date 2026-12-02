@@ -360,15 +360,20 @@ window.vrRendering=false;
   const out=[card(n)];for(let i=0;i<2;i++){const k=evoTarget(out[i],EVO_LV[depth(out[i].num)]||99);if(!k)break;out.push(card(k))}
   return out;
  }
+ // A Poké Ball, drawn so the top half can lift open.
+ const BALL=`<span class="vr-pbglow" aria-hidden="true"></span><svg class="vr-pb" viewBox="0 0 100 100" aria-hidden="true"><path class="vr-pb-bot" d="M4 50a46 46 0 0 0 92 0Z" fill="#f4eedc"/><ellipse class="vr-pb-in" cx="50" cy="49" rx="43" ry="12" fill="#0b1b33"/><g class="vr-pb-top"><path d="M4 50a46 46 0 0 1 92 0Z" fill="#e3350d"/><path d="M20 31a34 34 0 0 1 22-16" stroke="#fff" stroke-opacity=".5" stroke-width="5" fill="none" stroke-linecap="round"/></g><rect x="3" y="46" width="94" height="8" rx="2" fill="#14233a"/><circle cx="50" cy="50" r="13" fill="#14233a"/><circle cx="50" cy="50" r="7.5" fill="#f4eedc"/></svg>`;
+ // Choose your starter: three Poké Balls on the lab table, nothing picked until you open one.
  function pickHTML(){
-  const list=STARTERS[ui.region];if(!list.includes(ui.pick))ui.pick=list[1];
-  const forms=line(ui.pick),m=forms[0],c=TYPE_COLORS[m.types[0]]||'#777';
+  const list=STARTERS[ui.region];if(!list.includes(ui.pick))ui.pick=null;
+  const m=ui.pick?card(ui.pick):null,pop=m&&ui.pop===ui.pick,forms=m?line(ui.pick):[],c=m?TYPE_COLORS[m.types[0]]||'#777':'';
   return `<div>${stepHTML('STEP',1,4)}${dash(4,1)}</div>
-   <div><h2 class="vr-title">Choose your starter</h2><p class="vr-sub">Your region sets your starter packs. Pokémon level up and evolve by playing.</p></div>
+   <div><h2 class="vr-title">Choose your starter</h2><p class="vr-sub">Pick a region, then open a Poké Ball.</p></div>
    <div class="seg vr-seg" role="group" aria-label="Region">${REGIONS.map((r,i)=>`<button type="button" data-region="${i}" aria-pressed="${i===ui.region}">${r}</button>`).join('')}</div>
-   <div class="vr-starters" role="radiogroup" aria-label="${REGIONS[ui.region]} starters">${list.map(n=>{const s=card(n);return `<button type="button" role="radio" class="vr-st${n===ui.pick?' on':''}" aria-checked="${n===ui.pick}" data-st="${n}" aria-label="${esc(s.name)}, rated ${s.ovr}">${cardHTML(s,true)}</button>`}).join('')}</div>
-   <section class="panel vr-line" aria-label="How ${esc(m.name)} evolves"><div class="vr-forms">${forms.map((x,i)=>`${i?`<i aria-hidden="true">›<small>Lv ${EVO_LV[i-1]}</small></i>`:''}<span><span class="vr-orb" style="--c:${c}"><img src="${SPRITE_URL(x.num)}" alt=""></span><small>${esc(x.name)}</small><b class="${x.ovr>=80?'hi':''}">${x.ovr}</b></span>`).join('')}</div></section>
-   <button type="button" class="btn primary vr-cta" id="vrChoose">Choose ${esc(m.name)}</button>`;
+   <div class="vr-lab" role="radiogroup" aria-label="${REGIONS[ui.region]} starters">${list.map((n,i)=>{const s=card(n),on=n===ui.pick,t=s.types[0];return `<button type="button" role="radio" aria-checked="${on}" class="vr-ball${on?' open':''}${on&&pop?' pop':''}" data-st="${n}" style="--tc:${TYPE_COLORS[t]||'#777'};--d:${(i*.35).toFixed(2)}s" aria-label="${on?`${esc(s.name)}, `:''}${cap(t)} type">${BALL}<span class="vr-balltag"><i style="background:${TYPE_COLORS[t]||'#777'}"></i>${on?esc(s.name):cap(t)}</span></button>`}).join('')}</div>
+   ${m?`<div class="vr-starter${pop?' pop':''}" style="--tc:${c}">${cardHTML(m,false,1)}</div>
+    <section class="panel vr-line" aria-label="How ${esc(m.name)} evolves"><div class="vr-forms">${forms.map((x,i)=>`${i?`<i aria-hidden="true">›<small>Lv ${EVO_LV[i-1]}</small></i>`:''}<span><span class="vr-orb" style="--c:${c}"><img src="${SPRITE_URL(x.num)}" alt=""></span><small>${esc(x.name)}</small><b class="${x.ovr>=80?'hi':''}">${x.ovr}</b></span>`).join('')}</div></section>`
+    :`<div class="vr-slot" aria-hidden="true"><span>?</span></div>`}
+   <div class="vr-pickcta"><button type="button" class="btn primary vr-cta" id="vrChoose"${m?'':' disabled'}>${m?`Choose ${esc(m.name)}`:'Open a Poké Ball'}</button></div>`;
  }
  const tearHTML=src=>`<div class="vr-tearwrap"><button type="button" class="pack vr-tear" id="vrPack" data-src="${src}" aria-label="Open the pack"></button></div><p class="vr-cue">Swipe across the seam · or tap</p>`;
  function packHTML(){
@@ -759,8 +764,14 @@ window.vrRendering=false;
   on('vrClose',close);
   on('vrBack',()=>go((BACK[ui.view]||['home'])[0]));
   on('vrSignIn',()=>window.Account?.open('in'));
-  page.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>{ui.region=+b.dataset.region;ui.pick=null;draw()});
-  page.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ui.pick=+b.dataset.st;draw()});
+  page.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>{ui.region=+b.dataset.region;ui.pick=null;ui.pop=null;draw()});
+  page.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
+   const n=+b.dataset.st;if(ui.pick===n)return;ui.pick=n;ui.pop=n;draw();
+   // Bring the lab table to the top so the card that pops out is in view.
+   const lab=page.querySelector('.vr-lab');if(lab)page.scrollTo({top:Math.max(0,lab.offsetTop-12),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+   page.querySelector(`[data-st="${n}"]`)?.focus({preventScroll:true});
+   setTimeout(()=>{if(ui.pop===n)ui.pop=null},1200);
+  });
   on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);save();draw();page.scrollTop=0});
   page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   page.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;go('gym')});

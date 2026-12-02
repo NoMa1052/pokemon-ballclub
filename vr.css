@@ -438,3 +438,38 @@ button.vr-mini{cursor:pointer}
 .vr-danger input:focus{outline:2px solid var(--gold);outline-offset:1px}
 .vr-reset:not([disabled]){background:#c42b1c!important;border-color:#c42b1c!important;color:#fff!important}
 .vr-reset[disabled]{opacity:.45}
+/* Choose your starter: Poké Balls on the lab table */
+.vr-lab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:18px 10px 14px;border-radius:18px;background:radial-gradient(80% 60% at 50% 115%,rgba(255,236,170,.14),transparent 70%),linear-gradient(180deg,#183568,#132a4d);border:1px solid rgba(244,238,220,.2)}
+.vr-ball{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 0;border:0;background:none;color:var(--chalk);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-ball::before{content:"";position:absolute;top:66px;left:50%;width:62px;height:12px;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.35);filter:blur(2px)}
+.vr-pb{position:relative;z-index:1;width:72px;height:72px;overflow:visible;filter:drop-shadow(0 4px 4px rgba(0,0,0,.3));animation:vrBob 2.6s ease-in-out var(--d) infinite}
+.vr-pb-top{transform-box:fill-box;transform-origin:8% 100%;transition:transform .32s cubic-bezier(.3,1.5,.5,1)}
+.vr-pbglow{position:absolute;z-index:0;top:-6px;left:50%;width:96px;height:96px;margin-left:-48px;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--tc) 35%,transparent 70%);opacity:0;transform:scale(.4);transition:opacity .3s,transform .4s}
+.vr-balltag{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#0c1f3e;border:1px solid rgba(244,238,220,.16);font:600 13px/1 var(--f-data);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.vr-balltag i{width:9px;height:9px;border-radius:50%}
+.vr-ball:hover .vr-pb,.vr-ball:focus-visible .vr-pb{animation:vrWobble .5s ease-in-out}
+.vr-ball:focus-visible{outline:none}.vr-ball:focus-visible .vr-balltag{box-shadow:0 0 0 2px var(--gold)}
+.vr-ball.open .vr-pb{animation:none}
+.vr-ball.open .vr-pb-top{transform:translateY(-34%) rotate(-28deg)}
+.vr-ball.open .vr-pbglow{opacity:.85;transform:scale(1)}
+.vr-ball.open .vr-balltag{border-color:var(--tc);box-shadow:0 0 0 1px var(--tc)}
+.vr-ball.pop .vr-pb{animation:vrShake .38s ease-in-out}
+.vr-ball.pop .vr-pb-top{transition-delay:.34s}
+.vr-ball.pop .vr-pbglow{transition-delay:.34s}
+@keyframes vrBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes vrWobble{25%{transform:rotate(-10deg)}75%{transform:rotate(8deg)}}
+@keyframes vrShake{20%{transform:rotate(-14deg)}45%{transform:rotate(12deg)}70%{transform:rotate(-8deg)}90%{transform:rotate(4deg)}}
+.vr-starter{position:relative;display:flex;justify-content:center;padding:4px 0}
+.vr-starter::before{content:"";position:absolute;left:50%;top:44%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;background:radial-gradient(circle,var(--tc) 0,transparent 65%);opacity:.32;pointer-events:none}
+.vr-starter .tcard{position:relative;width:min(250px,66vw)!important;animation:none!important}
+.vr-starter.pop .tcard{animation:vrPopOut .6s cubic-bezier(.2,1.35,.4,1) .4s both!important}
+@keyframes vrPopOut{from{opacity:0;transform:translateY(-150px) scale(.2)}to{opacity:1;transform:none}}
+.vr-slot{display:flex;align-items:center;justify-content:center;width:min(250px,66vw);aspect-ratio:5/7;margin:4px auto;border-radius:16px;border:2px dashed rgba(244,238,220,.22);background:rgba(12,31,62,.5)}
+.vr-slot span{font:400 64px/1 var(--f-display);color:rgba(244,238,220,.22)}
+.vr-pickcta{position:sticky;bottom:calc(80px + env(safe-area-inset-bottom));z-index:5;padding:10px 0 4px;background:linear-gradient(180deg,transparent,#0b1b33 30%)}
+@media (min-width:1000px){.vr-pickcta{bottom:12px}}
+.vr-pickcta .vr-cta[disabled]{opacity:.55}
+@media (prefers-reduced-motion:reduce){.vr-pb,.vr-ball.pop .vr-pb,.vr-starter.pop .tcard{animation:none!important}.vr-pb-top,.vr-pbglow{transition:none}}
+.vr-pb-in{opacity:0;transition:opacity .2s}
+.vr-ball.open .vr-pb-in{opacity:1}
+.vr-ball.pop .vr-pb-in{transition-delay:.34s}
