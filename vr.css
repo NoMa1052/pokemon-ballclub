@@ -506,7 +506,6 @@ button.vr-mini{cursor:pointer}
 .vr-ologo{width:min(30cqw,128px);height:auto;filter:drop-shadow(0 3px 0 rgba(11,27,51,.6))}
 .vr-otitle{margin:0;font:400 min(11cqw,46px)/1 var(--f-display);color:#f4eedc;letter-spacing:.01em;text-shadow:2px 2px 0 #14233a,3px 3px 0 #14233a,0 0 1px #14233a}
 .vr-oreg{position:relative;display:flex;align-items:center;gap:10px;margin-top:8px;padding:9px 14px 9px 16px;border:2px solid #f4eedc;border-radius:4px;background:#14233a;color:#f4eedc;box-shadow:3px 3px 0 #0b1b33;font:600 15px/1 "Barlow",sans-serif;pointer-events:auto;cursor:pointer}
-.vr-oreg img{width:20px;height:auto;margin-left:4px}
 .vr-oreg b{font:700 17px/1 "Barlow",sans-serif;color:var(--gold)}
 .vr-oreg svg{width:18px;height:18px;color:var(--gold)}
 .vr-oreg select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}

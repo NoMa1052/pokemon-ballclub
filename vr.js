@@ -379,7 +379,7 @@ window.vrRendering=false;
    <div class="vr-rail" role="radiogroup" aria-label="${REGIONS[ui.region]} starters">${list.map((n,i)=>`<button type="button" role="radio" aria-checked="${n===ui.pick}" aria-label="Poké Ball ${i+1}" class="vr-pball${n===ui.pick?' open':''}${n===ui.pick&&pop?' pop':''}" data-st="${n}" style="--x:${BALL_POS[i]};--d:${(i*.6).toFixed(1)}s"><span></span></button>`).join('')}</div>
    <button type="button" class="vr-obk" id="vrOpenBack" aria-label="Back to the draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
    <header class="vr-ohead"><img src="logo.webp" alt="Pokémon Ballclub" class="vr-ologo"><h1 class="vr-otitle">Victory Road</h1>
-    <label class="vr-oreg"><span>Change region</span><img src="${PACK_ART(ui.region)}" alt=""><b>${REGIONS[ui.region]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3"/></svg>
+    <label class="vr-oreg"><span>Change region</span><b>${REGIONS[ui.region]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3"/></svg>
      <select id="vrRegSel" aria-label="Region">${REGIONS.map((r,i)=>`<option value="${i}"${i===ui.region?' selected':''}>${r} · Gen ${i+1}</option>`).join('')}</select></label></header>
    <div class="vr-obox"><b>Choose your first teammate</b><span>Tap a Poké Ball to see who's inside.</span></div>
    ${m?starterSheet(m,pop):''}</div>`;
