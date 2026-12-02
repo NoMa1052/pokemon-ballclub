@@ -875,7 +875,7 @@ window.vrRendering=false;
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,odds2=Math.max(5,Math.min(95,Math.round((p+.06*(avg(hE)+avg(pE)))*20)*5));
   const mine=clubRating(me),his=clubRating(them),back=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>`;
   if(ui.gymTeam){const T=teamParts(them);
-   return `<div class="vr-gp vr-gteam">${navHTML()}<div class="vr-hscene vr-gfield"><div class="vr-hstage"><div class="vr-fbg" aria-hidden="true"></div>${T.field}</div></div>
+   return `<div class="vr-gp vr-gteam">${navHTML()}<div class="vr-hscene vr-gfield"><div class="vr-hstage"><div class="vr-fbg" style="background-image:url(vr-gym-field-${g.n}.webp)" aria-hidden="true"></div>${T.field}</div></div>
     <header class="vr-gphead"><button type="button" class="vr-obk" id="vrGymTeamBack" aria-label="Back to ${g.town} Gym">${back}</button><b>${esc(g.leader)}'s club</b><span>Club ${his}</span></header>
     <section class="vr-hpanel vr-gpen">${T.pen}</section></div>`;
   }
