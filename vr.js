@@ -5,7 +5,8 @@
    Saves to the signed-in profile (column vr), with this browser as a cache. */
 window.vrRendering=false;
 (() => {
- const KEY='pbc8-vr',TAB='pbc8-tab',V=3,$=id=>document.getElementById(id);
+ // RESET: bump to restart everyone's Victory Road. Saves from an earlier reset are ignored here and in v5-account.js mergeVR.
+ const KEY='pbc8-vr',TAB='pbc8-tab',V=3,RESET=1,$=id=>document.getElementById(id);
  const PACK_PRICE=150,BENCH_MAX=6,STARTER_PACKS=4,REMATCH=.25,EXH_DAY=5,EXH_WIN=25,EXH_LOSS=5,CHEM_PTS=2;
  const QUICK={bronze:3,silver:10,gold:30};
  // Levels: every game pays XP to the Pokémon who played. Each level is +1 to every rating.
@@ -48,7 +49,7 @@ window.vrRendering=false;
  const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
 
  // ---------- save ----------
- const blank=uid=>({v:V,t:0,uid,region:0,starter:null,coins:0,rods:0,candy:0,free:0,starterLeft:STARTER_PACKS,cards:[],lineup:{},badges:[],record:{},pending:null,
+ const blank=uid=>({v:V,e:RESET,t:0,uid,region:0,starter:null,coins:0,rods:0,candy:0,free:0,starterLeft:STARTER_PACKS,cards:[],lineup:{},badges:[],record:{},pending:null,
   stats:{packs:0,trained:0,evolved:0,exh:0,exhWon:0,drafts:0,levels:0},dex:[],claimed:[],daily:null,exhDay:null,earned:0,pk:{},dm:null});
  // Version 2 saves had training points instead of levels: each point becomes a level, so every rating stays the same.
  function migrate(v){
@@ -59,7 +60,7 @@ window.vrRendering=false;
   v.cards=(v.cards||[]).map(id=>swap.get(id)||id);for(const s in v.lineup||{})v.lineup[s]=swap.get(v.lineup[s])||v.lineup[s];
   v.stats.levels=0;v.dm=null;v.v=V;return v;
  }
- function load(){try{return migrate(JSON.parse(store.get(KEY)||'null'))}catch(e){return null}}
+ function load(){try{const v=JSON.parse(store.get(KEY)||'null');return v&&v.e===RESET?migrate(v):null}catch(e){return null}}
  let S=null;
  const user=()=>window.Account?.user||null;
  // The save on this browser only counts for the account that made it.
