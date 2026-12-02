@@ -24,7 +24,7 @@ window.vrRendering=false;
  // One pack per region, Gen 1 to 5. You pick which one to open; your own region builds region chemistry.
  const PACK_ART=r=>`vr-pack-${REGIONS[r>=0&&r<5?r:0].toLowerCase()}.webp`;
  const STARTERS=[[1,4,7],[152,155,158],[252,255,258],[387,390,393],[495,498,501]];
- // Per card: bronze, silver, gold. Starter packs come from your region and are mostly bronze on purpose.
+ // Per card: bronze, silver, gold. Starter packs mix Gen 1 to 5 and are mostly bronze on purpose.
  const ODDS={starter:[.75,.24,.01],store:[.55,.40,.05]};
  // Gym clubs are built from the leader's types to land near a target rating, chemistry included.
  const GYMS=[
@@ -182,7 +182,7 @@ window.vrRendering=false;
  // ---------- packs ----------
  let POOL=null;const pool=()=>POOL||(POOL=BASE.filter(m=>m.num<=649&&!m.shiny).map(m=>(setOverall(m),m)));
  function drawPack(kind,region){
-  const [lo,hi]=GEN[kind==='starter'?S.region:region]||GEN[S.region]||GEN[0],P=pool().filter(m=>m.num>=lo&&m.num<=hi),odds=ODDS[kind==='starter'?'starter':'store'],ids=[];
+  const [lo,hi]=kind==='starter'?[1,649]:GEN[region]||GEN[S.region]||GEN[0],P=pool().filter(m=>m.num>=lo&&m.num<=hi),odds=ODDS[kind==='starter'?'starter':'store'],ids=[];
   for(let guard=0;ids.length<5&&guard<200;guard++){
    const r=Math.random(),t=r<odds[0]?'bronze':r<odds[0]+odds[1]?'silver':'gold';
    let b=P.filter(m=>tierOf(m)===t&&!ids.includes(m.id));if(!b.length)b=P.filter(m=>!ids.includes(m.id));
