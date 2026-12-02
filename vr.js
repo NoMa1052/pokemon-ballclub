@@ -320,6 +320,9 @@ window.vrRendering=false;
  }
  window.openVR=open;window.closeVR=close;
  const go=v=>{ui.view=v;ui.sel=null;ui.keep=null;ui.cardPop=null;draw();page.scrollTop=0};
+ // Redraw without losing your place in a full-screen list.
+ const keepScroll=f=>{const y=$('vrEList')?.scrollTop||0;f();const el=$('vrEList');if(el)el.scrollTop=y};
+ let earnTimer=0;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.cardPop){ui.cardPop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='club'&&ui.clubOpen!=null){ui.clubOpen=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='gym'&&ui.gymTeam){ui.gymTeam=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
  document.addEventListener('ballclub-signed-in',()=>{S=load();if(!page.hidden)draw();chip()});
  document.addEventListener('pbc-vr-synced',()=>{const was=JSON.stringify(S);S=load();if(JSON.stringify(S)!==was&&!page.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
@@ -763,19 +766,43 @@ window.vrRendering=false;
   return `<h2 class="vr-title">Gyms</h2><p class="vr-sub">Best of 5. Win to earn the badge.</p>
    <ol class="vr-gyms">${GYMS.map(x=>{const won=S.badges.includes(x.n),open=unlocked(x),rec=S.record[x.n];return `<li><button type="button" data-gym="${x.n}"${open?'':' disabled'} class="${won?'won':open?'next':''}"><span class="vr-glead${open?'':' locked'}" style="--tile:url(vr-gym-${x.n}.png);--ts:${GYM_TILE[x.n]/2}px" aria-hidden="true"><img src="vr-leader-${LEADER_PIC[x.n]}.png" alt="">${won?'<i class="vr-gwon"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square"/></svg></i>':''}</span><span><b>${x.town} Gym</b><small>${esc(x.leader)} · ${types(x)}${rec?` · ${rec.w}–${rec.l}`:''}</small></span><em>${won?`Rematch`:open?'Next':'Locked'}</em></button></li>`}).join('')}</ol>`;
  }
+ // Earn: full screen. The daily pack calendar, today's three jobs, exhibitions and practice, then missions.
+ const untilTomorrow=()=>{const n=new Date(),t=new Date(n);t.setHours(24,0,0,0);const m=Math.max(1,Math.ceil((t-n)/60000)),h=Math.floor(m/60);return h?`${h}h ${m%60}m`:`${m}m`};
+ const segs=(v,goal,max=10)=>{const n=Math.min(goal,max),on=Math.floor(Math.min(1,v/goal)*n+1e-9);return `<span class="vr-eseg" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i${i<on?' class="on"':''}></i>`).join('')}</span>`};
+ const rwChip=rw=>{const one=(ic,n,t)=>`<span class="vr-erw" title="${t}">${ic}<b aria-hidden="true">${n}</b><span class="vr-sr">${t}</span></span>`;return [rw.coins?one(COIN,fmt(rw.coins),`${fmt(rw.coins)} coins`):'',rw.free?one(`<img class="pk" src="${PACK_ART(S.region)}" alt="">`,`×${rw.free}`,`${rw.free} free pack${rw.free>1?'s':''}`):'',rw.rods?one(itemImg('super-rod'),`×${rw.rods}`,'Super Rod'):'',rw.candy?one(itemImg('rare-candy'),`×${rw.candy}`,'Rare Candy'):''].join('')};
+ const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square"/></svg>';
  function earnHTML(){
-  const ready=MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()>=m.goal),open=MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()<m.goal),got=MISSIONS.filter(m=>S.claimed.includes(m.id));
-  const show=ui.allMissions?[...ready,...open,...got]:[...ready,...open.slice(0,3)];
-  const streak=S.daily?.day===yesterday()||S.daily?.day===day()?S.daily.streak:0,n=dailyReady()?streak%7:((streak-1)%7)+1;
-  const week=Array.from({length:7},(_,i)=>`<i class="${i<n?'on':''}${i===6?' rod':''}"></i>`).join('');
-  return `<h2 class="vr-title">Earn</h2>
-   ${dailyHTML()}
-   <section class="panel vr-earn"><div class="vr-earn-ic"><img src="${PACK_ART(S.region)}" alt=""></div><div><b>Daily pack</b><small>Day ${dailyReady()?streak%7+1:((streak-1)%7)+1} of 7</small><span class="vr-week" aria-label="Day ${dailyReady()?streak+1:streak} of 7. Day 7 adds a Super Rod">${week}</span></div><button type="button" class="btn primary sm" id="vrDaily"${dailyReady()?'':' disabled'}>${dailyReady()?'Claim':'Done'}</button></section>
-   <section class="panel vr-earn"><div class="vr-earn-ic">${ICON.club}</div><div><b>Exhibition</b><small>Win ${EXH_WIN} · lose ${EXH_LOSS} · ${exhLeft()} left today</small></div><button type="button" class="btn primary sm" id="vrExh"${exhLeft()>0&&full(slots())?'':' disabled'}>Play</button></section>
-   <section class="panel vr-earn"><div class="vr-earn-ic">${ICON.bat}</div><div><b>Practice</b><small>Batting or pitching · XP · ${practiceLeft()} left today</small></div><button type="button" class="btn primary sm" data-go="practice">Go</button></section>
-   <div class="vr-sec-h"><h3>Missions</h3><span class="vr-label">${got.length} / ${MISSIONS.length}</span></div>
-   <ol class="vr-missions">${show.map(m=>{const v=Math.min(m.goal,m.v()),done=v>=m.goal,claimed=S.claimed.includes(m.id);return `<li class="${claimed?'got':done?'done':''}"><span><b>${esc(m.t)}</b><small>${rewardText(m.rw)}</small><span class="vr-bar" aria-hidden="true"><i style="width:${Math.round(v/m.goal*100)}%"></i></span></span>${claimed?'<em>Done</em>':done?`<button type="button" class="btn primary sm" data-claim="${m.id}">Claim</button>`:`<em>${v} / ${m.goal}</em>`}</li>`}).join('')}</ol>
-   <button type="button" class="btn quiet vr-back" id="vrAllM">${ui.allMissions?'Show less':'All missions'}</button>`;
+  const back=`<button type="button" class="vr-obk" id="vrEarnBack" aria-label="Back to Victory Road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`;
+  // Daily pack: a 7-day calendar. Day 7 adds a Super Rod, then it starts again.
+  const ready=dailyReady(),streak=S.daily?.day===yesterday()||S.daily?.day===day()?S.daily.streak:0,got=ready?streak%7:((streak-1)%7)+1,today=ready?got+1:got,rodDay=today===7;
+  const tile=i=>{const d=i+1,past=d<today||(!ready&&d===today),now=ready&&d===today;return `<span class="vr-eday${past?' got':now?' now':''}${d===7?' rod':''}">${past||d===7?`<small>${d}</small>`:''}${past?CHECK:d===7?itemImg('super-rod'):`<b>${d}</b>`}</span>`};
+  const daily=`<section class="vr-edaily" aria-labelledby="vrEDailyH">
+   <div class="vr-edaily-top"><div><small id="vrEDailyH">Daily pack</small><b>Day ${today} of 7</b><p>${rodDay?'Today: a pack and a Super Rod':`Day 7 adds a Super Rod`}</p></div><img class="vr-edaily-pk${ready?'':' used'}" src="${PACK_ART(S.region)}" alt=""></div>
+   <div class="vr-edays" role="img" aria-label="${ready?`Day ${today} of 7 ready to claim`:`Day ${today} of 7 claimed`}. Day 7 adds a Super Rod">${Array.from({length:7},(_,i)=>tile(i)).join('')}</div>
+   ${ready?`<button type="button" class="vr-ebig" id="vrDaily">Claim day ${today}</button>`
+    :`<div class="vr-edone"><span>${CHECK}<b>Claimed</b><small>Next in <span class="vr-eclock">${untilTomorrow()}</span></small></span>${S.free?`<button type="button" class="vr-ebig sm" data-go="packs">Open ${S.free>1?`${S.free} packs`:'pack'}</button>`:''}</div>`}</section>`;
+  // Today: three jobs, coins for each, a Rare Candy for all three.
+  const d=dailies(),n=d.done.length;
+  const job=id=>{const x=dailyDef(id),v=Math.min(x.goal,d.p[id]||0),done=d.done.includes(id);return `<li class="${done?'done':''}"><i class="vr-ebox" aria-hidden="true">${done?CHECK:''}</i><span class="vr-ejob"><b>${esc(x.t)}</b><span class="vr-eprog">${segs(v,x.goal)}<em>${done?'Done':`${v} / ${x.goal}`}</em></span></span><span class="vr-erw${done?' got':''}">${COIN}<b>${DAILY_COINS}</b></span></li>`};
+  const jobs=`<section class="vr-etoday" aria-labelledby="vrETodayH"><div class="vr-ehead"><h3 id="vrETodayH">Today</h3><span>New in <span class="vr-eclock">${untilTomorrow()}</span></span></div>
+   <ol class="vr-ejobs">${d.ids.map(job).join('')}</ol>
+   <div class="vr-ebonus${d.bonus?' got':''}"><span class="vr-ebonus-ic">${itemImg('rare-candy')}</span><span><b>${d.bonus?'Rare Candy earned':'Finish all 3'}</b><small>${d.bonus?'In your bag':'Bonus: Rare Candy'}</small></span><span class="vr-epips" aria-label="${n} of 3 done">${[0,1,2].map(i=>`<i${i<n?' class="on"':''}></i>`).join('')}</span></div></section>`;
+  // Play: exhibitions pay coins, practice pays XP.
+  const ex=exhLeft(),ok=full(slots()),pr=practiceLeft(),pips=(left,of)=>`<span class="vr-epips sm" aria-hidden="true">${Array.from({length:of},(_,i)=>`<i${i<left?' class="on"':''}></i>`).join('')}</span>`;
+  const play=`<div class="vr-eplay">
+   <button type="button" class="vr-etile" id="vrExh"${ex>0&&ok?'':' disabled'}><span class="vr-etile-ic">${ICON.club}</span><b>Exhibition</b><span class="vr-etile-rw"><span><i>Win</i>${COIN}<em>${EXH_WIN}</em></span><span><i>Lose</i>${COIN}<em>${EXH_LOSS}</em></span></span>${pips(ex,EXH_DAY)}<small>${!ok?'Fill all 16 spots':ex>0?`${ex} left today`:'Back tomorrow'}</small><span class="vr-etile-go">Play</span></button>
+   <button type="button" class="vr-etile" data-go="practice"${pr>0?'':' disabled'}><span class="vr-etile-ic">${ICON.bat}</span><b>Practice</b><span class="vr-etile-rw"><span><i>XP for one Pokémon</i></span></span>${pips(pr,PRACTICE_DAY)}<small>${pr>0?`${pr} left today`:'Back tomorrow'}</small><span class="vr-etile-go">Go</span></button></div>`;
+  // Missions: ready to claim first, then the next few. All shows the rest and the ones you've done.
+  const can=MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()>=m.goal),open=MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()<m.goal),done=MISSIONS.filter(m=>S.claimed.includes(m.id));
+  const show=ui.allMissions?[...can,...open,...done]:[...can,...open.slice(0,4)];
+  const mrow=m=>{const v=Math.min(m.goal,m.v()),c=S.claimed.includes(m.id),r=!c&&v>=m.goal;return `<li class="${c?'got':r?'ready':''}"><span class="vr-ejob"><b>${esc(m.t)}</b>${c?'<span class="vr-eprog"><em>Done</em></span>':r?'<span class="vr-eprog"><em>Complete</em></span>':`<span class="vr-eprog">${segs(v,m.goal)}<em>${fmt(v)} / ${fmt(m.goal)}</em></span>`}</span>${rwChip(m.rw)}${r?`<button type="button" class="vr-eclaim" data-claim="${m.id}">Claim</button>`:c?`<i class="vr-ebox" aria-label="Claimed">${CHECK}</i>`:''}</li>`};
+  const missions=`<section class="vr-emiss" aria-labelledby="vrEMissH"><div class="vr-ehead"><h3 id="vrEMissH">Missions</h3><span>${done.length} / ${MISSIONS.length} done</span></div>
+   <ol class="vr-emlist">${show.map(mrow).join('')}</ol>
+   <button type="button" class="vr-emore" id="vrAllM" aria-expanded="${!!ui.allMissions}">${ui.allMissions?'Show less':`Show all ${MISSIONS.length}`}</button></section>`;
+  const toast=ui.eToast;ui.eToast=null;
+  return `<div class="vr-ep"><header class="vr-chead">${back}<b>Earn</b><span class="vr-ecoins" aria-label="${S.coins} coins">${COIN}${fmt(S.coins)}</span></header>
+   <div class="vr-elist" id="vrEList">${daily}${jobs}<h3 class="vr-esec">Play</h3>${play}${missions}</div>
+   ${toast?`<p class="vr-etoast" role="status">${toast}</p>`:''}</div>`;
  }
  // Gym page: full screen. The leader stands on his gym floor with his ace, says one line, then the matchup,
  // the rewards and Play series. "See his club" shows his whole lineup on the field.
@@ -864,11 +891,6 @@ window.vrRendering=false;
   const c=curOf(ui.tm),w=c&&mine(c.id);if(!w||!tmChoices(w).includes(k))return;const p=pk(w);if(!(p.tmReady>0))return;
   const n=focus(w,k,TM_PTS);setOverall(n);const [lab,a]=TM_BOX[k](w),[,b]=TM_BOX[k](n);
   p.tm.push(k);p.tmReady--;ui.msg=`${esc(w.name)} learned ${TM_KIND[k][0]}: ${lab} ${a} › ${b}`;save();go('club');
- }
- function dailyHTML(){
-  const d=dailies();
-  return `<section class="panel vr-daily" aria-labelledby="vrDailyH"><div class="vr-sec-h"><h3 id="vrDailyH">Today</h3><span class="vr-label">${d.bonus?'Rare Candy earned':'All 3: Rare Candy'}</span></div>
-   <ol class="vr-dl">${d.ids.map(id=>{const x=dailyDef(id),v=d.p[id]||0,done=d.done.includes(id);return `<li class="${done?'done':''}"><span><b>${esc(x.t)}</b><span class="vr-bar" aria-hidden="true"><i style="width:${Math.round(v/x.goal*100)}%"></i></span></span><em>${done?`+${DAILY_COINS} ✓`:`${v} / ${x.goal}`}</em></li>`}).join('')}</ol></section>`;
  }
  const practiceLeft=()=>PRACTICE_DAY-(S.prDay?.day===day()?S.prDay.n:0);
  // Someone near your level to practice against.
@@ -1141,16 +1163,19 @@ window.vrRendering=false;
   page.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;ui.gymTeam=false;go('gym')});
   page.querySelectorAll('[data-vrslot]').forEach(b=>b.onclick=()=>tapSlot(b.dataset.vrslot));
   page.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>tapBench(+b.dataset.bench));
-  page.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{const m=MISSIONS.find(x=>x.id===b.dataset.claim);if(!m||S.claimed.includes(m.id)||m.v()<m.goal)return;S.claimed.push(m.id);give(m.rw);save();draw()});
+  page.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{const m=MISSIONS.find(x=>x.id===b.dataset.claim);if(!m||S.claimed.includes(m.id)||m.v()<m.goal)return;S.claimed.push(m.id);give(m.rw);ui.eToast=`<small>Mission complete</small>${rwChip(m.rw)}`;save();keepScroll(draw)});
   page.querySelectorAll('[data-cid]').forEach(b=>b.onclick=()=>{ui.candy={id:+b.dataset.cid};draw()});
   on('vrAuto',()=>{S.lineup={...bestLineup().L};ui.sel=null;save();draw()});
   on('vrRelease',()=>{const id=ui.sel?.id,m=id&&card(id);if(!m)return;S.coins+=QUICK[tierOf(m)];removeCard(id);ui.sel=null;save();draw()});
   on('vrBuy',()=>{if(S.pending||S.coins<PACK_PRICE)return;const r=ui.packRegion??S.region;S.coins-=PACK_PRICE;S.pending={kind:'store',ids:drawPack('store',r),region:r};save();draw()});
   on('vrFree',()=>{if(S.pending||S.free<1)return;const r=ui.packRegion??S.region;S.free--;S.pending={kind:'free',ids:drawPack('store',r),region:r};save();draw()});
   page.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{ui.packRegion=+b.dataset.rg;draw()});
-  on('vrDaily',()=>{if(!dailyReady())return;const streak=S.daily?.day===yesterday()?S.daily.streak+1:1;S.daily={day:day(),streak};S.free++;const rod=streak%7===0;if(rod)S.rods++;ui.msg=`Daily pack added${rod?' plus a Super Rod for a 7-day streak':''}. Open it in Packs.`;save();go('home')});
+  on('vrDaily',()=>{if(!dailyReady())return;const streak=S.daily?.day===yesterday()?S.daily.streak+1:1;S.daily={day:day(),streak};S.free++;const rod=streak%7===0;if(rod)S.rods++;ui.eToast=`<small>Added to your bag</small>${rwChip({free:1,rods:rod?1:0})}`;save();keepScroll(draw)});
+  on('vrEarnBack',()=>go('home'));
+  clearInterval(earnTimer);earnTimer=0;
+  if(page.querySelector('.vr-ep')){const on0=day();earnTimer=setInterval(()=>{const els=page.querySelectorAll('.vr-eclock');if(!els.length||page.hidden){clearInterval(earnTimer);earnTimer=0;return}if(day()!==on0){keepScroll(draw);return}els.forEach(e=>e.textContent=untilTomorrow())},30000)}
   on('vrExh',playExh);
-  on('vrAllM',()=>{ui.allMissions=!ui.allMissions;draw()});
+  on('vrAllM',()=>{ui.allMissions=!ui.allMissions;keepScroll(draw)});
   on('vrCandy',()=>{ui.candy=null;go('candy')});
   on('vrUseCandy',useCandy);
   on('vrPlay',()=>playGym(GYMS[ui.gym-1]));
@@ -1189,7 +1214,7 @@ window.vrRendering=false;
   return v;
  };
  // Tuning hook, only with ?vrdebug in the address.
- if(/vrdebug/.test(location.search))window.__vr={state:()=>S,orderSlots:()=>orderSlots(),gameOrder:()=>gameSlots().battingOrder||null,spRatings:()=>['SP1','SP2','SP3','SP4','SP5','RP1','RP2'].map(x=>S.lineup[x]?posOvr(mine(S.lineup[x]),x.startsWith('SP')?'SP1':'RP1'):null),giveXP:(id,x)=>{const r=giveXP(id,x);save();return r},lvl:id=>lvl(card(id)),reload:()=>{S=load();draw()},chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
+ if(/vrdebug/.test(location.search))window.__vr={state:()=>S,orderSlots:()=>orderSlots(),gameOrder:()=>gameSlots().battingOrder||null,spRatings:()=>['SP1','SP2','SP3','SP4','SP5','RP1','RP2'].map(x=>S.lineup[x]?posOvr(mine(S.lineup[x]),x.startsWith('SP')?'SP1':'RP1'):null),giveXP:(id,x)=>{const r=giveXP(id,x);save();return r},lvl:id=>lvl(card(id)),reload:()=>{S=load();draw()},redraw:()=>{save();draw()},chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
  chip();
  // Left the app on the Road tab: come back to it.
  if(store.get(TAB)==='road')setTimeout(open,0);

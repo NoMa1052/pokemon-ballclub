@@ -486,8 +486,8 @@ button.vr-mini{cursor:pointer}
 /* The opening: the dugout at sunset, full screen. The scene and the Poké Balls share one pixel grid
    (the scene is 341 x 512 art pixels), drawn crisp. The stage keeps the scene's shape and covers the screen,
    so the balls always sit on the dugout rail. */
-.vr-in:has(.vr-open,.vr-fs,.vr-cs,.vr-gp) .vr-top{display:none}
-@media (max-width:999px){body.vr-on:has(.vr-open,.vr-fs,.vr-cs,.vr-gp) .tabbar{display:none!important}}
+.vr-in:has(.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep) .vr-top{display:none}
+@media (max-width:999px){body.vr-on:has(.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep) .tabbar{display:none!important}}
 .vr-open{position:fixed;top:0;bottom:0;left:50%;z-index:6;width:min(100%,480px);transform:translateX(-50%);overflow:hidden;background:#141634;container-type:size}
 .vr-scene,.vr-rail{position:absolute;left:50%;top:50%;width:max(100cqw,calc(100cqh*341/512));aspect-ratio:341/512;transform:translate(-50%,-50%)}
 .vr-scene{background:url(vr-dugout.webp) center/100% 100% no-repeat;image-rendering:pixelated}
@@ -914,3 +914,139 @@ button.vr-mini{cursor:pointer}
 .vr-gmatch .vr-fbest{display:block;margin-left:auto}
 .vr-csub{display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;font:600 12px/1.2 var(--f-data);letter-spacing:.04em;color:rgba(244,238,220,.7);border-bottom:1px solid rgba(244,238,220,.1)}
 .vr-crow-main .vr-edge{margin-right:-2px}
+
+/* Earn: full screen. Daily pack calendar, today's jobs, exhibitions and practice, missions. */
+.vr-ep{position:fixed;top:0;bottom:0;left:50%;z-index:6;width:min(100%,480px);transform:translateX(-50%);display:flex;flex-direction:column;overflow:hidden;background:#141634}
+.vr-ep::before{content:"";position:absolute;inset:0;background:url(vr-dugout.webp) center/cover no-repeat;image-rendering:pixelated;opacity:.28}
+.vr-ecoins{display:flex;align-items:center;gap:6px;font:700 20px/1 var(--f-data)!important;letter-spacing:.02em!important}
+.vr-ecoins .vr-coin{width:20px;height:20px}
+.vr-elist{position:relative;z-index:1;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:8px 12px max(20px,env(safe-area-inset-bottom))}
+.vr-ehead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.vr-ehead h3{margin:0;font:700 13px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase}
+.vr-ehead span{font:600 12px/1 var(--f-data);letter-spacing:.06em}
+.vr-esec{margin:4px 0 -6px;font:700 13px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);text-shadow:2px 2px 0 #14233a}
+.vr-coin{flex:none}
+/* Segmented progress, one block per step (up to 10). */
+.vr-eseg{flex:1;display:flex;gap:2px;min-width:0;height:10px}
+.vr-eseg i{flex:1;background:rgba(20,35,58,.16)}
+.vr-eseg i.on{background:#14233a}
+.vr-eprog{display:flex;align-items:center;gap:10px}
+.vr-eprog em{flex:none;min-width:50px;font:700 13px/1 var(--f-data);font-style:normal;letter-spacing:.04em;text-align:right}
+.vr-erw{flex:none;display:inline-flex;align-items:center;gap:4px;font:700 15px/1 var(--f-data)}
+.vr-erw .vr-coin{width:20px;height:20px}
+.vr-erw img{width:28px;height:28px;max-width:none;margin:-4px -2px;image-rendering:pixelated}
+.vr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.vr-emlist .vr-erw{min-width:74px;justify-content:flex-end}
+.vr-erw img.pk{width:auto;height:24px;border-radius:2px}
+.vr-ebox{flex:none;display:grid;place-items:center;width:22px;height:22px;box-sizing:border-box;border:2px solid currentColor;border-radius:2px;font-style:normal}
+.vr-ebox svg{width:16px;height:16px}
+
+/* Daily pack */
+.vr-edaily{display:flex;flex-direction:column;gap:12px;padding:14px 14px 16px;background:#14233a;color:#f4eedc;border:2px solid rgba(244,238,220,.8);border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6)}
+.vr-edaily-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vr-edaily-top small{font:700 12px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.vr-edaily-top b{display:block;margin:6px 0 4px;font:400 30px/1 var(--f-display);color:#f4eedc}
+.vr-edaily-top p{margin:0;font:500 14px/1.25 "Barlow",sans-serif;color:rgba(244,238,220,.75)}
+.vr-edaily-pk{flex:none;height:96px;width:auto;margin:-4px 4px -2px 0;border-radius:3px;transform:rotate(6deg);box-shadow:4px 4px 0 #0b1b33}
+.vr-edaily-pk.used{opacity:.45;filter:grayscale(.6)}
+.vr-edays{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.vr-eday{position:relative;display:grid;place-items:center;aspect-ratio:1;box-sizing:border-box;border:2px solid rgba(244,238,220,.22);border-radius:3px;background:#0e1a2e;color:#f4eedc}
+.vr-eday small{position:absolute;top:2px;left:4px;font:700 11px/1 var(--f-data);color:rgba(244,238,220,.55)}
+.vr-eday>img,.vr-eday>svg{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%)}
+.vr-eday img{width:80%;height:auto;max-width:none;image-rendering:pixelated;opacity:.4}
+.vr-eday img.pk{width:auto;height:60%;border-radius:1px;opacity:.35}
+.vr-eday svg{width:56%;height:56%}
+.vr-eday>b{font:700 20px/1 var(--f-data);color:rgba(244,238,220,.4)}
+.vr-eday.now>b{color:var(--gold);font-size:22px}
+.vr-eday.got{background:#f4eedc;border-color:#f4eedc;color:#14233a}
+.vr-eday.got small{color:#5d6b80}
+.vr-eday.now{border-color:var(--gold);background:#1f3456}
+.vr-eday.now small{color:var(--gold)}
+.vr-eday.now img,.vr-eday.now>b{opacity:1;animation:vrEBob 1.2s steps(2) infinite}
+.vr-eday.now>b{animation-name:vrEBob2}
+@keyframes vrEBob2{50%{transform:translateY(-3px)}}
+@keyframes vrEBob{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-62%)}}
+.vr-eday.now::after{content:"";position:absolute;top:-11px;left:50%;margin-left:-6px;border-style:solid;border-width:7px 6px 0;border-color:var(--gold) transparent transparent}
+.vr-eday.rod:not(.got) img{opacity:.8}
+.vr-ebig{min-height:52px;padding:0 18px;border:2px solid #f4eedc;border-radius:4px;background:#f4eedc;color:#14233a;font:800 18px/1 "Barlow",sans-serif;box-shadow:3px 3px 0 #0b1b33;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-ebig:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0b1b33}
+.vr-ebig.sm{min-height:44px;padding:0 14px;font-size:16px}
+.vr-edone{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.vr-edone>span{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;row-gap:3px}
+.vr-edone>span svg{grid-row:span 2;width:26px;height:26px;color:#8ee6a8}
+.vr-edone b{font:800 17px/1 "Barlow",sans-serif}
+.vr-edone small{font:600 13px/1 var(--f-data);letter-spacing:.05em;color:rgba(244,238,220,.7)}
+
+/* Today: a cream text box */
+.vr-etoday{padding:12px 14px 12px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 3px #f4eedc,inset 0 0 0 5px #14233a,4px 4px 0 rgba(11,27,51,.6)}
+.vr-etoday .vr-ehead{padding:2px 2px 8px}
+.vr-etoday .vr-ehead h3,.vr-etoday .vr-ehead span{color:#5d6b80}
+.vr-ejobs{list-style:none;margin:0;padding:0}
+.vr-ejobs li{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:2px solid rgba(20,35,58,.12)}
+.vr-ejob{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.vr-ejob b{font:700 16px/1.15 "Barlow",sans-serif}
+.vr-ejobs li.done .vr-ejob b{color:#5d6b80}
+.vr-ejobs li.done .vr-ebox{background:#14233a;border-color:#14233a;color:#f4eedc}
+.vr-erw.got{opacity:.45}
+.vr-ebonus{display:flex;align-items:center;gap:10px;margin-top:2px;padding:10px 2px 2px;border-top:2px solid rgba(20,35,58,.12)}
+.vr-ebonus-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border:2px solid #14233a;border-radius:3px;background:#fff8e6}
+.vr-ebonus-ic img{width:28px;height:28px;max-width:none;image-rendering:pixelated}
+.vr-ebonus>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:3px}
+.vr-ebonus b{font:800 15px/1 "Barlow",sans-serif}
+.vr-ebonus small{font:600 12px/1 var(--f-data);letter-spacing:.05em;color:#5d6b80}
+.vr-epips{flex:none;display:flex;gap:4px}
+.vr-epips i{width:14px;height:14px;box-sizing:border-box;border:2px solid #14233a;transform:rotate(45deg) scale(.8)}
+.vr-epips i.on{background:#14233a}
+.vr-ebonus.got .vr-ebonus-ic{background:#ffd84a}
+
+/* Play tiles */
+.vr-eplay{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vr-etile{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:12px 12px 12px;background:#14233a;color:#f4eedc;border:2px solid rgba(244,238,220,.8);border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-etile-ic{display:grid;place-items:center;width:44px;height:44px;margin-bottom:2px;border:2px solid rgba(244,238,220,.3);border-radius:3px;background:#0e1a2e}
+.vr-etile-ic svg{width:34px;height:34px}
+.vr-etile b{font:800 18px/1 "Barlow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.vr-etile-rw{display:flex;flex-direction:column;gap:5px;min-height:42px}
+.vr-etile-rw>span{display:flex;align-items:center;gap:5px}
+.vr-etile-rw i{font:600 13px/1.15 var(--f-data);font-style:normal;letter-spacing:.04em;color:rgba(244,238,220,.7)}
+.vr-etile-rw>span i{min-width:34px}
+.vr-etile-rw .vr-coin{width:16px;height:16px}
+.vr-etile-rw em{font:700 15px/1 var(--f-data);font-style:normal}
+.vr-etile .vr-epips{flex-wrap:wrap;gap:3px}
+.vr-etile .vr-epips i{width:10px;height:10px;border:0;transform:none;background:rgba(244,238,220,.16)}
+.vr-etile .vr-epips i.on{background:var(--gold)}
+.vr-etile small{font:600 12px/1 var(--f-data);letter-spacing:.05em;color:rgba(244,238,220,.7)}
+.vr-etile-go{align-self:stretch;margin-top:3px;padding:11px 0;background:#f4eedc;color:#14233a;border-radius:3px;font:800 16px/1 "Barlow",sans-serif;text-align:center;box-shadow:3px 3px 0 #0b1b33}
+.vr-etile:active:not(:disabled) .vr-etile-go{transform:translate(2px,2px);box-shadow:1px 1px 0 #0b1b33}
+.vr-etile:disabled{cursor:default}
+.vr-etile:disabled .vr-etile-go{background:transparent;color:rgba(244,238,220,.5);box-shadow:inset 0 0 0 2px rgba(244,238,220,.25)}
+.vr-etile:disabled .vr-etile-ic,.vr-etile:disabled b,.vr-etile:disabled .vr-etile-rw{opacity:.55}
+
+/* Missions */
+.vr-emiss{background:#14233a;color:#f4eedc;border:2px solid rgba(244,238,220,.8);border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6)}
+.vr-emiss .vr-ehead{padding:12px 12px 10px;border-bottom:1px solid rgba(244,238,220,.18)}
+.vr-emiss .vr-ehead h3{color:var(--gold)}
+.vr-emiss .vr-ehead span{color:rgba(244,238,220,.6)}
+.vr-emlist{list-style:none;margin:0;padding:0}
+.vr-emlist li{display:flex;align-items:center;gap:10px;min-height:58px;padding:9px 12px;box-sizing:border-box;border-bottom:1px solid rgba(244,238,220,.1)}
+.vr-emlist .vr-ejob b{font-size:15px}
+.vr-emlist .vr-eseg i{background:rgba(244,238,220,.14)}
+.vr-emlist .vr-eseg i.on{background:var(--gold)}
+.vr-emlist .vr-eprog em{color:rgba(244,238,220,.7)}
+.vr-emlist li.ready{background:#1f3456;box-shadow:inset 4px 0 0 var(--gold)}
+.vr-emlist li.ready .vr-eprog em{min-width:0;text-align:left;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+.vr-emlist li.got{opacity:.55}
+.vr-emlist li.got .vr-eprog em{min-width:0;text-align:left}
+.vr-emlist li.got .vr-ebox{color:#8ee6a8}
+.vr-eclaim{flex:none;min-height:40px;padding:0 14px;border:2px solid #f4eedc;border-radius:3px;background:#f4eedc;color:#14233a;font:800 15px/1 "Barlow",sans-serif;box-shadow:3px 3px 0 #0b1b33;cursor:pointer}
+.vr-eclaim:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0b1b33}
+.vr-emore{display:block;width:100%;min-height:48px;border:0;background:none;color:var(--gold);font:700 13px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.vr-emore::after{content:"";display:inline-block;margin-left:8px;vertical-align:2px;border-style:solid;border-width:6px 5px 0;border-color:currentColor transparent transparent}
+.vr-emore[aria-expanded=true]::after{border-width:0 5px 6px;border-color:transparent transparent currentColor}
+
+/* Claim toast */
+.vr-etoast{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;gap:10px;margin:0;padding:12px 16px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 3px #f4eedc,inset 0 0 0 5px #14233a,4px 4px 0 rgba(11,27,51,.6);white-space:nowrap;pointer-events:none;animation:vrToast 2.6s ease-out both}
+.vr-etoast small{font:800 15px/1 "Barlow",sans-serif}
+.vr-etoast .vr-erw{font-size:17px}
+@keyframes vrToast{0%{opacity:0;transform:translate(-50%,16px)}10%{opacity:1;transform:translate(-50%,0)}80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,8px)}}
+@media (prefers-reduced-motion:reduce){.vr-eday.now img{animation:none}}
+.vr-ep button:focus-visible{outline:2px solid var(--gold)!important;outline-offset:2px!important}
