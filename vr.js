@@ -559,6 +559,8 @@ window.vrRendering=false;
  }
  addEventListener('resize',()=>fitPark());
  function scoreboard(cells){return `<div class="vr-board" role="group" aria-label="Club summary">${cells.map(([k,v])=>`<span><small>${k}</small><b>${v}</b></span>`).join('')}</div>`}
+ const LEADER_PIC=['','brock','misty','ltsurge','erika','koga','sabrina','blaine','giovanni'],GYM_TILE=['',96,96,48,96,48,48,96,48];
+ const arenaHTML=(g,big)=>`<span class="vr-arena${big?' big':''}" style="--tile:url(vr-gym-${g.n}.png);--ts:${GYM_TILE[g.n]}px" aria-hidden="true"><img class="vr-aace" src="${SPRITE_URL(g.ace)}" alt=""><img class="vr-alead" src="vr-leader-${LEADER_PIC[g.n]}.png" alt=""></span>`;
  function gymCard(g){
   return `<button type="button" class="panel vr-next" data-gym="${g.n}" style="--gc:${TYPE_COLORS[g.types[0]]}">
    <img src="${art(g.ace)}" alt="" class="vr-ace"><span class="vr-next-in"><span class="vr-label">GYM ${g.n} / 8</span><b class="vr-title">${g.town} Gym</b><span class="vr-sub">${esc(g.leader)} · ${types(g)}</span>
@@ -577,9 +579,9 @@ window.vrRendering=false;
   const L=lineupParts({settled:true,prev:ui.hprev||{},fresh:[],ups:{}},false);
   const item=(v,name,sub,note)=>`<button type="button" data-go="${v}"><b>${name}</b><small>${sub}</small>${note?`<i class="vr-hnote">${note}</i>`:''}</button>`;
   const gym=g?`<button type="button" class="vr-hgym" data-gym="${g.n}">
-    <span class="vr-hgym-in"><small>Gym ${g.n} / 8 · ${g.badge} Badge</small><b>${g.town} Gym</b><span>${esc(g.leader)} · ${types(g)}</span>
+    <span class="vr-hgym-in"><small>Gym ${g.n} / 8</small><b>${g.town} Gym</b><span>${esc(g.leader)} · ${types(g)}</span>
      <span class="vr-hrew">${COIN}${fmt(g.coins)}${g.item?`<em>+</em>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):''}${ITEM_NAME[g.item]}`:''}</span><span class="vr-hgo">Challenge</span></span>
-    <img class="vr-hace" src="${SPRITE_URL(g.ace)}" alt="${esc(g.leader)}'s ace"></button>`
+    ${arenaHTML(g)}</button>`
    :`<section class="vr-hgym vr-hchamp"><span class="vr-hgym-in"><small>Champion</small><b>All 8 badges</b><span>Rematch any gym for coins.</span></span></section>`;
   return `<div class="vr-home${ui.psel?' picking':''}">
    <div class="vr-hscene"><div class="vr-hstage"><div class="vr-fbg" aria-hidden="true"></div>${L.field}</div></div>
@@ -682,7 +684,7 @@ window.vrRendering=false;
  }
  function gymsHTML(){
   return `<h2 class="vr-title">Gyms</h2><p class="vr-sub">Best of 5. Win to earn the badge.</p>
-   <ol class="vr-gyms">${GYMS.map(x=>{const won=S.badges.includes(x.n),open=unlocked(x),rec=S.record[x.n];return `<li><button type="button" data-gym="${x.n}"${open?'':' disabled'} class="${won?'won':open?'next':''}"><span class="vr-gpin" style="--gc:${TYPE_COLORS[x.types[0]]}" aria-hidden="true"><i>${won?'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':x.n}</i></span><span><b>${x.town} Gym</b><small>${esc(x.leader)} · ${types(x)}${rec?` · ${rec.w}–${rec.l}`:''}</small></span><em>${won?`Rematch`:open?'Next':'Locked'}</em></button></li>`}).join('')}</ol>`;
+   <ol class="vr-gyms">${GYMS.map(x=>{const won=S.badges.includes(x.n),open=unlocked(x),rec=S.record[x.n];return `<li><button type="button" data-gym="${x.n}"${open?'':' disabled'} class="${won?'won':open?'next':''}"><span class="vr-glead${open?'':' locked'}" style="--tile:url(vr-gym-${x.n}.png);--ts:${GYM_TILE[x.n]/2}px" aria-hidden="true"><img src="vr-leader-${LEADER_PIC[x.n]}.png" alt="">${won?'<i class="vr-gwon"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square"/></svg></i>':''}</span><span><b>${x.town} Gym</b><small>${esc(x.leader)} · ${types(x)}${rec?` · ${rec.w}–${rec.l}`:''}</small></span><em>${won?`Rematch`:open?'Next':'Locked'}</em></button></li>`}).join('')}</ol>`;
  }
  function earnHTML(){
   const ready=MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()>=m.goal),open=MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()<m.goal),got=MISSIONS.filter(m=>S.claimed.includes(m.id));
@@ -703,7 +705,7 @@ window.vrRendering=false;
   const top=FULL.map(s=>[s,them[s]]).sort((a,b)=>posOvr(b[1],b[0])-posOvr(a[1],a[0])).slice(0,4),coins=won?Math.round(g.coins*REMATCH):g.coins;
   const cell='<td></td>'.repeat(5);
   return `<div>${stepHTML('GYM',g.n,8)}${dash(8,g.n)}</div>
-   <section class="panel vr-gymhero" style="--gc:${TYPE_COLORS[g.types[0]]}"><img src="${art(g.ace)}" alt="" class="vr-ace"><div class="vr-gym-in"><h2 class="vr-title">${g.town} Gym</h2><p class="vr-sub">${esc(g.leader)} · ${types(g)}</p><span class="vr-pill">Best of 5</span>
+   <section class="vr-ghero">${arenaHTML(g,true)}<div class="vr-gym-in"><small class="vr-gsmall">${g.badge} Badge · Best of 5</small><h2 class="vr-title">${g.town} Gym</h2><p class="vr-sub">${esc(g.leader)} · ${types(g)}</p>
     <div class="vr-topcards" aria-label="Top cards">${top.map(([s,m])=>`<span>${tok(m)}<b>${posOvr(m,s)}</b></span>`).join('')}</div></div></section>
    <div class="vr-score"><table aria-label="Series scoreboard"><thead><tr><th></th>${[1,2,3,4,5].map(i=>`<th scope="col">${i}</th>`).join('')}<th scope="col" class="vr-tot">OVR</th></tr></thead><tbody><tr><th scope="row">You</th>${cell}<td class="vr-tot">${clubRating(me)}</td></tr><tr><th scope="row">${esc(g.leader)}</th>${cell}<td class="vr-tot">${clubRating(them)}</td></tr></tbody></table></div>
    <p class="vr-odds">${ok?`${Math.max(5,Math.min(95,Math.round(p*20)*5))}% chance to win`:'Fill all 16 spots to play'}</p>
