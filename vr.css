@@ -567,7 +567,7 @@ button.vr-mini{cursor:pointer}
 .vr-fhead b{font:400 22px/1 var(--f-display);color:var(--gold);letter-spacing:.02em;text-shadow:2px 2px 0 #14233a}
 .vr-fhead span{font:700 15px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#f4eedc;text-shadow:2px 2px 0 #14233a}
 .vr-pl{position:absolute;width:0;height:0;transition:left .7s cubic-bezier(.3,.1,.2,1),top .7s cubic-bezier(.3,.1,.2,1)}
-.vr-plimg{position:absolute;left:-32px;bottom:-12px;width:64px;height:64px;max-width:none;image-rendering:pixelated;pointer-events:none}
+.vr-plimg{position:absolute;left:-32px;bottom:-12px;width:64px;height:64px;max-width:none;image-rendering:pixelated}
 .vr-pltag{position:absolute;top:3px;left:0;transform:translateX(-50%);white-space:nowrap;padding:4px 7px;background:#14233a;border:1.5px solid rgba(244,238,220,.55);border-radius:3px;font:600 12px/1 "Barlow",sans-serif;color:#f4eedc;box-shadow:2px 2px 0 rgba(11,27,51,.5)}
 .vr-pltag b{font-weight:800;color:var(--gold)}
 .vr-pl.empty .vr-pltag{top:-10px;background:rgba(20,35,58,.72);border-color:rgba(244,238,220,.3);box-shadow:none}
@@ -599,3 +599,25 @@ button.vr-mini{cursor:pointer}
 .vr-ffoot p b{font-weight:800;color:#f4eedc}
 .vr-ffoot .vr-oyes{flex:none;min-height:46px;padding:0 16px;border:2px solid #f4eedc;border-radius:4px;background:#f4eedc;color:#14233a;font:800 16px/1 "Barlow",sans-serif;box-shadow:3px 3px 0 #0b1b33;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.vr-pl{transition:none}.vr-pl *,.vr-fslot img,.vr-fbn img,.vr-plup{animation:none!important}.vr-plup{opacity:0}}
+
+/* Moving players: tap to pick, tap a spot, or drag. */
+.vr-fs{touch-action:none;-webkit-user-select:none;user-select:none}
+.vr-fs button.vr-pl{padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-fs button.vr-fslot{padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-fs button.vr-fbn{padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-fs [data-ps]:focus-visible,.vr-fs [data-pb]:focus-visible{outline:none!important}
+.vr-fs [data-ps]:focus-visible .vr-pltag,.vr-fs [data-ps]:focus-visible .vr-fcirc,.vr-fs [data-pb]:focus-visible{box-shadow:0 0 0 2px var(--gold)}
+.vr-plimg,.vr-fcirc img,.vr-fbn img{-webkit-user-drag:none}
+.vr-pl.sel .vr-pltag,.vr-pl.over .vr-pltag{border-color:#14233a;background:var(--gold);color:#14233a}
+.vr-pl.sel .vr-pltag b,.vr-pl.over .vr-pltag b{color:#14233a}
+.vr-pl.sel .vr-plimg{animation:vrHop2 .6s steps(4) infinite}
+.vr-fs.picking .vr-pl.empty .vr-pltag{border:1.5px dashed var(--gold);background:rgba(20,35,58,.85)}
+.vr-fslot.sel .vr-fcirc,.vr-fslot.over .vr-fcirc{border-color:var(--gold);background:#1d3152}
+.vr-fslot.sel img{animation:vrHop2 .6s steps(4) infinite}
+.vr-fbn.sel,.vr-fbn.over{border-color:var(--gold);background:#1d3152}
+.vr-fs.picking .vr-fbn:not(.on),.vr-fs.picking .vr-fslot:not(.on) .vr-fcirc{border-style:dashed;border-color:rgba(242,193,78,.6)}
+.vr-pl.dragging,.vr-fslot.dragging img,.vr-fbn.dragging img{opacity:.3}
+.vr-ghost{position:fixed;left:0;top:0;z-index:20;width:64px;height:64px;max-width:none;pointer-events:none;image-rendering:pixelated;filter:drop-shadow(2px 4px 0 rgba(11,27,51,.5))}
+.vr-fbh{display:flex;justify-content:space-between;align-items:center;min-height:24px;margin-bottom:6px}
+.vr-fbh h3{margin:0}
+.vr-fbest{padding:5px 9px;border:1.5px solid var(--gold);border-radius:3px;background:none;color:var(--gold);font:700 12px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}

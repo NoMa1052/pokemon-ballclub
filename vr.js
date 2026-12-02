@@ -320,7 +320,7 @@ window.vrRendering=false;
  }
  window.openVR=open;window.closeVR=close;
  const go=v=>{ui.view=v;ui.sel=null;ui.keep=null;draw();page.scrollTop=0};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
  document.addEventListener('ballclub-signed-in',()=>{S=load();if(!page.hidden)draw();chip()});
  document.addEventListener('pbc-vr-synced',()=>{const was=JSON.stringify(S);S=load();if(JSON.stringify(S)!==was&&!page.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
 
@@ -414,29 +414,86 @@ window.vrRendering=false;
  const parkLbl=s=>s==='SP1'?'P':lbl(s);
  function parkMap(){const o={};for(const s of FULL){const m=S.lineup[s]&&mine(S.lineup[s]);if(m)o[root(m.num)]=s}return o}
  function parkHTML(){
-  const f=ui.field,fresh=f.fresh,at=r=>fresh.indexOf(r),sl=slots(),b=bench().slice(0,BENCH_MAX);
-  const who=m=>{const r=root(m.num),i=at(r);return {r,cls:(i>=0?' fresh':'')+(f.ups[r]?' up':''),d:`--d:${i>=0?260+i*190:0}ms`,tag:f.ups[r]?`<i class="vr-plup">${f.ups[r]}</i>`:''}};
+  const f=ui.field,anim=!f.settled,fresh=anim?f.fresh:[],at=r=>fresh.indexOf(r),sl=slots(),b=bench().slice(0,BENCH_MAX),sel=ui.psel;
+  const cur=clubRating(effective(sl)),best=parkBest();
+  const who=m=>{const r=root(m.num),i=at(r),up=anim&&f.ups[r];return {r,cls:(i>=0?' fresh':'')+(up?' up':''),d:`--d:${i>=0?260+i*190:0}ms`,tag:up?`<i class="vr-plup">${up}</i>`:''}};
+  const on=s=>sel?.slot===s?' sel':'';
   const player=s=>{const [x,y]=PARK_XY[s],m=sl[s];
-   if(!m)return `<div class="vr-pl empty" style="left:${x}%;top:${y}%"><span class="vr-pltag"><b>${parkLbl(s)}</b></span></div>`;
+   if(!m)return `<button type="button" class="vr-pl empty${on(s)}" data-ps="${s}" style="left:${x}%;top:${y}%" aria-label="${SLOT_NAME[s]}, empty"><span class="vr-pltag"><b>${parkLbl(s)}</b></span></button>`;
    const w=who(m),from=f.prev[w.r],glide=from&&from!==s&&PARK_XY[from]&&at(w.r)<0?PARK_XY[from]:null;
-   return `<div class="vr-pl${w.cls}" data-r="${w.r}" style="left:${(glide||[x])[0]}%;top:${(glide||[0,y])[1]}%;${w.d}"${glide?` data-to="${x},${y}"`:''}><img class="vr-plimg" src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}<span class="vr-pltag"><b>${parkLbl(s)}</b> · ${esc(m.name)}</span></div>`};
-  const pen=s=>{const m=sl[s];if(!m)return `<div class="vr-fslot"><span class="vr-fcirc"></span><small>${parkLbl(s)}</small></div>`;
-   const w=who(m);return `<div class="vr-fslot on${w.cls}" style="${w.d}"><span class="vr-fcirc"><img src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span>${w.tag}<small>${parkLbl(s)}</small><b>${esc(m.name)}</b></div>`};
-  const benchBox=i=>{const m=b[i];if(!m)return '<div class="vr-fbn"><span aria-hidden="true">–</span></div>';
-   const w=who(m);return `<div class="vr-fbn on${w.cls}" style="${w.d}" title="${esc(m.name)}"><img src="${SPRITE_URL(m.num,m.shiny)}" alt="${esc(m.name)}">${w.tag}</div>`};
-  const n=fresh.length,bits=[`${n} new teammate${n===1?'':'s'}`];
+   return `<button type="button" class="vr-pl${w.cls}${on(s)}" data-ps="${s}" data-r="${w.r}" style="left:${(glide||[x])[0]}%;top:${(glide||[0,y])[1]}%;${w.d}"${glide?` data-to="${x},${y}"`:''} aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><img class="vr-plimg" src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}<span class="vr-pltag"><b>${parkLbl(s)}</b> · ${esc(m.name)}</span></button>`};
+  const pen=s=>{const m=sl[s];if(!m)return `<button type="button" class="vr-fslot${on(s)}" data-ps="${s}" aria-label="${SLOT_NAME[s]}, empty"><span class="vr-fcirc"></span><small>${parkLbl(s)}</small></button>`;
+   const w=who(m);return `<button type="button" class="vr-fslot on${w.cls}${on(s)}" data-ps="${s}" style="${w.d}" aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><span class="vr-fcirc"><img src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span>${w.tag}<small>${parkLbl(s)}</small><b>${esc(m.name)}</b></button>`};
+  const benchBox=i=>{const m=b[i];if(!m)return `<button type="button" class="vr-fbn" data-pb="0" aria-label="Empty bench spot"><span aria-hidden="true">–</span></button>`;
+   const w=who(m);return `<button type="button" class="vr-fbn on${w.cls}${sel?.id===m.id?' sel':''}" data-pb="${m.id}" style="${w.d}" aria-label="Bench: ${esc(m.name)}, ${m.ovr} ${m.hspot}"><img src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}</button>`};
+  const n=f.fresh.length,bits=[`${n} new teammate${n===1?'':'s'}`];
   if(f.evos.length)bits.push(`${f.evos.join(', ')} evolved`);
   bits.push(...f.reps);
   if(f.coins)bits.push(`+${f.coins} coins`);
+  const pickM=sel&&(sel.slot?sl[sel.slot]:mine(sel.id));
+  const line=pickM?`<b>${esc(pickM.name)}</b> · ${sel.slot?'Tap a spot or a bench player to swap':'Tap a spot to put him in'}`:sel?.slot?`<b>${SLOT_NAME[sel.slot]}</b> · Tap a player to move him here`:`<b>${f.done?'Your club is set':`${f.bonus?'Bonus pack':`Pack ${f.no}`} added`}</b> · ${bits.join(' · ')}`;
   const next=f.done?'Start Victory Road':S.bonus>0?'Open bonus pack':`Open pack ${STARTER_PACKS-S.starterLeft+1}`;
-  return `<div class="vr-fs">
+  return `<div class="vr-fs${sel?' picking':''}">
    <div class="vr-fstage"><div class="vr-fbg" aria-hidden="true"></div>${[...FIELD_SLOTS,'SP1'].map(player).join('')}</div>
-   <header class="vr-fhead"><b>Victory Road</b><span>${f.bonus?'Bonus pack':`Pack ${f.no} / ${STARTER_PACKS}`}</span></header>
+   <header class="vr-fhead"><b>${f.bonus?'Bonus pack':`Pack ${f.no} / ${STARTER_PACKS}`}</b><span>Club ${cur}</span></header>
    <section class="vr-fpanel" aria-label="Your club">
     <div class="vr-fpen"><div><h3>Rotation</h3><div class="vr-frow">${PARK_PEN.slice(0,4).map(pen).join('')}</div></div><div><h3>Bullpen</h3><div class="vr-frow">${PARK_PEN.slice(4).map(pen).join('')}</div></div></div>
-    <h3>Bench</h3><div class="vr-fbench">${Array.from({length:BENCH_MAX},(_,i)=>benchBox(i)).join('')}</div>
-    <div class="vr-ffoot"><p role="status"><b>${f.done?'Your club is set':`${f.bonus?'Bonus pack':`Pack ${f.no}`} added`}</b> · ${bits.join(' · ')}</p><button type="button" class="vr-oyes" id="vrParkGo">${next}</button></div>
+    <div class="vr-fbh"><h3>Bench</h3>${best.score>cur?`<button type="button" class="vr-fbest" id="vrParkBest">Best lineup · ${best.score}</button>`:''}</div>
+    <div class="vr-fbench">${Array.from({length:BENCH_MAX},(_,i)=>benchBox(i)).join('')}</div>
+    <div class="vr-ffoot"><p role="status">${line}</p><button type="button" class="vr-oyes" id="vrParkGo">${next}</button></div>
    </section></div>`;
+ }
+ // Moving players on the field: tap one then a spot, or drag him there. Field, rotation, bullpen and bench all trade places.
+ const parkTarget=el=>el.dataset.ps?{slot:el.dataset.ps}:{id:+el.dataset.pb||0};
+ function parkMove(a,t){
+  const before=parkMap();
+  if(a.slot&&t.slot){if(a.slot===t.slot)return false;swap(a.slot,t.slot)}
+  else if(a.slot){if(t.id)S.lineup[a.slot]=t.id;else if(S.lineup[a.slot]&&bench().length<BENCH_MAX)delete S.lineup[a.slot];else return false}
+  else if(a.id&&t.slot)S.lineup[t.slot]=a.id;
+  else return false;
+  Object.assign(ui.field,{prev:before,settled:true});S.manual=true;save();return true;
+ }
+ function parkTap(t){
+  const a=ui.psel;ui.field.settled=true;
+  if(!a){if(t.slot?(S.lineup[t.slot]||bench().length):t.id)ui.psel=t}
+  else if(a.slot?a.slot===t.slot:a.id===t.id)ui.psel=null;
+  else if(a.id&&t.id)ui.psel=t;
+  else{parkMove(a,t);ui.psel=null}
+  draw();
+ }
+ // The rotation always fills from SP1. A lineup the player arranged keeps its spots; new teammates only fill open ones.
+ function fillRotation(L=S.lineup){const R=['SP1','SP2','SP3','SP4','SP5'],ids=R.map(x=>L[x]).filter(Boolean);R.forEach((x,i)=>{if(ids[i])L[x]=ids[i];else delete L[x]});return L}
+ const parkBest=()=>{const L=fillRotation({...bestLineup().L});return {L,score:clubRating(effective(toSlots(L)))}};
+ function fillHoles(){
+  const used=new Set(Object.values(S.lineup));let pool=owned().filter(m=>!used.has(m.id));
+  for(const s of [...FULL].sort((a,b)=>(WEIGHT[b]||1)-(WEIGHT[a]||1))){
+   if(S.lineup[s]||!pool.length)continue;
+   const m=pool.reduce((x,y)=>posOvr(y,s)>posOvr(x,s)?y:x);S.lineup[s]=m.id;pool=pool.filter(z=>z!==m);
+  }
+ }
+ function wirePark(){
+  const scr=page.querySelector('.vr-fs');if(!scr)return;
+  let drag=null,lastDrag=0;
+  const targets=[...scr.querySelectorAll('[data-ps],[data-pb]')];
+  const under=(x,y)=>{const e=document.elementFromPoint(x,y)?.closest('[data-ps],[data-pb]');return e&&scr.contains(e)?e:null};
+  for(const el of targets){
+   el.onclick=()=>{if(Date.now()-lastDrag<400)return;parkTap(parkTarget(el))};
+   el.onpointerdown=e=>{const t=parkTarget(el),img=el.querySelector('img');if(e.button>0||!img||(t.slot&&!S.lineup[t.slot]))return;drag={el,t,img,x:e.clientX,y:e.clientY,on:false,over:null}};
+  }
+  scr.onpointermove=e=>{
+   if(!drag)return;
+   if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.on=true;drag.g=Object.assign(document.createElement('img'),{src:drag.img.src,className:'vr-ghost',alt:''});scr.appendChild(drag.g);drag.el.classList.add('dragging');scr.classList.add('picking')}
+   e.preventDefault();drag.g.style.transform=`translate(${e.clientX-32}px,${e.clientY-52}px)`;
+   const o=under(e.clientX,e.clientY);if(o!==drag.over){drag.over?.classList.remove('over');drag.over=o!==drag.el?o:null;drag.over?.classList.add('over')}
+  };
+  const end=e=>{
+   if(!drag)return;const d=drag;drag=null;if(!d.on)return;
+   lastDrag=Date.now();d.g.remove();d.el.classList.remove('dragging');d.over?.classList.remove('over');
+   const o=e.type==='pointerup'?under(e.clientX,e.clientY):null;
+   ui.psel=null;ui.field.settled=true;if(o&&o!==d.el)parkMove(d.t,parkTarget(o));draw();
+  };
+  scr.onpointerup=end;scr.onpointercancel=end;
+  const bb=$('vrParkBest');if(bb)bb.onclick=(()=>{const before=parkMap();S.lineup=parkBest().L;S.manual=false;ui.psel=null;Object.assign(ui.field,{prev:before,settled:true});save();draw()});
  }
  // The field keeps its shape: as wide as the screen, shifted up (sky first) or narrowed so the catcher clears the panel.
  function fitPark(){
@@ -693,9 +750,8 @@ window.vrRendering=false;
    }
    S.coins+=coins;S.pending=null;S.starterLeft=Math.max(0,S.starterLeft-1);
    if(!S.starterLeft&&S.cards.length<16){S.starterLeft=1;S.bonus=(S.bonus||0)+1}
-   S.lineup={...bestLineup().L};
-   {const R=['SP1','SP2','SP3','SP4','SP5'],ids=R.map(x=>S.lineup[x]).filter(Boolean);R.forEach((x,i)=>{if(ids[i])S.lineup[x]=ids[i];else delete S.lineup[x]})}
-   const done=!S.starterLeft;if(done){S.bonus=0;ui.view='home'}
+   if(S.manual){fillHoles();fillRotation()}else S.lineup=parkBest().L;
+   const done=!S.starterLeft;if(done){S.bonus=0;delete S.manual;ui.view='home'}
    ui.field={no,bonus,prev,fresh,ups,evos,reps,coins,done};
    save();closeReveal();draw();page.scrollTop=0;
   };
@@ -859,7 +915,8 @@ window.vrRendering=false;
   fitStarter();
   if(ui.field){fitPark();
    requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const p of page.querySelectorAll('.vr-pl[data-to]')){const [x,y]=p.dataset.to.split(',');p.style.left=x+'%';p.style.top=y+'%'}}));
-   on('vrParkGo',()=>{ui.field=null;draw();page.scrollTop=0});
+   wirePark();
+   on('vrParkGo',()=>{ui.field=null;ui.psel=null;draw();page.scrollTop=0});
   }
   on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);save();draw();page.scrollTop=0});
   page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
