@@ -749,3 +749,11 @@ button.vr-mini{cursor:pointer}
 .vr-pmenu button::before{content:"";position:absolute;left:12px;top:50%;margin-top:-7px;width:0;height:0;border-style:solid;border-width:7px 0 7px 10px;border-color:transparent transparent transparent #14233a;visibility:hidden}
 .vr-pmenu button:hover::before,.vr-pmenu button:focus-visible::before,.vr-pmenu:not(:has(button:hover,button:focus-visible)) button:first-of-type::before{visibility:visible}
 .vr-pmenu button:focus-visible{outline:none!important}
+
+/* Home lineup panel header: the club rating and chemistry move with the lineup that makes them. */
+.vr-hstats{display:flex;align-items:center;gap:18px;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid rgba(244,238,220,.18)}
+.vr-hstats span{display:flex;align-items:baseline;gap:7px}
+.vr-hstats small{font:700 12px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.vr-hstats b{font:700 26px/1 var(--f-data);color:#f4eedc}
+.vr-hstats em{font-style:normal;font-size:15px;color:rgba(244,238,220,.6)}
+.vr-hstats .vr-fbest{margin-left:auto}

@@ -411,7 +411,7 @@ window.vrRendering=false;
  function parkMap(){const o={};for(const s of FULL){const m=S.lineup[s]&&mine(S.lineup[s]);if(m)o[root(m.num)]=s}return o}
  // The lineup pieces shared by the field screen and home: players on the field, rotation and bullpen circles, bench boxes.
  // f carries the animation state (drops, XP tags, glides); home passes a settled one.
- function lineupParts(f){
+ function lineupParts(f,bestInBench=true){
   const anim=!f.settled,fresh=anim?f.fresh:[],at=r=>fresh.indexOf(r),sl=slots(),b=bench().slice(0,BENCH_MAX),sel=ui.psel;
   const who=m=>{const r=root(m.num),i=at(r),up=anim&&f.ups[r];return {r,cls:(i>=0?' fresh':'')+(up?' up':''),d:`--d:${i>=0?260+i*190:0}ms`,tag:up?`<i class="vr-plup">${up}</i>`:''}};
   const on=s=>sel?.slot===s?' sel':'';
@@ -424,10 +424,11 @@ window.vrRendering=false;
   const benchBox=i=>{const m=b[i];if(!m)return `<button type="button" class="vr-fbn" data-pb="0" aria-label="Empty bench spot"><span aria-hidden="true">–</span></button>`;
    const w=who(m);return `<button type="button" class="vr-fbn on${w.cls}${sel?.id===m.id?' sel':''}" data-pb="${m.id}" style="${w.d}" aria-label="Bench: ${esc(m.name)}, ${m.ovr} ${m.hspot}"><img data-fit="bench" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""><i class="vr-fbr">${m.ovr}</i>${w.tag}</button>`};
   const cur=clubRating(effective(sl)),best=parkBest(),pickM=sel&&(sel.slot?sl[sel.slot]:mine(sel.id));
-  return {cur,
+  const bestBtn=best.score>cur?`<button type="button" class="vr-fbest" id="vrParkBest">Best lineup · ${best.score}</button>`:'';
+  return {cur,bestBtn,
    field:[...FIELD_SLOTS,'SP1'].map(player).join(''),
    pen:`<div class="vr-fpen"><div><h3>Rotation</h3><div class="vr-frow">${PARK_PEN.slice(0,4).map(pen).join('')}</div></div><div><h3>Bullpen</h3><div class="vr-frow">${PARK_PEN.slice(4).map(pen).join('')}</div></div></div>
-    <div class="vr-fbh"><h3>Bench</h3>${best.score>cur?`<button type="button" class="vr-fbest" id="vrParkBest">Best lineup · ${best.score}</button>`:''}</div>
+    <div class="vr-fbh"><h3>Bench</h3>${bestInBench?bestBtn:''}</div>
     <div class="vr-fbench">${Array.from({length:BENCH_MAX},(_,i)=>benchBox(i)).join('')}</div>`,
    hint:pickM?`<b>${esc(pickM.name)}</b> · ${sel.slot?'Tap a spot or a bench player to swap':'Tap a spot to put him in'}`:sel?.slot?`<b>${SLOT_NAME[sel.slot]}</b> · Tap a player to move him here`:''};
  }
@@ -573,7 +574,7 @@ window.vrRendering=false;
  // Home: your ballpark at sunset with the lineup standing in it, a stadium scoreboard, the next gym, and a battle-style menu.
  function homeHTML(){
   const sl=slots(),eff=effective(sl),c=chemistry(sl),g=nextGym(),b=bench(),claims=claimable().length,daily=dailyReady(),due=claims+(daily?1:0),tms=tmReady().length;
-  const L=lineupParts({settled:true,prev:ui.hprev||{},fresh:[],ups:{}});
+  const L=lineupParts({settled:true,prev:ui.hprev||{},fresh:[],ups:{}},false);
   const item=(v,name,sub,note)=>`<button type="button" data-go="${v}"><b>${name}</b><small>${sub}</small>${note?`<i class="vr-hnote">${note}</i>`:''}</button>`;
   const gym=g?`<button type="button" class="vr-hgym" data-gym="${g.n}">
     <span class="vr-hgym-in"><small>Gym ${g.n} / 8 · ${g.badge} Badge</small><b>${g.town} Gym</b><span>${esc(g.leader)} · ${types(g)}</span>
@@ -582,8 +583,8 @@ window.vrRendering=false;
    :`<section class="vr-hgym vr-hchamp"><span class="vr-hgym-in"><small>Champion</small><b>All 8 badges</b><span>Rematch any gym for coins.</span></span></section>`;
   return `<div class="vr-home${ui.psel?' picking':''}">
    <div class="vr-hscene"><div class="vr-hstage"><div class="vr-fbg" aria-hidden="true"></div>${L.field}</div></div>
-   <div class="vr-hboard" role="group" aria-label="Club summary"><span><small>Club</small><b>${clubRating(eff)}</b></span><span><small>Chemistry</small><b>${c.total}<em>/48</em></b></span><span><small>Badges</small><b>${S.badges.length}<em>/8</em></b></span></div>
-   <section class="vr-hpanel" aria-label="Pitchers and bench">${L.hint?`<div class="vr-hhint" role="status"><p>${L.hint}</p><button type="button" id="vrMoveCancel">Cancel</button></div>`:''}${L.pen}</section>
+   <section class="vr-hpanel" aria-label="Your lineup">${L.hint?`<div class="vr-hhint" role="status"><p>${L.hint}</p><button type="button" id="vrMoveCancel">Cancel</button></div>`:''}
+    <div class="vr-hstats"><span><small>Club</small><b>${L.cur}</b></span><span><small>Chemistry</small><b>${c.total}<em>/48</em></b></span>${L.bestBtn}</div>${L.pen}</section>
    ${gym}
    <nav class="vr-hmenu" aria-label="Victory Road">
     ${item('club','Club',tms?`${tms} TM ready`:`Bench ${b.length}/${BENCH_MAX}`,tms?'TM':'')}
