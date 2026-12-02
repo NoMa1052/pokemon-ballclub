@@ -1189,16 +1189,16 @@ button.vr-mini{cursor:pointer}
 .vr-cst{gap:6px}
 
 /* Victory Road strip: Home · Club · Packs · Gyms · Earn, the lit one is where you are */
-.vr-nav{position:relative;z-index:5;flex:none;display:flex;align-items:stretch;padding-top:env(safe-area-inset-top);background:#0e1a2e;border-bottom:2px solid rgba(244,238,220,.55)}
-.vr-nav button{position:relative;flex:1;min-width:0;min-height:46px;padding:0 2px;border:0;background:none;color:rgba(244,238,220,.72);font:700 13px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.vr-nav button[aria-current=page]{color:#14233a;background:var(--gold)}
-.vr-nav button:active{background:#1f3456}
-.vr-nav button[aria-current=page]:active{background:var(--gold)}
-.vr-nav button i{position:absolute;top:5px;right:calc(50% - 30px);display:grid;place-items:center;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;background:#e3412c;color:#fff;border-radius:2px;font:700 10px/1 var(--f-data);font-style:normal;letter-spacing:0}
-.vr-nav .vr-navx{display:none;flex:none;padding:0 14px;border-left:1px solid rgba(244,238,220,.2);color:var(--gold)}
-@media (min-width:1000px){.vr-nav .vr-navx{display:block}}
-.vr-home>.vr-nav{position:sticky;top:0;margin:0 -12px}
-.vr-gp>.vr-nav{position:sticky;top:0}
+.vr-snav{position:relative;z-index:5;flex:none;display:flex;align-items:stretch;padding-top:env(safe-area-inset-top);background:#0e1a2e;border-bottom:2px solid rgba(244,238,220,.55)}
+.vr-snav button{position:relative;flex:1;min-width:0;min-height:46px;padding:0 2px;border:0;background:none;color:rgba(244,238,220,.72);font:700 13px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-snav button[aria-current=page]{color:#14233a;background:var(--gold)}
+.vr-snav button:active{background:#1f3456}
+.vr-snav button[aria-current=page]:active{background:var(--gold)}
+.vr-snav button i{position:absolute;top:5px;right:calc(50% - 30px);display:grid;place-items:center;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;background:#e3412c;color:#fff;border-radius:2px;font:700 10px/1 var(--f-data);font-style:normal;letter-spacing:0}
+.vr-snav .vr-snavx{display:none;flex:none;padding:0 14px;border-left:1px solid rgba(244,238,220,.2);color:var(--gold)}
+@media (min-width:1000px){.vr-snav .vr-snavx{display:block}}
+.vr-home>.vr-snav{position:sticky;top:0;margin:0 -12px}
+.vr-gp>.vr-snav{position:sticky;top:0}
 .vr-ep .vr-chead,.vr-cs .vr-chead{padding-top:10px}
 .vr-in:has(.vr-home) .vr-top{top:calc(env(safe-area-inset-top) + 58px)}
 
@@ -1232,3 +1232,49 @@ button.vr-mini{cursor:pointer}
 /* A leader's club on his own park: the whole picture, sky to dugout, with the header under the strip */
 .vr-gteam .vr-gfield{flex:none;height:auto;aspect-ratio:341/512}
 .vr-gteam .vr-gphead{top:calc(58px + env(safe-area-inset-top))}
+
+/* Item switches for the next pack, and the Poké Mart */
+.vr-kuse{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;width:100%}
+.vr-kuseb{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 10px;border:2px solid rgba(244,238,220,.4);border-radius:4px;background:#14233a;color:#f4eedc;text-align:left;cursor:pointer;box-shadow:3px 3px 0 #0b1b33}
+.vr-kuseb img{flex:none;width:30px;height:30px;image-rendering:pixelated}
+.vr-kuseb span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vr-kuseb b{font:800 14px/1 "Barlow",sans-serif}
+.vr-kuseb small{font:600 11px/1 var(--f-data);letter-spacing:.04em;color:rgba(244,238,220,.65)}
+.vr-kuseb[aria-pressed=true]{border-color:var(--gold);background:#1f3456;box-shadow:inset 4px 0 0 var(--gold),3px 3px 0 #0b1b33}
+.vr-kuseb[aria-pressed=true] small{color:var(--gold)}
+.vr-kmart .vr-emlist li{min-height:62px}
+.vr-kmart .vr-ebonus-ic{border-color:rgba(244,238,220,.35);background:#0e1a2e;width:40px;height:40px}
+.vr-kmart .vr-ebonus-ic img{width:32px;height:32px}
+.vr-kmart .vr-ejob small{font:500 13px/1.2 "Barlow",sans-serif;color:rgba(244,238,220,.7)}
+.vr-kmart .vr-eclaim{display:inline-flex;align-items:center;gap:4px}
+.vr-kmart .vr-eclaim .vr-coin{width:16px;height:16px}
+.vr-kmart .vr-eclaim:disabled{opacity:.45;cursor:default}
+.vr-kmart .vr-ehead span{display:inline-flex;align-items:center;gap:4px}
+.vr-kmart .vr-ehead .vr-coin{width:14px;height:14px}
+
+/* HP and fainting */
+.vr-hpb{position:absolute;left:3px;right:3px;bottom:-5px;height:3px;background:#0b1b33;border:1px solid #0b1b33;box-sizing:content-box}
+.vr-hpb::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--hp);background:#3fbf6f}
+.vr-hpb.low::before{background:#f2a33a}
+.vr-hpb.fnt::before{width:0}
+.vr-pltag .vr-hpb{left:4px;right:4px;bottom:-6px}
+.vr-pltag.fnt{background:#4a4f5c;border-color:rgba(244,238,220,.35);color:rgba(244,238,220,.7)}
+.vr-pltag.fnt em{background:#e3412c!important;color:#fff!important}
+.vr-pl:has(.vr-pltag.fnt) .vr-plimg,.vr-fslot:has(.vr-hpb.fnt) img,.vr-fbn:has(.vr-hpb.fnt) img{filter:grayscale(1) brightness(.7)}
+.vr-fslot>.vr-hpb{position:relative;left:auto;right:auto;bottom:auto;width:34px;margin:-1px 0 1px}
+.vr-fbn>.vr-hpb{left:4px;right:4px;bottom:3px}
+.vr-chp{flex:none;padding:2px 4px;border-radius:2px;background:rgba(242,163,58,.18);font:700 11px/1 var(--f-data);letter-spacing:.04em;color:#f2a33a}
+.vr-chp.fnt{background:#e3412c;color:#fff}
+.vr-hcenter{background:#fde8e6}
+.vr-hcenter p{display:flex;align-items:center;gap:10px}
+.vr-hcenter p span{display:flex;flex-direction:column;gap:3px}
+.vr-hcenter small{font:600 12px/1 var(--f-data);letter-spacing:.03em;color:#5d6b80}
+.vr-hcenter button{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.vr-hcenter button .vr-coin{width:14px;height:14px}
+.vr-hcenter button:disabled{opacity:.5}
+.vr-pcic{flex:none;position:relative;width:24px;height:24px;background:#e3412c;border:2px solid #14233a;border-radius:2px}
+.vr-pcic::before,.vr-pcic::after{content:"";position:absolute;background:#fff;left:50%;top:50%;transform:translate(-50%,-50%)}
+.vr-pcic::before{width:12px;height:4px}.vr-pcic::after{width:4px;height:12px}
+.vr-fntsay{border-color:#7a1f14}
+.vr-fntsay strong{color:#a32718}
+.vr-in:has(.vr-snav) .vr-top .vr-exit{display:none}
