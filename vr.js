@@ -382,7 +382,7 @@ window.vrRendering=false;
   const forms=line(m.num),kind=m.types[0];
   return `<div class="vr-sheet${pop?' pop':''}" role="dialog" aria-modal="true" aria-label="${esc(m.name)}">
    <div class="vr-sheet-in">
-    <div class="vr-sheet-card">${cardHTML(m,false,1)}</div>
+    <div class="vr-sheet-card">${cardHTML(m,false)}</div>
     <p class="vr-evo2">${forms.map((x,i)=>`${i?`<span class="vr-evo2-at">Lv ${EVO_LV[i-1]}</span>`:''}<span class="vr-evo2-f"><img src="${SPRITE_URL(x.num)}" alt=""><b>${x.ovr}</b></span>`).join('')}</p>
     <div class="vr-gbbox"><p>So! You want the ${esc(kind)} Pokémon, <b>${esc(m.name)}</b>?</p>
      <div class="vr-gbopts"><button type="button" id="vrChoose" data-autofocus>Yes</button><button type="button" id="vrNotThis">No</button></div></div>

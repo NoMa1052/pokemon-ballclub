@@ -536,3 +536,8 @@ button.vr-mini{cursor:pointer}
 @keyframes vrRise{from{opacity:0;transform:translateY(120px) scale(.4)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.vr-pb,.vr-sheet,.vr-sheet-card{animation:none!important}.vr-pb-top{transition:none}}
 @media (max-width:999px){body.vr-on:has(.vr-sheet) .tabbar{display:none!important}}
+/* The starter card stays clean: evolution lives in the row under it, and every starter is Lv 1. */
+.vr-sheet .tc-evo-pill{display:none!important}
+.vr-body:has(.vr-sheet) .vr-labcue{visibility:hidden}
+.vr-evo2{gap:4px}
+.vr-evo2-f img{width:54px;height:54px}
