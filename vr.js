@@ -745,22 +745,50 @@ window.vrRendering=false;
    page.querySelectorAll('#vrCInfo [data-tm]').forEach(b=>b.onclick=()=>{ui.tm=+b.dataset.tm;go('tm')})};
   ringCarousel(el,at,show);show(at);
  }
+ // Packs: full screen in the dugout. Swipe the shelf to pick a region, then buy or open a free pack.
+ const BACKBTN=id=>`<button type="button" class="vr-obk" id="${id}" aria-label="Back to Victory Road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`;
+ const TIERS=[['bronze','Bronze',55],['silver','Silver',40],['gold','Gold',5]];
  function packsHTML(){
-  const p=S.pending;
-  if(p){const r=p.region??S.region;return `<section class="panel vr-packp">${stepHTML(`${p.kind==='free'?'FREE ':''}${REGIONS[r].toUpperCase()} PACK`)}${tearHTML(PACK_ART(r))}</section>`}
-  const canBuy=S.coins>=PACK_PRICE,r=ui.packRegion??S.region;
-  return `<h2 class="vr-title">Packs</h2>
-   <div class="vr-regions" role="radiogroup" aria-label="Choose a region pack">${REGIONS.map((n,i)=>`<button type="button" role="radio" aria-checked="${i===r}" class="vr-rg${i===r?' on':''}" data-rg="${i}"><img src="${PACK_ART(i)}" alt=""><span>${n}</span>${i===S.region?'<i>Home</i>':''}</button>`).join('')}</div>
-   <section class="panel vr-store"><img src="${PACK_ART(r)}" alt="" class="vr-store-pack"><div class="vr-store-in"><b class="vr-title">${REGIONS[r]} pack</b><p class="vr-sub">Gen ${r+1} · 5 cards · keep 1${r===S.region?' · your region':''}</p>
-    <p class="vr-odds2"><span class="t-b">55%</span><span class="t-s">40%</span><span class="t-g">5%</span></p></div>
-    <div class="vr-store-btns">${S.free?`<button type="button" class="btn primary vr-cta" id="vrFree">Open free pack${S.free>1?` · ${S.free}`:''}</button>`:''}<button type="button" class="btn ${S.free?'':'primary '}vr-cta" id="vrBuy"${canBuy?'':' disabled'}>Buy ${COIN}${PACK_PRICE}</button></div></section>
-   ${canBuy||S.free?'':`<p class="vr-tip vr-center">${PACK_PRICE-S.coins} more coins needed. Try Earn.</p>`}
-   <div class="vr-sec-h"><h3>Bag</h3></div>${bagHTML()}`;
+  const p=S.pending,coins=`<span class="vr-ecoins" aria-label="${S.coins} coins">${COIN}${fmt(S.coins)}</span>`;
+  if(p){const r=p.region??S.region;return `<div class="vr-ep vr-kp opening"><header class="vr-chead"><i class="vr-kph" aria-hidden="true"></i><b>Packs</b>${coins}</header>
+   <div class="vr-kopen"><p class="vr-fpk-h">${p.kind==='free'?'Free ':''}${REGIONS[r]} pack</p>${tearHTML(PACK_ART(r))}</div></div>`}
+  const r=ui.packRegion??S.region,N=REGIONS.length,off=i=>((i-r+N+2)%N)-2,canBuy=S.coins>=PACK_PRICE;
+  const say=ui.kSay;ui.kSay=null;
+  const shelf=`<section class="vr-kshop" aria-label="Region packs">
+   <div class="vr-kstage" id="vrKStage">${REGIONS.map((n,i)=>`<img class="vr-kpk" data-kp="${i}" data-o="${off(i)}" src="${PACK_ART(i)}" alt="" draggable="false">`).join('')}
+    <button type="button" class="vr-obk vr-kar prev" data-kstep="-1" aria-label="Previous region"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
+    <button type="button" class="vr-obk vr-kar next" data-kstep="1" aria-label="Next region"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button></div>
+   <div class="vr-kname" aria-live="polite"><b id="vrKName">${REGIONS[r]}</b><span><span id="vrKGen">Gen ${r+1}</span> · 5 cards</span></div>
+   <div class="vr-kdots" role="radiogroup" aria-label="Region">${REGIONS.map((n,i)=>`<button type="button" role="radio" aria-checked="${i===r}" aria-label="${n}" data-kdot="${i}"></button>`).join('')}</div>
+   <div class="vr-kbuy">${S.free?`<button type="button" class="vr-ebig" id="vrFree">Open free pack<i>${S.free}</i></button>`:''}<button type="button" class="vr-ebig${S.free?' alt':''}" id="vrBuy"${canBuy?'':' disabled'}>Buy ${COIN}<span>${PACK_PRICE}</span></button>
+    ${canBuy||S.free?'':`<p class="vr-kneed"><span>${PACK_PRICE-S.coins} more coins needed</span><button type="button" class="vr-kearn" data-go="earn">Earn ▶</button></p>`}</div></section>`;
+  const odds=`<section class="vr-etoday vr-kodds" aria-labelledby="vrKOddsH"><div class="vr-ehead"><h3 id="vrKOddsH">In every pack</h3></div>
+   <p class="vr-ksay">▶ 5 cards. Keep 1, the rest sell for coins.</p>
+   <ul class="vr-ktiers">${TIERS.map(([k,n,pc])=>`<li class="t-${k}"><i aria-hidden="true"></i><b>${n}</b><em>${pc}%</em><small>Sells ${COIN}${QUICK[k]}</small></li>`).join('')}</ul></section>`;
+  const cl=candyList().length>0,item=(ic,n,name,what,btn)=>`<li class="${n?'':'none'}"><span class="vr-ebonus-ic">${ic}</span><span class="vr-ejob"><b>${name} <i>×${n}</i></b><small>${what}</small></span>${btn||''}</li>`;
+  const bag=`<section class="vr-emiss vr-kbag" aria-labelledby="vrKBagH"><div class="vr-ehead"><h3 id="vrKBagH">Bag</h3><span>Gyms and missions fill it</span></div><ol class="vr-emlist">
+   ${item(itemImg('super-rod'),S.rods,'Super Rod','Reroll a pack you just opened')}
+   ${item(itemImg('rare-candy'),S.candy,'Rare Candy','+1 level for any Pokémon',S.candy&&cl?'<button type="button" class="vr-eclaim" id="vrCandy">Use</button>':'')}
+   ${item(`<img class="pk" src="${PACK_ART(r)}" alt="">`,S.free,'Free pack','Any region, opened above')}</ol></section>`;
+  return `<div class="vr-ep vr-kp"><header class="vr-chead">${BACKBTN('vrPacksBack')}<b>Packs</b>${coins}</header>
+   <div class="vr-elist" id="vrEList">${say?(a=>{let k=a.findIndex(x=>/^\+[\d,]+ coins$/.test(x));if(k<1)k=a.length;return `<p class="vr-gsay vr-ksaid" role="status"><strong>▶ ${a.slice(0,k).join(' · ')}</strong>${k<a.length?`<span>${a.slice(k).join(' · ')}</span>`:''}</p>`})(say.split(' · ')):''}${shelf}${odds}${bag}</div></div>`;
  }
- function bagHTML(){
-  const row=(k,n,name,what,use)=>`<${use?'button type="button" id="vrCandy"':'div'} class="vr-bagrow${use?' use':''}"><span class="ico">${k==='pack'?`<img class="pk" src="${PACK_ART(S.region)}" alt="">`:itemImg(k)}</span><span><b>${name} ×${n}</b><small>${what}</small></span>${use?'<em>Use ›</em>':''}</${use?'button':'div'}>`;
-  const rows=[S.rods?row('super-rod',S.rods,'Super Rod','Swaps a pack you just opened'):'',S.candy?row('rare-candy',S.candy,'Rare Candy','+1 level for any Pokémon',candyList().length>0):'',S.free?row('pack',S.free,'Free pack','Open it above'):''].join('');
-  return rows?`<div class="vr-bag">${rows}</div>`:'<p class="vr-tip">Empty. Gyms and missions fill it.</p>';
+ function wireShop(){
+  const st=$('vrKStage');if(!st)return;
+  const N=REGIONS.length;let r=ui.packRegion??S.region;
+  const set=v=>{r=(v+N)%N;ui.packRegion=r;
+   st.querySelectorAll('[data-kp]').forEach(el=>{el.dataset.o=((+el.dataset.kp-r+N+2)%N)-2});
+   $('vrKName').textContent=REGIONS[r];$('vrKGen').textContent=`Gen ${r+1}`;
+   page.querySelectorAll('[data-kdot]').forEach(d=>d.setAttribute('aria-checked',+d.dataset.kdot===r));
+   const bp=page.querySelector('.vr-kbag img.pk');if(bp)bp.src=PACK_ART(r)};
+  page.querySelectorAll('[data-kstep]').forEach(b=>b.onclick=()=>set(r+ +b.dataset.kstep));
+  page.querySelectorAll('[data-kdot]').forEach(b=>{b.onclick=()=>set(+b.dataset.kdot);b.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();set(r+d);page.querySelector(`[data-kdot="${r}"]`)?.focus()}});
+  let x0=null,y0=0;
+  st.onpointerdown=e=>{if(e.target.closest('button'))return;x0=e.clientX;y0=e.clientY};
+  st.onpointerup=e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;
+   if(Math.abs(dx)>34&&Math.abs(dx)>Math.abs(dy))set(r+(dx<0?1:-1));
+   else{const k=e.target.closest('[data-kp]');if(k&&k.dataset.o!=='0')set(r+ +k.dataset.o)}};
+  st.onpointercancel=()=>{x0=null};
  }
  function gymsHTML(){
   return `<h2 class="vr-title">Gyms</h2><p class="vr-sub">Best of 5. Win to earn the badge.</p>
@@ -1078,7 +1106,7 @@ window.vrRendering=false;
   if(pick)applyOutcome(pick);
   S.coins+=coins;bump('packs');S.pending=null;const dn=tickDaily({pack:1});
   ui.msg=(!pick?`Sold for ${coins} coins`:pick.kind==='new'?`${esc(pick.m.name)} joined your bench · +${coins} coins`:pick.kind==='evolve'?`${esc(pick.o.name)} evolved into ${esc(pick.next.name)} · +${coins} coins`:`${esc(pick.o.name)} +${pick.xp} XP${pick.evo?` · evolved into ${esc(pick.evo.name)}`:pick.to>pick.from?` · Lv ${pick.to}`:''} · +${coins} coins`)+(dn.length?` · Daily done: ${esc(dn[0])}`:'');
-  carRO?.disconnect();carRO=null;ui.view=pick?.kind==='new'?'club':'home';
+  ui.kSay=ui.msg;ui.msg='';carRO?.disconnect();carRO=null;ui.view='packs';
   save();closeReveal();draw();page.scrollTop=0;
  }
  // ---------- lineup ----------
@@ -1172,6 +1200,8 @@ window.vrRendering=false;
   page.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{ui.packRegion=+b.dataset.rg;draw()});
   on('vrDaily',()=>{if(!dailyReady())return;const streak=S.daily?.day===yesterday()?S.daily.streak+1:1;S.daily={day:day(),streak};S.free++;const rod=streak%7===0;if(rod)S.rods++;ui.eToast=`<small>Added to your bag</small>${rwChip({free:1,rods:rod?1:0})}`;save();keepScroll(draw)});
   on('vrEarnBack',()=>go('home'));
+  on('vrPacksBack',()=>go('home'));
+  wireShop();
   clearInterval(earnTimer);earnTimer=0;
   if(page.querySelector('.vr-ep')){const on0=day();earnTimer=setInterval(()=>{const els=page.querySelectorAll('.vr-eclock');if(!els.length||page.hidden){clearInterval(earnTimer);earnTimer=0;return}if(day()!==on0){keepScroll(draw);return}els.forEach(e=>e.textContent=untilTomorrow())},30000)}
   on('vrExh',playExh);
