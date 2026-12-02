@@ -795,7 +795,7 @@ window.vrRendering=false;
     const catcher=$('vrRegCatch'),shut=f=>{menu.hidden=true;catcher.hidden=true;btn.setAttribute('aria-expanded','false');if(f)btn.focus()};
     const show=()=>{menu.hidden=false;catcher.hidden=false;btn.setAttribute('aria-expanded','true');opts[ui.region]?.focus()};catcher.onclick=()=>shut();
     btn.onclick=()=>menu.hidden?show():shut();
-    opts.forEach((o,i)=>o.onclick=()=>{shut();if(i!==ui.region){ui.region=i;ui.pick=null;ui.pop=null;draw();$('vrRegBtn')?.focus()}});
+    opts.forEach((o,i)=>o.onclick=e=>{const kb=!e.detail;shut(kb);if(i!==ui.region){ui.region=i;ui.pick=null;ui.pop=null;draw();if(kb)$('vrRegBtn')?.focus()}});
     menu.onkeydown=e=>{const i=opts.indexOf(document.activeElement);
      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();opts[(i+(e.key==='ArrowDown'?1:opts.length-1))%opts.length].focus()}
      else if(e.key==='Home'||e.key==='End'){e.preventDefault();opts[e.key==='Home'?0:opts.length-1].focus()}
@@ -804,7 +804,7 @@ window.vrRendering=false;
    }}
   on('vrOpenBack',close);
   page.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const n=+b.dataset.st;ui.pick=n;ui.pop=n;draw();setTimeout(()=>{if(ui.pop===n)ui.pop=null},1500)});
-  {const no=$('vrNotThis'),sh=page.querySelector('.vr-sheet');const back=()=>{const n=ui.pick;ui.pick=null;ui.pop=null;draw();page.querySelector(`[data-st="${n}"]`)?.focus({preventScroll:true})};if(no)no.onclick=back;if(sh)sh.onclick=e=>{if(e.target===sh)back()}}
+  {const no=$('vrNotThis'),sh=page.querySelector('.vr-sheet');const back=e=>{const n=ui.pick;ui.pick=null;ui.pop=null;draw();if(e&&!e.detail)page.querySelector(`[data-st="${n}"]`)?.focus({preventScroll:true})};if(no)no.onclick=back;if(sh)sh.onclick=e=>{if(e.target===sh)back()}}
   fitStarter();
   on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);save();draw();page.scrollTop=0});
   page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));

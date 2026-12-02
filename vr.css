@@ -497,7 +497,7 @@ button.vr-mini{cursor:pointer}
 .vr-pball.open span{background-image:url(vr-ball-open.webp)}
 .vr-pball:not(.open) span{animation:vrHop 3.6s steps(1) var(--d) infinite}
 .vr-pball.pop span{animation:vrJig .42s steps(1)}
-.vr-pball:focus-visible{outline:none}.vr-pball:focus-visible::after{content:"";position:absolute;inset:-8% -10%;border:3px solid var(--gold)}
+.vr-pball:focus-visible{outline:none!important}.vr-pball:focus-visible::after{content:"";position:absolute;inset:-8% -10%;border:3px solid var(--gold)}
 @keyframes vrHop{0%,82%,100%{transform:none}86%{transform:translateY(-4%)}90%{transform:none}93%{transform:translateY(-2%)}}
 @keyframes vrJig{0%{transform:translateX(-5%)}25%{transform:translateX(5%)}50%{transform:translateX(-4%)}75%{transform:translateX(3%)}100%{transform:none}}
 .vr-obk{position:absolute;top:max(12px,env(safe-area-inset-top));left:14px;z-index:3;display:grid;place-items:center;width:48px;height:48px;padding:0;border:2px solid #f4eedc;border-radius:4px;background:#14233a;color:#f4eedc;box-shadow:3px 3px 0 #0b1b33;cursor:pointer}
@@ -520,7 +520,7 @@ button.vr-mini{cursor:pointer}
 .vr-oregmenu b{font:800 19px/1 "Barlow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
 .vr-oregmenu small{font:600 13px/1 var(--f-data);letter-spacing:.08em;color:#5d6b80}
 .vr-oregmenu button::before{content:"";position:absolute;left:14px;top:50%;width:0;height:0;margin-top:-7px;border-style:solid;border-width:7px 0 7px 10px;border-color:transparent transparent transparent #14233a;visibility:hidden}
-.vr-oregmenu button:focus-visible{outline:none}
+.vr-oregmenu button:focus-visible{outline:none!important}
 .vr-oregmenu button:hover::before,.vr-oregmenu button:focus::before,.vr-oregmenu:not(:has(button:hover,button:focus)) [aria-selected=true]::before{visibility:visible}
 .vr-oregmenu [aria-selected=true] small{color:#14233a}
 .vr-obox{position:absolute;left:14px;right:14px;bottom:max(16px,env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;gap:6px;padding:16px 18px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 3px #f4eedc,inset 0 0 0 5px #14233a,4px 4px 0 rgba(11,27,51,.6)}
