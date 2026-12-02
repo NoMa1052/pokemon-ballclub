@@ -486,8 +486,8 @@ button.vr-mini{cursor:pointer}
 /* The opening: the dugout at sunset, full screen. The scene and the Poké Balls share one pixel grid
    (the scene is 341 x 512 art pixels), drawn crisp. The stage keeps the scene's shape and covers the screen,
    so the balls always sit on the dugout rail. */
-.vr-in:has(.vr-open,.vr-fs) .vr-top{display:none}
-@media (max-width:999px){body.vr-on:has(.vr-open,.vr-fs) .tabbar{display:none!important}}
+.vr-in:has(.vr-open,.vr-fs,.vr-cs) .vr-top{display:none}
+@media (max-width:999px){body.vr-on:has(.vr-open,.vr-fs,.vr-cs) .tabbar{display:none!important}}
 .vr-open{position:fixed;top:0;bottom:0;left:50%;z-index:6;width:min(100%,480px);transform:translateX(-50%);overflow:hidden;background:#141634;container-type:size}
 .vr-scene,.vr-rail{position:absolute;left:50%;top:50%;width:max(100cqw,calc(100cqh*341/512));aspect-ratio:341/512;transform:translate(-50%,-50%)}
 .vr-scene{background:url(vr-dugout.webp) center/100% 100% no-repeat;image-rendering:pixelated}
@@ -682,3 +682,44 @@ button.vr-mini{cursor:pointer}
 .vr-hmenu button:hover::before,.vr-hmenu button:focus-visible::before,.vr-hmenu:not(:has(button:hover,button:focus-visible)) button:first-child::before{visibility:visible}
 .vr-hmenu button:focus-visible{outline:none!important}
 .vr-hnote{position:absolute;right:8px;top:9px;min-width:22px;height:22px;box-sizing:border-box;padding:0 5px;display:grid;place-items:center;background:#d8402b;color:#fff;border-radius:3px;font:700 13px/1 var(--f-data);font-style:normal}
+
+/* Home lineup panel: the same rotation, bullpen and bench as the field screen, in the page. */
+.vr-hpanel{padding:12px 14px 14px;background:#14233a;color:#f4eedc;border:2px solid rgba(244,238,220,.8);border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6)}
+.vr-hpanel h3{margin:0 0 6px;font:700 13px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.vr-hhint{display:flex;align-items:center;gap:10px;margin:-2px 0 10px;padding:8px 10px;background:#f4eedc;color:#14233a;border-radius:3px}
+.vr-hhint p{flex:1;margin:0;font:500 14px/1.25 "Barlow",sans-serif}
+.vr-hhint p b{font-weight:800}
+.vr-hhint button{padding:7px 10px;border:2px solid #14233a;border-radius:3px;background:none;color:#14233a;font:700 13px/1 "Barlow",sans-serif;cursor:pointer}
+.vr-home button.vr-pl,.vr-home button.vr-fslot{padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-home button.vr-fbn{padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-home [data-ps],.vr-home [data-pb]{touch-action:none;-webkit-user-select:none;user-select:none}
+.vr-home [data-ps]:focus-visible,.vr-home [data-pb]:focus-visible{outline:none!important}
+.vr-home [data-ps]:focus-visible .vr-pltag,.vr-home [data-ps]:focus-visible .vr-fcirc,.vr-home [data-pb]:focus-visible{box-shadow:0 0 0 2px var(--gold)}
+.vr-home.picking .vr-pl.empty .vr-pltag{border:1.5px dashed var(--gold);background:rgba(20,35,58,.85)}
+.vr-home.picking .vr-fbn:not(.on),.vr-home.picking .vr-fslot:not(.on) .vr-fcirc{border-style:dashed;border-color:rgba(242,193,78,.6)}
+.vr-home .vr-pltag{font-size:11px;padding:3px 6px}
+.vr-hscene{cursor:default}
+
+/* Club: swipe through every card in the dugout. */
+.vr-cs{position:fixed;top:0;bottom:0;left:50%;z-index:6;width:min(100%,480px);transform:translateX(-50%);display:flex;flex-direction:column;overflow:hidden;background:#141634}
+.vr-cs::before{content:"";position:absolute;inset:0;background:url(vr-dugout.webp) center/cover no-repeat;image-rendering:pixelated;opacity:.28}
+.vr-chead{position:relative;z-index:1;display:flex;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 14px 4px}
+.vr-chead .vr-obk{position:static}
+.vr-chead b{font:400 26px/1 var(--f-display);color:var(--gold);text-shadow:2px 2px 0 #14233a}
+.vr-chead span{margin-left:auto;font:700 15px/1 var(--f-data);letter-spacing:.1em;color:#f4eedc}
+.vr-cmid{position:relative;z-index:1;flex:1;min-height:0;display:flex;align-items:center}
+.vr-cs .vr-car{height:100%}
+.vr-cinfo{position:relative;z-index:1;margin:0 12px max(12px,env(safe-area-inset-bottom));padding:12px 16px 14px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 3px #f4eedc,inset 0 0 0 5px #14233a,4px 4px 0 rgba(11,27,51,.6)}
+.vr-cpos{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font:600 15px/1.2 "Barlow",sans-serif}
+.vr-cpos b{font:800 16px/1 "Barlow",sans-serif;color:#14233a}
+.vr-cpos strong{margin-left:auto;font:700 22px/1 var(--f-data)}
+.vr-clv{display:flex;align-items:center;gap:10px}
+.vr-clv b{font:800 15px/1 "Barlow",sans-serif;white-space:nowrap}
+.vr-clv .vr-bar{flex:1;height:8px;background:#d9cfb5;border-radius:2px;overflow:hidden}
+.vr-clv .vr-bar i{display:block;height:100%;background:#14233a}
+.vr-cnote{margin:6px 0 0;font:500 13px/1.3 var(--f-data);letter-spacing:.03em;color:#4b5a70}
+.vr-cbtns{display:flex;gap:8px;margin-top:12px}
+.vr-cbtns button{flex:1;min-height:46px;padding:0 10px;border-radius:4px;font:700 15px/1.1 "Barlow",sans-serif;cursor:pointer}
+.vr-cbtns .vr-oyes{border:2px solid #14233a;background:#14233a;color:#f4eedc}
+.vr-cbtns .vr-ono{border:2px solid #14233a;background:transparent;color:#14233a}
+.vr-cbtns .vr-crel{border-color:#a3321f;color:#a3321f}

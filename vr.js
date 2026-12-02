@@ -320,7 +320,7 @@ window.vrRendering=false;
  }
  window.openVR=open;window.closeVR=close;
  const go=v=>{ui.view=v;ui.sel=null;ui.keep=null;draw();page.scrollTop=0};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
  document.addEventListener('ballclub-signed-in',()=>{S=load();if(!page.hidden)draw();chip()});
  document.addEventListener('pbc-vr-synced',()=>{const was=JSON.stringify(S);S=load();if(JSON.stringify(S)!==was&&!page.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
 
@@ -409,9 +409,10 @@ window.vrRendering=false;
  const packLbl=()=>S.bonus>0?'Bonus pack':`Pack ${STARTER_PACKS-S.starterLeft+1} / ${STARTER_PACKS}`;
  const parkLbl=s=>s==='SP1'?'P':lbl(s);
  function parkMap(){const o={};for(const s of FULL){const m=S.lineup[s]&&mine(S.lineup[s]);if(m)o[root(m.num)]=s}return o}
- function parkHTML(){
-  const f=ui.field,anim=!f.settled,fresh=anim?f.fresh:[],at=r=>fresh.indexOf(r),sl=slots(),b=bench().slice(0,BENCH_MAX),sel=ui.psel;
-  const cur=clubRating(effective(sl)),best=parkBest();
+ // The lineup pieces shared by the field screen and home: players on the field, rotation and bullpen circles, bench boxes.
+ // f carries the animation state (drops, XP tags, glides); home passes a settled one.
+ function lineupParts(f){
+  const anim=!f.settled,fresh=anim?f.fresh:[],at=r=>fresh.indexOf(r),sl=slots(),b=bench().slice(0,BENCH_MAX),sel=ui.psel;
   const who=m=>{const r=root(m.num),i=at(r),up=anim&&f.ups[r];return {r,cls:(i>=0?' fresh':'')+(up?' up':''),d:`--d:${i>=0?260+i*190:0}ms`,tag:up?`<i class="vr-plup">${up}</i>`:''}};
   const on=s=>sel?.slot===s?' sel':'';
   const player=s=>{const [x,y]=PARK_XY[s],m=sl[s];
@@ -422,20 +423,27 @@ window.vrRendering=false;
    const w=who(m);return `<button type="button" class="vr-fslot on${w.cls}${on(s)}" data-ps="${s}" style="${w.d}" aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><span class="vr-fcirc"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span>${w.tag}<small>${parkLbl(s)}</small><b>${esc(m.name)}</b></button>`};
   const benchBox=i=>{const m=b[i];if(!m)return `<button type="button" class="vr-fbn" data-pb="0" aria-label="Empty bench spot"><span aria-hidden="true">–</span></button>`;
    const w=who(m);return `<button type="button" class="vr-fbn on${w.cls}${sel?.id===m.id?' sel':''}" data-pb="${m.id}" style="${w.d}" aria-label="Bench: ${esc(m.name)}, ${m.ovr} ${m.hspot}"><img data-fit="bench" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}</button>`};
+  const cur=clubRating(effective(sl)),best=parkBest(),pickM=sel&&(sel.slot?sl[sel.slot]:mine(sel.id));
+  return {cur,
+   field:[...FIELD_SLOTS,'SP1'].map(player).join(''),
+   pen:`<div class="vr-fpen"><div><h3>Rotation</h3><div class="vr-frow">${PARK_PEN.slice(0,4).map(pen).join('')}</div></div><div><h3>Bullpen</h3><div class="vr-frow">${PARK_PEN.slice(4).map(pen).join('')}</div></div></div>
+    <div class="vr-fbh"><h3>Bench</h3>${best.score>cur?`<button type="button" class="vr-fbest" id="vrParkBest">Best lineup · ${best.score}</button>`:''}</div>
+    <div class="vr-fbench">${Array.from({length:BENCH_MAX},(_,i)=>benchBox(i)).join('')}</div>`,
+   hint:pickM?`<b>${esc(pickM.name)}</b> · ${sel.slot?'Tap a spot or a bench player to swap':'Tap a spot to put him in'}`:sel?.slot?`<b>${SLOT_NAME[sel.slot]}</b> · Tap a player to move him here`:''};
+ }
+ function parkHTML(){
+  const f=ui.field,sel=ui.psel,L=lineupParts(f);
   const n=f.fresh.length,bits=[`${n} new teammate${n===1?'':'s'}`];
   if(f.evos.length)bits.push(`${f.evos.join(', ')} evolved`);
   bits.push(...f.reps);
   if(f.coins)bits.push(`+${f.coins} coins`);
-  const pickM=sel&&(sel.slot?sl[sel.slot]:mine(sel.id));
-  const line=pickM?`<b>${esc(pickM.name)}</b> · ${sel.slot?'Tap a spot or a bench player to swap':'Tap a spot to put him in'}`:sel?.slot?`<b>${SLOT_NAME[sel.slot]}</b> · Tap a player to move him here`:f.joined?`<b>${esc(f.joined)} joined your club</b> · ${STARTER_PACKS} packs to open`:f.idle?`<b>${packLbl().replace(' / ',' of ')}</b> · ready to open`:`<b>${f.done?'Your club is set':`${f.bonus?'Bonus pack':`Pack ${f.no}`} added`}</b> · ${bits.join(' · ')}`;
+  const line=L.hint?L.hint:f.joined?`<b>${esc(f.joined)} joined your club</b> · ${STARTER_PACKS} packs to open`:f.idle?`<b>${packLbl().replace(' / ',' of ')}</b> · ready to open`:`<b>${f.done?'Your club is set':`${f.bonus?'Bonus pack':`Pack ${f.no}`} added`}</b> · ${bits.join(' · ')}`;
   const next=f.done?'Start Victory Road':S.bonus>0?'Open bonus pack':`Open pack ${STARTER_PACKS-S.starterLeft+1}`;
   return `<div class="vr-fs${sel?' picking':''}">
-   <div class="vr-fstage"><div class="vr-fbg" aria-hidden="true"></div>${[...FIELD_SLOTS,'SP1'].map(player).join('')}</div>
-   <header class="vr-fhead"><b>Victory Road</b><span>Club ${cur}</span></header>
+   <div class="vr-fstage"><div class="vr-fbg" aria-hidden="true"></div>${L.field}</div>
+   <header class="vr-fhead"><b>Victory Road</b><span>Club ${L.cur}</span></header>
    <section class="vr-fpanel" aria-label="Your club">
-    <div class="vr-fpen"><div><h3>Rotation</h3><div class="vr-frow">${PARK_PEN.slice(0,4).map(pen).join('')}</div></div><div><h3>Bullpen</h3><div class="vr-frow">${PARK_PEN.slice(4).map(pen).join('')}</div></div></div>
-    <div class="vr-fbh"><h3>Bench</h3>${best.score>cur?`<button type="button" class="vr-fbest" id="vrParkBest">Best lineup · ${best.score}</button>`:''}</div>
-    <div class="vr-fbench">${Array.from({length:BENCH_MAX},(_,i)=>benchBox(i)).join('')}</div>
+    ${L.pen}
     <div class="vr-ffoot"><p role="status">${line}</p><button type="button" class="vr-oyes" id="vrParkGo">${next}</button></div>
    </section>
    ${ui.packUp&&!f.done?`<div class="vr-fpk" role="dialog" aria-modal="true" aria-label="${packLbl()}"><button type="button" class="vr-obk" id="vrPackBack" aria-label="Back to your club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><p class="vr-fpk-h">${packLbl()}</p>${tearHTML('vr-starter-pack.webp')}</div>`:''}</div>`;
@@ -448,10 +456,12 @@ window.vrRendering=false;
   else if(a.slot){if(t.id)S.lineup[a.slot]=t.id;else if(S.lineup[a.slot]&&bench().length<BENCH_MAX)delete S.lineup[a.slot];else return false}
   else if(a.id&&t.slot)S.lineup[t.slot]=a.id;
   else return false;
-  Object.assign(ui.field,{prev:before,settled:true});S.manual=true;save();return true;
+  if(ui.field){Object.assign(ui.field,{prev:before,settled:true});S.manual=true}else ui.hprev=before;
+  save();return true;
  }
  function parkTap(t){
-  const a=ui.psel;ui.field.settled=true;
+  const a=ui.psel;if(ui.field)ui.field.settled=true;
+  if(!a&&!ui.field&&(t.slot?S.lineup[t.slot]:t.id)){ui.clubAt=t.slot?S.lineup[t.slot]:t.id;go('club');return}
   if(!a){if(t.slot?(S.lineup[t.slot]||bench().length):t.id)ui.psel=t}
   else if(a.slot?a.slot===t.slot:a.id===t.id)ui.psel=null;
   else if(a.id&&t.id)ui.psel=t;
@@ -469,7 +479,7 @@ window.vrRendering=false;
   }
  }
  function wirePark(){
-  const scr=page.querySelector('.vr-fs');if(!scr)return;
+  const scr=page.querySelector('.vr-fs')||page.querySelector('.vr-home');if(!scr)return;
   let drag=null,lastDrag=0;
   const targets=[...scr.querySelectorAll('[data-ps],[data-pb]')];
   const under=(x,y)=>{const e=document.elementFromPoint(x,y)?.closest('[data-ps],[data-pb]');return e&&scr.contains(e)?e:null};
@@ -487,10 +497,10 @@ window.vrRendering=false;
    if(!drag)return;const d=drag;drag=null;if(!d.on)return;
    lastDrag=Date.now();d.g.remove();d.el.classList.remove('dragging');d.over?.classList.remove('over');
    const o=e.type==='pointerup'?under(e.clientX,e.clientY):null;
-   ui.psel=null;ui.field.settled=true;if(o&&o!==d.el)parkMove(d.t,parkTarget(o));draw();
+   ui.psel=null;if(ui.field)ui.field.settled=true;if(o&&o!==d.el)parkMove(d.t,parkTarget(o));draw();
   };
   scr.onpointerup=end;scr.onpointercancel=end;
-  const bb=$('vrParkBest');if(bb)bb.onclick=(()=>{const before=parkMap();S.lineup=parkBest().L;S.manual=false;ui.psel=null;Object.assign(ui.field,{prev:before,settled:true});save();draw()});
+  const bb=$('vrParkBest');if(bb)bb.onclick=(()=>{const before=parkMap();S.lineup=parkBest().L;S.manual=false;ui.psel=null;if(ui.field)Object.assign(ui.field,{prev:before,settled:true});else ui.hprev=before;save();draw()});
  }
  // Sprites sit anywhere in their 96 px frame, so read where the Pokémon actually is (cached) and place that:
  // feet on the spot for the field, centered in the circle or bench box. Big Pokémon shrink, tiny ones grow a little.
@@ -546,16 +556,17 @@ window.vrRendering=false;
  // Home: your ballpark at sunset with the lineup standing in it, a stadium scoreboard, the next gym, and a battle-style menu.
  function homeHTML(){
   const sl=slots(),eff=effective(sl),c=chemistry(sl),g=nextGym(),b=bench(),claims=claimable().length,daily=dailyReady(),due=claims+(daily?1:0),tms=tmReady().length;
-  const players=[...FIELD_SLOTS,'SP1'].filter(x=>sl[x]).map(x=>{const [px,py]=PARK_XY[x],m=sl[x];return `<span class="vr-pl" style="left:${px}%;top:${py}%"><img class="vr-plimg" data-fit="field" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span>`}).join('');
+  const L=lineupParts({settled:true,prev:ui.hprev||{},fresh:[],ups:{}});
   const item=(v,name,sub,note)=>`<button type="button" data-go="${v}"><b>${name}</b><small>${sub}</small>${note?`<i class="vr-hnote">${note}</i>`:''}</button>`;
   const gym=g?`<button type="button" class="vr-hgym" data-gym="${g.n}">
     <span class="vr-hgym-in"><small>Gym ${g.n} / 8 · ${g.badge} Badge</small><b>${g.town} Gym</b><span>${esc(g.leader)} · ${types(g)}</span>
      <span class="vr-hrew">${COIN}${fmt(g.coins)}${g.item?`<em>+</em>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):''}${ITEM_NAME[g.item]}`:''}</span><span class="vr-hgo">Challenge</span></span>
     <img class="vr-hace" src="${SPRITE_URL(g.ace)}" alt="${esc(g.leader)}'s ace"></button>`
    :`<section class="vr-hgym vr-hchamp"><span class="vr-hgym-in"><small>Champion</small><b>All 8 badges</b><span>Rematch any gym for coins.</span></span></section>`;
-  return `<div class="vr-home">
-   <button type="button" class="vr-hscene" data-go="club" aria-label="Your club on the field. Open Club"><span class="vr-hstage"><span class="vr-fbg" aria-hidden="true"></span>${players}</span></button>
+  return `<div class="vr-home${ui.psel?' picking':''}">
+   <div class="vr-hscene"><div class="vr-hstage"><div class="vr-fbg" aria-hidden="true"></div>${L.field}</div></div>
    <div class="vr-hboard" role="group" aria-label="Club summary"><span><small>Club</small><b>${clubRating(eff)}</b></span><span><small>Chemistry</small><b>${c.total}<em>/48</em></b></span><span><small>Badges</small><b>${S.badges.length}<em>/8</em></b></span></div>
+   <section class="vr-hpanel" aria-label="Pitchers and bench">${L.hint?`<div class="vr-hhint" role="status"><p>${L.hint}</p><button type="button" id="vrMoveCancel">Cancel</button></div>`:''}${L.pen}</section>
    ${gym}
    <nav class="vr-hmenu" aria-label="Victory Road">
     ${item('club','Club',tms?`${tms} TM ready`:`Bench ${b.length}/${BENCH_MAX}`,tms?'TM':'')}
@@ -582,18 +593,32 @@ window.vrRendering=false;
   return `<div class="field vrf">${park}${[...FIELD_SLOTS,'SP1'].map(s=>tagHTML(sl,eff,per,s,POS_XY[s])).join('')}</div>
    <div class="pen vrp" style="grid-template-columns:4fr 2fr"><div class="pengrp rot"><div class="penhead"><b>Rotation</b></div><div class="staff vrs" style="grid-template-columns:repeat(4,minmax(0,1fr))">${['SP2','SP3','SP4','SP5'].map(s=>tagHTML(sl,eff,per,s)).join('')}</div></div><div class="pengrp bull"><div class="penhead"><b>Bullpen</b></div><div class="staff vrb" style="grid-template-columns:repeat(2,minmax(0,1fr))">${['RP1','RP2'].map(s=>tagHTML(sl,eff,per,s)).join('')}</div></div></div>`;
  }
+ // Club: every card, swipe through them in lineup order (field, rotation, bullpen, bench), in the dugout.
+ function clubList(){const sl=slots(),out=[];for(const x of [...FIELD_SLOTS,'SP1','SP2','SP3','SP4','SP5','RP2','RP1'])if(sl[x])out.push({m:sl[x],slot:x});for(const m of bench())out.push({m:mine(m.id),slot:null});return out}
+ function clubInfo(x){
+  const m=x.m,p=pk(m),L=lvOf(p.xp),e=evoAt(m),t=tmNext(m),ready=p.tmReady||0,per=x.slot?chemistry(slots()).per[x.slot]||0:0;
+  return `<p class="vr-cpos">${x.slot?`<b>${parkLbl(x.slot)}</b> ${SLOT_NAME[x.slot]}<strong>${posOvr(m,x.slot)}</strong>`:`<b>Bench</b> Best at ${m.hspot}<strong>${m.ovr}</strong>`}</p>
+   <div class="vr-clv"><b>Lv ${L}</b><span class="vr-bar" aria-hidden="true"><i style="width:${xpBar(p.xp,L)}%"></i></span></div>
+   <p class="vr-cnote">${L>=MAX_LV?'Max level':`${LV_XP[L+1]-p.xp} XP to Lv ${L+1}`}${e?` · evolves at Lv ${e}`:''}${per?` · chemistry +${per}`:''}</p>
+   <p class="vr-cnote">${ready?'TM ready to learn':t?`TM at ${t.n} ${t.t}: ${t.v} / ${t.n}`:'Both TMs learned'}</p>
+   <div class="vr-cbtns"><button type="button" class="vr-oyes" id="vrCMove">Move</button>${ready?`<button type="button" class="vr-ono" data-tm="${root(m.num)}">Learn TM</button>`:''}${x.slot?'':`<button type="button" class="vr-ono vr-crel" id="vrCRelease">Release · +${QUICK[tierOf(m)]}</button>`}</div>`;
+ }
  function clubHTML(){
-  const sl=slots(),c=chemistry(sl),eff=effective(sl),cur=clubRating(eff),b=bench(),best=bestLineup(),w=projected(eff),pick=ui.sel?.id?card(ui.sel.id):null;
-  return `<div class="vr-sec-h"><h2 class="vr-title">Your club</h2>${best.score>cur?`<button type="button" class="btn vr-auto" id="vrAuto">Best lineup · ${best.score}</button>`:''}</div>
-   ${scoreboard([['CLUB',cur],['PROJECTED',w?`${w}–${162-w}`:'—'],['CHEMISTRY',`${c.total}<em>/48</em>`]])}
-   <p class="vr-tip vr-center" aria-live="polite">${ui.sel?(ui.sel.slot?'Tap a spot or bench player to swap':'Tap a spot to put him in'):'Tap a player to see his level or swap him'}</p>${pstrip()}
-   ${fieldHTML(sl,eff,c.per)}
-   <section class="vr-chem" aria-labelledby="vrChemH"><div class="vr-sec-h"><h3 id="vrChemH">Chemistry</h3><span class="vr-label">Same type or region · up to +6</span></div>
-    <div class="vr-links">${c.links.length?c.links.map(l=>`<span class="vr-link" style="--lc:${l.c}"><b>${esc(l.k)}</b> ×${l.n}<i>+${l.v}</i></span>`).join(''):'<span class="vr-tip">No links yet</span>'}</div></section>
-   <section class="vr-bench" aria-labelledby="vrBenchH"><div class="vr-sec-h"><h3 id="vrBenchH">Bench</h3><span class="vr-label">${b.length} / ${BENCH_MAX}</span></div>
-    ${b.length?`<div class="vr-bench-row">${b.map(m=>`<button type="button" class="vr-bc${ui.sel?.id===m.id?' on':''}" data-bench="${m.id}" aria-label="${esc(m.name)}, ${m.ovr} ${m.hspot}${ui.sel?.slot?', '+posOvr(m,ui.sel.slot)+' at '+lbl(ui.sel.slot):''}">${tok(m)}<span><b>${esc(m.name)}</b><small>${ui.sel?.slot?`${lbl(ui.sel.slot)} ${posOvr(m,ui.sel.slot)}`:`${m.hspot} ${m.ovr}`}${` · Lv ${lvl(m)}`}</small></span></button>`).join('')}</div>`:'<p class="vr-tip">Empty</p>'}
-    ${pick?`<button type="button" class="btn vr-release" id="vrRelease">Release ${esc(pick.name)} · +${QUICK[tierOf(pick)]} coins</button>`:''}
-   </section>`;
+  const list=clubList();let at=Math.max(0,list.findIndex(x=>x.m.id===ui.clubAt));if(!list[at])at=0;
+  return `<div class="vr-cs">
+   <header class="vr-chead"><button type="button" class="vr-obk" id="vrClubBack" aria-label="Back to Victory Road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><b>Your club</b><span id="vrCCount">${at+1} / ${list.length}</span></header>
+   <div class="vr-cmid"><div class="vr-car" id="vrCCar" tabindex="0" aria-label="Your cards, swipe to browse">${list.map((x,i)=>`<div class="vr-ci" data-i="${i}">${cardHTML(x.m,false)}</div>`).join('')}</div></div>
+   <section class="vr-cinfo" id="vrCInfo" aria-live="polite">${list[at]?clubInfo(list[at]):''}</section></div>`;
+ }
+ function wireClub(){
+  const el=$('vrCCar');if(!el)return;
+  const list=clubList();let at=Math.max(0,list.findIndex(x=>x.m.id===ui.clubAt));
+  const show=i=>{const x=list[i];if(!x)return;ui.clubAt=x.m.id;$('vrCInfo').innerHTML=clubInfo(x);$('vrCCount').textContent=`${i+1} / ${list.length}`;
+   $('vrCMove').onclick=()=>{ui.psel=x.slot?{slot:x.slot}:{id:x.m.id};go('home')};
+   const r=$('vrCRelease');if(r)r.onclick=()=>{S.coins+=QUICK[tierOf(x.m)];removeCard(x.m.id);ui.clubAt=(list[i+1]||list[i-1])?.m.id;save();draw()};
+   page.querySelectorAll('#vrCInfo [data-tm]').forEach(b=>b.onclick=()=>{ui.tm=+b.dataset.tm;go('tm')})};
+  carousel(el,at,show);show(at);
+  $('vrClubBack').onclick=()=>go('home');
  }
  function packsHTML(){
   const p=S.pending;
@@ -949,7 +974,9 @@ window.vrRendering=false;
   on('vrOpenBack',()=>{ui.regOpen=false;close()});
   page.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const n=+b.dataset.st;ui.pick=n;ui.pop=n;draw();setTimeout(()=>{if(ui.pop===n)ui.pop=null},1500)});
   {const no=$('vrNotThis'),sh=page.querySelector('.vr-sheet');const back=e=>{const n=ui.pick;ui.pick=null;ui.pop=null;draw();if(e&&!e.detail)page.querySelector(`[data-st="${n}"]`)?.focus({preventScroll:true})};if(no)no.onclick=back;if(sh)sh.onclick=e=>{if(e.target===sh)back()}}
-  fitStarter();fitHome();if(!ui.field)fitSprites(page);
+  wireClub();fitStarter();fitHome();if(!ui.field)fitSprites(page);
+  if(!ui.field&&page.querySelector('.vr-home')){wirePark();on('vrMoveCancel',()=>{ui.psel=null;draw()});
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const p of page.querySelectorAll('.vr-pl[data-to]')){const [x,y]=p.dataset.to.split(',');p.style.left=x+'%';p.style.top=y+'%'}}));ui.hprev=null}
   if(ui.field){fitPark();fitSprites(page);
    requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const p of page.querySelectorAll('.vr-pl[data-to]')){const [x,y]=p.dataset.to.split(',');p.style.left=x+'%';p.style.top=y+'%'}}));
    wirePark();
@@ -957,7 +984,7 @@ window.vrRendering=false;
    on('vrPackBack',()=>{ui.packUp=false;draw()});
   }
   on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);S.lineup=parkBest().L;const m=card(ui.pick);ui.field={...parkIdle(),idle:false,settled:false,fresh:[root(m.num)],joined:m.name};ui.packUp=false;save();draw();page.scrollTop=0});
-  page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='club')ui.clubAt=null;go(b.dataset.go)});
   page.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;go('gym')});
   page.querySelectorAll('[data-vrslot]').forEach(b=>b.onclick=()=>tapSlot(b.dataset.vrslot));
   page.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>tapBench(+b.dataset.bench));
