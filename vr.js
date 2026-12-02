@@ -320,7 +320,7 @@ window.vrRendering=false;
  }
  window.openVR=open;window.closeVR=close;
  const go=v=>{ui.view=v;ui.sel=null;ui.keep=null;ui.cardPop=null;draw();page.scrollTop=0};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.cardPop){ui.cardPop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='club'&&ui.clubOpen!=null){ui.clubOpen=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.cardPop){ui.cardPop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='club'&&ui.clubOpen!=null){ui.clubOpen=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='gym'&&ui.gymTeam){ui.gymTeam=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
  document.addEventListener('ballclub-signed-in',()=>{S=load();if(!page.hidden)draw();chip()});
  document.addEventListener('pbc-vr-synced',()=>{const was=JSON.stringify(S);S=load();if(JSON.stringify(S)!==was&&!page.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
 
@@ -751,18 +751,37 @@ window.vrRendering=false;
    <ol class="vr-missions">${show.map(m=>{const v=Math.min(m.goal,m.v()),done=v>=m.goal,claimed=S.claimed.includes(m.id);return `<li class="${claimed?'got':done?'done':''}"><span><b>${esc(m.t)}</b><small>${rewardText(m.rw)}</small><span class="vr-bar" aria-hidden="true"><i style="width:${Math.round(v/m.goal*100)}%"></i></span></span>${claimed?'<em>Done</em>':done?`<button type="button" class="btn primary sm" data-claim="${m.id}">Claim</button>`:`<em>${v} / ${m.goal}</em>`}</li>`}).join('')}</ol>
    <button type="button" class="btn quiet vr-back" id="vrAllM">${ui.allMissions?'Show less':'All missions'}</button>`;
  }
+ // Gym page: full screen. The leader stands on his gym floor with his ace, says one line, then the matchup,
+ // the rewards and Play series. "See his club" shows his whole lineup on the field.
+ const GYM_LINE=['','Rock and Ground. Hit through this wall if you can.','My club plays like the tide. Try to keep up.','Electric pitching. Hope your bats are quick.','Grass grows on you. So does my rotation.','Poison works slowly. So does losing.','I already know how this series ends.','My lineup runs hot. Bring water.','The last badge is mine to give. Earn it.'];
+ function teamParts(sl){
+  const player=x=>{const [px,py]=PARK_XY[x],m=sl[x];return m?`<span class="vr-pl" style="left:${px}%;top:${py}%"><img class="vr-plimg" data-fit="field" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""><span class="vr-pltag"><b>${parkLbl(x)}</b> · ${esc(m.name)}<em>${posOvr(m,x)}</em></span></span>`:''};
+  const pen=x=>{const m=sl[x];return m?`<span class="vr-fslot on"><span class="vr-fcirc"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><small>${parkLbl(x)} · <em>${posOvr(m,x)}</em></small><b>${esc(m.name)}</b></span>`:''};
+  return {field:[...FIELD_SLOTS,'SP1'].map(player).join(''),pen:`<div class="vr-fpen"><div><h3>Rotation</h3><div class="vr-frow">${PARK_PEN.slice(0,4).map(pen).join('')}</div></div><div><h3>Bullpen</h3><div class="vr-frow">${PARK_PEN.slice(4).map(pen).join('')}</div></div></div>`};
+ }
  function gymHTML(g){
   const them=gymClub(g),me=effective(slots()),ok=full(me),p=ok?seriesOdds(me,them):0,won=S.badges.includes(g.n);
-  const top=FULL.map(s=>[s,them[s]]).sort((a,b)=>posOvr(b[1],b[0])-posOvr(a[1],a[0])).slice(0,4),coins=won?Math.round(g.coins*REMATCH):g.coins;
-  const cell='<td></td>'.repeat(5);
-  return `<div>${stepHTML('GYM',g.n,8)}${dash(8,g.n)}</div>
-   <section class="vr-ghero">${arenaHTML(g,true)}<div class="vr-gym-in"><small class="vr-gsmall">${g.badge} Badge · Best of 5</small><h2 class="vr-title">${g.town} Gym</h2><p class="vr-sub">${esc(g.leader)} · ${types(g)}</p>
-    <div class="vr-topcards" aria-label="Top cards">${top.map(([s,m])=>`<span>${tok(m)}<b>${posOvr(m,s)}</b></span>`).join('')}</div></div></section>
-   <div class="vr-score"><table aria-label="Series scoreboard"><thead><tr><th></th>${[1,2,3,4,5].map(i=>`<th scope="col">${i}</th>`).join('')}<th scope="col" class="vr-tot">OVR</th></tr></thead><tbody><tr><th scope="row">You</th>${cell}<td class="vr-tot">${clubRating(me)}</td></tr><tr><th scope="row">${esc(g.leader)}</th>${cell}<td class="vr-tot">${clubRating(them)}</td></tr></tbody></table></div>
-   <p class="vr-odds">${ok?`${Math.max(5,Math.min(95,Math.round(p*20)*5))}% chance to win`:'Fill all 16 spots to play'}</p>
-   <section class="vr-dug" aria-label="${won?'Rematch reward':'First win rewards'}"><h4>${won?'REMATCH':'FIRST WIN'}</h4><div class="vr-dug-in"><span>${COIN}<b>${fmt(coins)}</b></span>${!won&&g.item?`<span>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):`<img class="pk" src="${PACK_ART(S.region)}" alt="">`}<b>${ITEM_NAME[g.item]}</b></span>`:''}</div>${won?'':`<p>+ ${g.badge} Badge</p>`}</section>
-   <button type="button" class="btn primary vr-cta" id="vrPlay"${ok?'':' disabled'}>Play series</button>
-   <button type="button" class="btn quiet vr-back" data-go="club">Edit lineup</button>`;
+  const top=FULL.map(s=>[s,them[s]]).sort((a,b)=>posOvr(b[1],b[0])-posOvr(a[1],a[0])).slice(0,4),coins=won?Math.round(g.coins*REMATCH):g.coins,odds=Math.max(5,Math.min(95,Math.round(p*20)*5));
+  const mine=clubRating(me),his=clubRating(them),back=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>`;
+  if(ui.gymTeam){const T=teamParts(them);
+   return `<div class="vr-gp vr-gteam"><div class="vr-hscene vr-gfield"><div class="vr-hstage"><div class="vr-fbg" aria-hidden="true"></div>${T.field}</div></div>
+    <header class="vr-gphead"><button type="button" class="vr-obk" id="vrGymTeamBack" aria-label="Back to ${g.town} Gym">${back}</button><b>${esc(g.leader)}'s club</b><span>Club ${his}</span></header>
+    <section class="vr-hpanel vr-gpen">${T.pen}</section></div>`;
+  }
+  return `<div class="vr-gp">
+   <div class="vr-gscene">${arenaHTML(g,true)}
+    <header class="vr-gphead"><button type="button" class="vr-obk" id="vrGymBack" aria-label="Back to gyms">${back}</button><span>Gym ${g.n} / 8</span></header></div>
+   <div class="vr-gsay"><b>${esc(g.leader)}</b><p>${GYM_LINE[g.n]}</p></div>
+   <div class="vr-gbody">
+    <div class="vr-gname"><h2>${g.town} Gym</h2><p>${types(g)} · ${g.badge} Badge</p></div>
+    <section class="vr-gvs" aria-label="Matchup">
+     <div class="vr-gvs-row"><span><small>You</small><b>${mine}</b></span><i>vs</i><span><small>${esc(g.leader)}</small><b>${his}</b></span></div>
+     <p class="vr-gvs-odds">${ok?`<b>${odds}%</b> chance to win · best of 5`:'Fill all 16 spots to play'}</p>
+     <div class="vr-gtop"><span class="vr-gtop-h">His best</span>${top.map(([x,m])=>`<span class="vr-gtop-p"><span class="vr-gtop-i"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><b>${posOvr(m,x)}</b></span>`).join('')}<button type="button" class="vr-fbest" id="vrGymTeam">See his club</button></div>
+    </section>
+    <section class="vr-grew" aria-label="${won?'Rematch reward':'First win rewards'}"><h3>${won?'Rematch reward':'First win'}</h3><div><span>${COIN}<b>${fmt(coins)}</b></span>${!won&&g.item?`<span>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):`<img class="pk" src="${PACK_ART(S.region)}" alt="">`}<b>${ITEM_NAME[g.item]}</b></span>`:''}${won?'':`<span>${badgeSVG(g)}<b>${g.badge} Badge</b></span>`}</div></section>
+    <div class="vr-gbtns"><button type="button" class="vr-oyes" id="vrPlay"${ok?'':' disabled'}>Play series</button><button type="button" class="vr-ono" data-go="home">Edit lineup</button></div>
+   </div></div>`;
  }
  function badgeSVG(g){
   const c=TYPE_COLORS[g.types[0]]||'#968233';
@@ -1081,7 +1100,7 @@ window.vrRendering=false;
   }
   on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);S.lineup=parkBest().L;const m=card(ui.pick);ui.field={...parkIdle(),idle:false,settled:false,fresh:[root(m.num)],joined:m.name};ui.packUp=false;save();draw();page.scrollTop=0});
   page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='club')ui.clubOpen=null;go(b.dataset.go)});
-  page.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;go('gym')});
+  page.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;ui.gymTeam=false;go('gym')});
   page.querySelectorAll('[data-vrslot]').forEach(b=>b.onclick=()=>tapSlot(b.dataset.vrslot));
   page.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>tapBench(+b.dataset.bench));
   page.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{const m=MISSIONS.find(x=>x.id===b.dataset.claim);if(!m||S.claimed.includes(m.id)||m.v()<m.goal)return;S.claimed.push(m.id);give(m.rw);save();draw()});
@@ -1097,6 +1116,10 @@ window.vrRendering=false;
   on('vrCandy',()=>{ui.candy=null;go('candy')});
   on('vrUseCandy',useCandy);
   on('vrPlay',()=>playGym(GYMS[ui.gym-1]));
+  on('vrGymBack',()=>{ui.gymTeam=false;go('gyms')});
+  on('vrGymTeam',()=>{ui.gymTeam=true;draw();page.scrollTop=0});
+  on('vrGymTeamBack',()=>{ui.gymTeam=false;draw()});
+  if(page.querySelector('.vr-gfield'))fitHome();
   on('vrRetry',()=>go('gym'));
   page.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{ui.tm=+b.dataset.tm;go('tm')});
   page.querySelectorAll('[data-tmk]').forEach(b=>b.onclick=()=>learnTM(b.dataset.tmk));
