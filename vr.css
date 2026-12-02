@@ -487,7 +487,10 @@ button.vr-mini{cursor:pointer}
    (the scene is 341 x 512 art pixels), drawn crisp. The stage keeps the scene's shape and covers the screen,
    so the balls always sit on the dugout rail. */
 .vr-in:has(.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep) .vr-top{display:none}
-@media (max-width:999px){body.vr-on:has(.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep) .tabbar{display:none!important}}
+/* The site tab bar stays on every Victory Road screen; full-screen frames stop above it. */
+:root{--vr-tb:0px}
+@media (max-width:999px){:root{--vr-tb:calc(63px + env(safe-area-inset-bottom))}}
+.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep{bottom:var(--vr-tb)!important}
 .vr-open{position:fixed;top:0;bottom:0;left:50%;z-index:6;width:min(100%,480px);transform:translateX(-50%);overflow:hidden;background:#141634;container-type:size}
 .vr-scene,.vr-rail{position:absolute;left:50%;top:50%;width:max(100cqw,calc(100cqh*341/512));aspect-ratio:341/512;transform:translate(-50%,-50%)}
 .vr-scene{background:url(vr-dugout.webp) center/100% 100% no-repeat;image-rendering:pixelated}
@@ -581,7 +584,10 @@ button.vr-mini{cursor:pointer}
 @keyframes vrUp{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
 .vr-fpanel{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:3;padding:12px 14px 14px;background:#14233a;color:#f4eedc;border:2px solid rgba(244,238,220,.8);border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6)}
 .vr-fpanel h3{margin:0 0 6px;font:700 13px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-.vr-fpen{display:grid;grid-template-columns:4fr 2fr;gap:10px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(244,238,220,.18)}
+.vr-fpen{display:flex;flex-direction:column;gap:10px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(244,238,220,.18)}
+.vr-fbull{padding-top:10px;border-top:1px dashed rgba(244,238,220,.22)}
+.vr-fbull .vr-frow{grid-auto-columns:calc((100% - 12px)/4)}
+.vr-fpen h3 span{margin-left:8px;font:600 11px/1 var(--f-data);letter-spacing:.06em;text-transform:none;color:rgba(244,238,220,.55)}
 .vr-frow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
 .vr-fslot{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
 .vr-fcirc{position:relative;width:40px;height:40px;border-radius:50%;border:2px solid rgba(244,238,220,.35);background:#0e1a2e;box-sizing:border-box}
@@ -1110,3 +1116,94 @@ button.vr-mini{cursor:pointer}
 .vr-kopen .vr-tearwrap{animation:vrPackUp .5s cubic-bezier(.2,1.25,.4,1) both}
 .vr-kopen .vr-cue{margin:12px 0 0;padding:0;border-radius:0;background:none;font:600 16px/1.2 "Barlow",sans-serif;color:#f4eedc;text-shadow:1px 1px 0 #14233a}
 @media (prefers-reduced-motion:reduce){.vr-kpk{transition:none}.vr-kopen .vr-tearwrap{animation:none}}
+
+/* Lineup info: his rating at every spot while moving, TM ready tags, stat lines */
+.vr-plprev{position:relative;margin-left:5px;vertical-align:0;display:inline-flex;align-items:center;gap:1px;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;justify-content:center;background:#f4eedc;color:#14233a;border:2px solid #14233a;border-radius:3px;font:700 12px/1 var(--f-data);font-style:normal;box-shadow:2px 2px 0 rgba(11,27,51,.6);animation:vrFade .2s ease-out both}
+.vr-plprev.up{background:var(--gold)}
+.vr-pltag .vr-plprev{height:18px;padding:0 4px;border-width:1.5px;box-shadow:none}
+.vr-fslot>.vr-plprev{position:absolute;top:-6px;right:50%;margin:0 -36px 0 0}
+.vr-pltm{display:inline-grid;place-items:center;height:16px;margin-left:5px;padding:0 4px;background:#3fbf6f;color:#0b1b33;border-radius:2px;font:800 10px/1 var(--f-data);font-style:normal;letter-spacing:.06em;vertical-align:1px}
+.vr-fslot>.vr-pltm{position:absolute;top:-4px;left:50%;margin-left:-32px}
+.vr-fbn>.vr-pltm{position:absolute;bottom:2px;right:2px;margin:0}
+.vr-fbr.at{background:#f4eedc;color:#14233a}
+.vr-fbr.at.up{background:var(--gold)}
+.vr-htm{background:#e9f7ee}
+.vr-htm p{display:flex;align-items:center;gap:8px}
+.vr-htm .vr-pltm{margin:0;height:20px;font-size:12px}
+.vr-cnm b i{margin-left:6px;font:600 12px/1 var(--f-data);font-style:normal;letter-spacing:.04em;color:rgba(244,238,220,.55)}
+.vr-cnm b i.vr-pltm{color:#0b1b33}
+.vr-cnm small{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.vr-crow .vr-cnm b{display:flex;align-items:center;gap:0;min-width:0}
+.vr-cnmt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr-crow .vr-cnm b .tc-types{--s:17px;margin-left:8px;flex:none;gap:4px}
+.vr-crow .vr-cnm b i{flex:none}
+.vr-cst{display:inline-flex;gap:7px;font:700 12px/1 var(--f-data);letter-spacing:.01em;color:#f4eedc;white-space:nowrap}
+.vr-crow .vr-cnm{overflow:hidden}
+.vr-crow .vr-cnm small{flex-wrap:nowrap;gap:7px}
+.vr-clvl{flex:none;font:600 12px/1 var(--f-data);color:var(--gold)}
+.vr-cst i{margin-right:3px;font-style:normal;font-weight:600;color:rgba(244,238,220,.5)}
+
+/* Learn a TM */
+.vr-tpwho{display:flex;align-items:center;gap:12px;padding:12px;background:#14233a;color:#f4eedc;border:2px solid rgba(244,238,220,.8);border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6)}
+.vr-tpwho .vr-csp{flex:none;width:52px;height:52px}
+.vr-tpwho .vr-cnm{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.vr-tpwho .vr-cnm b{font:800 18px/1 "Barlow",sans-serif}
+.vr-tpwho>strong{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 26px/1 var(--f-data)}
+.vr-tpwho>strong small{font:600 11px/1 var(--f-data);letter-spacing:.1em;color:var(--gold)}
+.vr-tmos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vr-tmo{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:112px;padding:12px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6);text-align:left;cursor:pointer}
+.vr-tmo:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(11,27,51,.6)}
+.vr-tmo b{font:800 18px/1 "Barlow",sans-serif}
+.vr-tmo small{font:600 12px/1.25 var(--f-data);letter-spacing:.03em;color:#5d6b80}
+.vr-tmo span{display:flex;align-items:baseline;gap:5px;margin-top:auto;font:700 18px/1 var(--f-data)}
+.vr-tmo span i{font-size:12px;font-style:normal;letter-spacing:.08em;color:#5d6b80}
+.vr-tmo span em{font-style:normal;color:#5d6b80}
+.vr-tmo span strong{font-size:24px;color:#1f8a4c}
+.vr-tpnext-row{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 12px}
+.vr-tpnext-row button{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;padding:8px 4px;background:#0e1a2e;border:2px solid rgba(244,238,220,.25);border-radius:3px;color:#f4eedc;cursor:pointer}
+.vr-tpnext-row .vr-csp{width:40px;height:40px}
+.vr-tpnext-row b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 12px/1 "Barlow",sans-serif}
+.vr-tpcard{color:#f4eedc}
+.vr-tpcard summary{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font:700 13px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);cursor:pointer;list-style:none}
+.vr-tpcard summary::-webkit-details-marker{display:none}
+.vr-tpcard summary::after{content:"";border-style:solid;border-width:6px 5px 0;border-color:currentColor transparent transparent}
+.vr-tpcard[open] summary::after{border-width:0 5px 6px;border-color:transparent transparent currentColor}
+.vr-tpcard .vr-tmcard{display:flex;justify-content:center;padding:6px 0 10px}
+
+/* Rare Candy: list with the button pinned at the bottom */
+.vr-cdl{background:#14233a;border:2px solid rgba(244,238,220,.8);border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6);color:#f4eedc}
+.vr-cdl li{padding:0!important;min-height:0!important}
+.vr-cdr{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:8px 12px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.vr-cdr .vr-csp{flex:none;width:44px;height:44px}
+.vr-cdr .vr-ejob b{font:700 15px/1.15 "Barlow",sans-serif}
+.vr-cdr .vr-ejob b i{font-style:normal;color:var(--gold)}
+.vr-cdr .vr-ejob small{font:600 12px/1 var(--f-data);letter-spacing:.04em;color:rgba(244,238,220,.65)}
+.vr-cdr em{flex:none;font:700 16px/1 var(--f-data);font-style:normal;color:#8ee6a8}
+.vr-cdr .vr-ebox{color:rgba(244,238,220,.5)}
+.vr-cdr.on{background:#1f3456;box-shadow:inset 4px 0 0 var(--gold)}
+.vr-cdr.on .vr-ebox{background:var(--gold);border-color:var(--gold);color:#14233a}
+.vr-cpbar{position:relative;z-index:2;display:flex;flex-direction:column;padding:10px 12px max(12px,env(safe-area-inset-bottom));background:#14233a;border-top:2px solid rgba(244,238,220,.5)}
+
+.vr-crow-main{gap:8px;padding-left:10px;padding-right:8px}
+.vr-crow .vr-cnm b .vr-edge{width:17px;height:17px;margin-left:6px;font-size:10px}
+.vr-cst{gap:6px}
+
+/* Victory Road strip: Home · Club · Packs · Gyms · Earn, the lit one is where you are */
+.vr-nav{position:relative;z-index:5;flex:none;display:flex;align-items:stretch;padding-top:env(safe-area-inset-top);background:#0e1a2e;border-bottom:2px solid rgba(244,238,220,.55)}
+.vr-nav button{position:relative;flex:1;min-width:0;min-height:46px;padding:0 2px;border:0;background:none;color:rgba(244,238,220,.72);font:700 13px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-nav button[aria-current=page]{color:#14233a;background:var(--gold)}
+.vr-nav button:active{background:#1f3456}
+.vr-nav button[aria-current=page]:active{background:var(--gold)}
+.vr-nav button i{position:absolute;top:5px;right:calc(50% - 30px);display:grid;place-items:center;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;background:#e3412c;color:#fff;border-radius:2px;font:700 10px/1 var(--f-data);font-style:normal;letter-spacing:0}
+.vr-nav .vr-navx{display:none;flex:none;padding:0 14px;border-left:1px solid rgba(244,238,220,.2);color:var(--gold)}
+@media (min-width:1000px){.vr-nav .vr-navx{display:block}}
+.vr-home>.vr-nav{position:sticky;top:0;margin:0 -12px}
+.vr-gp>.vr-nav{position:sticky;top:0}
+.vr-ep .vr-chead,.vr-cs .vr-chead{padding-top:10px}
+.vr-in:has(.vr-home) .vr-top{top:calc(env(safe-area-inset-top) + 58px)}
+
+.vr-ptabs{display:grid;grid-template-columns:1fr 1fr;border:2px solid rgba(244,238,220,.8);border-radius:4px;overflow:hidden;box-shadow:4px 4px 0 rgba(11,27,51,.6)}
+.vr-ptabs button{min-height:46px;border:0;background:#14233a;color:rgba(244,238,220,.75);font:700 14px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.vr-ptabs button[aria-pressed=true]{background:var(--gold);color:#14233a}
+.vr-prr{color:#f4eedc!important;font-size:20px!important}
+.vr-cdr:disabled{opacity:.5;cursor:default}
