@@ -438,6 +438,18 @@ button.vr-mini{cursor:pointer}
 .vr-danger input:focus{outline:2px solid var(--gold);outline-offset:1px}
 .vr-reset:not([disabled]){background:#c42b1c!important;border-color:#c42b1c!important;color:#fff!important}
 .vr-reset[disabled]{opacity:.45}
+/* Options: start over sits behind a typed confirmation */
+.vr-optlink{align-self:center;min-height:44px;padding:0 14px;border:0;background:none;color:#8fa3c4;font:600 13px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.vr-optlink:hover,.vr-optlink:focus-visible{color:var(--chalk)}
+.vr-danger{display:flex;flex-direction:column;gap:10px;border-color:rgba(255,92,77,.55)!important}
+.vr-danger h3{margin:0;font:700 15px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:#ff8a7a}
+.vr-danger p{margin:0;font:500 15px/1.4 "Barlow",sans-serif;color:var(--chalk)}
+.vr-danger label{font:500 14px/1.3 "Barlow",sans-serif;color:#a3b2c8}
+.vr-danger label b{color:var(--chalk);letter-spacing:.06em}
+.vr-danger input{min-height:48px;padding:0 14px;border-radius:10px;border:1px solid rgba(244,238,220,.3);background:#0b1b33;color:var(--chalk);font:600 17px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase}
+.vr-danger input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.vr-reset:not([disabled]){background:#c42b1c!important;border-color:#c42b1c!important;color:#fff!important}
+.vr-reset[disabled]{opacity:.45}
 /* Choose your starter: Poké Balls on the lab table */
 .vr-lab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:18px 10px 14px;border-radius:18px;background:radial-gradient(80% 60% at 50% 115%,rgba(255,236,170,.14),transparent 70%),linear-gradient(180deg,#183568,#132a4d);border:1px solid rgba(244,238,220,.2)}
 .vr-ball{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 0;border:0;background:none;color:var(--chalk);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -470,6 +482,57 @@ button.vr-mini{cursor:pointer}
 @media (min-width:1000px){.vr-pickcta{bottom:12px}}
 .vr-pickcta .vr-cta[disabled]{opacity:.55}
 @media (prefers-reduced-motion:reduce){.vr-pb,.vr-ball.pop .vr-pb,.vr-starter.pop .tcard{animation:none!important}.vr-pb-top,.vr-pbglow{transition:none}}
-.vr-pb-in{opacity:0;transition:opacity .2s}
-.vr-ball.open .vr-pb-in{opacity:1}
-.vr-ball.pop .vr-pb-in{transition-delay:.34s}
+
+/* Choose your starter: region packs, a lab counter, three plain Poké Balls, and the classic question.
+   Flat shapes with ink outlines, no glows or gradients, so it reads like the pack art. */
+.vr-packrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end;padding:6px 2px 0}
+.vr-packrow button{position:relative;padding:0 0 10px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-packrow img{display:block;width:100%;height:auto;opacity:.5;transform:scale(.9);transform-origin:50% 100%;transition:transform .2s cubic-bezier(.3,1.4,.5,1),opacity .2s}
+.vr-packrow button::after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:4px;border-radius:2px;background:transparent}
+.vr-packrow button.on img{opacity:1;transform:translateY(-4px)}
+.vr-packrow button.on::after{background:var(--gold)}
+.vr-packrow button:focus-visible{outline:none}.vr-packrow button:focus-visible img{outline:2px solid var(--gold);outline-offset:2px}
+.vr-regionname{margin:-4px 0 0;text-align:center;font:600 13px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:#8fa3c4}
+.vr-regionname b{margin-right:6px;font-weight:700;color:var(--chalk)}
+.vr-lab2{position:relative;width:100%;max-width:420px;margin:6px auto 0;aspect-ratio:2/1}
+.vr-counter{position:absolute;inset:0;width:100%;height:100%}
+.vr-ball2{position:absolute;top:11.4%;width:18.4%;aspect-ratio:1;padding:0;border:0;background:none;transform:translateX(-50%);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-ball2:focus-visible{outline:none}.vr-ball2:focus-visible .vr-pb{outline:3px solid var(--gold);outline-offset:4px;border-radius:50%}
+.vr-pb{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 92%}
+.vr-ball2:not(.open) .vr-pb{animation:vrIdle 4s ease-in-out var(--d) infinite}
+.vr-ball2:hover:not(.open) .vr-pb{animation:vrRock .45s ease-in-out}
+.vr-pb-top{transform-box:fill-box;transform-origin:4% 100%;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.vr-pb-in{opacity:0}
+.vr-ball2.open .vr-pb-top{transform:translateY(-30%) rotate(-32deg)}
+.vr-ball2.open .vr-pb-in{opacity:1}
+.vr-ball2.pop .vr-pb{animation:vrRock .4s ease-in-out}
+.vr-ball2.pop .vr-pb-top{transition-delay:.38s}
+.vr-ball2.pop .vr-pb-in{transition:opacity .1s .38s}
+@keyframes vrIdle{0%,86%,100%{transform:none}90%{transform:rotate(-7deg)}95%{transform:rotate(5deg)}}
+@keyframes vrRock{20%{transform:rotate(-13deg)}45%{transform:rotate(11deg)}70%{transform:rotate(-6deg)}90%{transform:rotate(3deg)}}
+.vr-labcue{margin:-2px 0 0;text-align:center;font:500 14px/1.3 "Barlow",sans-serif;color:#8fa3c4}
+.vr-sheet{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:rgba(6,14,28,.72);animation:vrFade .25s ease-out both}
+.vr-sheet.pop{animation-delay:.5s}
+.vr-sheet-in{width:100%;max-width:480px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 14px max(16px,env(safe-area-inset-bottom))}
+.vr-sheet-card .tcard{width:min(236px,62vw,calc((100dvh - 330px)/1.55))!important;animation:none!important}
+.vr-sheet.pop .vr-sheet-card{animation:vrRise .55s cubic-bezier(.2,1.3,.4,1) .55s both}
+.vr-evo2{display:flex;align-items:center;justify-content:center;gap:6px;margin:0}
+.vr-evo2-f{display:flex;align-items:center;gap:2px}
+.vr-evo2-f img{width:48px;height:48px;image-rendering:pixelated}
+.vr-evo2-f b{font:700 18px/1 var(--f-data);color:var(--chalk)}
+.vr-evo2-at{padding:0 4px;font:600 12px/1 var(--f-data);letter-spacing:.06em;color:var(--gold);white-space:nowrap}
+.vr-evo2-at::before{content:"› ";font-size:15px}
+.vr-gbbox{width:100%;box-sizing:border-box;padding:14px 16px 10px;border-radius:6px;background:#f4eedc;color:#14233a;border:3px solid #14233a;box-shadow:inset 0 0 0 3px #f4eedc,inset 0 0 0 5px #14233a}
+.vr-gbbox p{margin:0 0 6px;font:600 18px/1.35 "Barlow",sans-serif}
+.vr-gbbox p b{font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.vr-gbopts{display:flex;justify-content:flex-end;gap:4px}
+.vr-gbopts button{position:relative;min-width:92px;min-height:46px;padding:0 14px 0 30px;border:0;border-radius:4px;background:none;color:#14233a;font:800 18px/1 "Barlow",sans-serif;text-align:left;cursor:pointer}
+.vr-gbopts button::before{content:"";position:absolute;left:12px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:10px solid #14233a;border-right:0;opacity:0}
+.vr-gbopts button:hover::before,.vr-gbopts button:focus-visible::before{opacity:1}
+.vr-gbopts button:focus-visible{outline:none;background:rgba(20,35,58,.08)}
+.vr-gbopts #vrChoose{background:#14233a;color:#f4eedc}
+.vr-gbopts #vrChoose::before{border-left-color:#f4eedc;opacity:1}
+@keyframes vrFade{from{opacity:0}to{opacity:1}}
+@keyframes vrRise{from{opacity:0;transform:translateY(120px) scale(.4)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.vr-pb,.vr-sheet,.vr-sheet-card{animation:none!important}.vr-pb-top{transition:none}}
+@media (max-width:999px){body.vr-on:has(.vr-sheet) .tabbar{display:none!important}}
