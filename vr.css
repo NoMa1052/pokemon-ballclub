@@ -621,3 +621,7 @@ button.vr-mini{cursor:pointer}
 .vr-fbh{display:flex;justify-content:space-between;align-items:center;min-height:24px;margin-bottom:6px}
 .vr-fbh h3{margin:0}
 .vr-fbest{padding:5px 9px;border:1.5px solid var(--gold);border-radius:3px;background:none;color:var(--gold);font:700 12px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+
+/* Starter pack spread: cards and button sit together in the middle, rows far enough apart for the flags. */
+.vr-reveal .rv-grid{margin:auto 0 0!important;padding-top:10px;row-gap:26px!important;column-gap:10px!important}
+.vr-reveal .vr-keep{margin:24px 0 auto!important}
