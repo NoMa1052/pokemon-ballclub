@@ -319,8 +319,8 @@ window.vrRendering=false;
   document.documentElement.classList.toggle('lg-lock',under);
  }
  window.openVR=open;window.closeVR=close;
- const go=v=>{ui.view=v;ui.sel=null;ui.keep=null;draw();page.scrollTop=0};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
+ const go=v=>{ui.view=v;ui.sel=null;ui.keep=null;ui.cardPop=null;draw();page.scrollTop=0};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.cardPop){ui.cardPop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
  document.addEventListener('ballclub-signed-in',()=>{S=load();if(!page.hidden)draw();chip()});
  document.addEventListener('pbc-vr-synced',()=>{const was=JSON.stringify(S);S=load();if(JSON.stringify(S)!==was&&!page.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
 
@@ -461,7 +461,7 @@ window.vrRendering=false;
  }
  function parkTap(t){
   const a=ui.psel;if(ui.field)ui.field.settled=true;
-  if(!a&&!ui.field&&(t.slot?S.lineup[t.slot]:t.id)){ui.clubAt=t.slot?S.lineup[t.slot]:t.id;go('club');return}
+  if(!a&&!ui.field&&(t.slot?S.lineup[t.slot]:t.id)){ui.cardPop={id:t.slot?S.lineup[t.slot]:t.id,slot:t.slot||null};draw();return}
   if(!a){if(t.slot?(S.lineup[t.slot]||bench().length):t.id)ui.psel=t}
   else if(a.slot?a.slot===t.slot:a.id===t.id)ui.psel=null;
   else if(a.id&&t.id)ui.psel=t;
@@ -574,7 +574,30 @@ window.vrRendering=false;
     ${item('gyms','Gyms',`${S.badges.length} of 8 badges`)}
     ${item('earn','Earn',due?`${due} ready`:'Missions and games',due?String(due):'')}
    </nav>
-   <button type="button" class="vr-optlink" data-go="options">Options</button></div>`;
+   <button type="button" class="vr-optlink" data-go="options">Options</button>${cardPopHTML()}</div>`;
+ }
+ // A player's card over home: the card, his spot, level, TM and the same Move / Learn TM / Release buttons as Club.
+ function cardPopHTML(){
+  const c=ui.cardPop,m=c&&mine(c.id);if(!m)return '';
+  return `<div class="vr-csheet" role="dialog" aria-modal="true" aria-label="${esc(m.name)}"><div class="vr-csheet-in">
+   <button type="button" class="vr-cclose" id="vrPopClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
+   <div class="vr-csheet-card">${cardHTML(m,false)}</div><section class="vr-cinfo">${clubInfo({m,slot:c.slot})}</section></div></div>`;
+ }
+ function fitPop(){
+  const sh=page?.querySelector('.vr-csheet');if(!sh)return;
+  const box=sh.querySelector('.vr-csheet-card'),inner=sh.querySelector('.vr-csheet-in'),t=box?.querySelector('.tcard');if(!t)return;
+  box.style.zoom=1;const h=t.offsetHeight,w=t.offsetWidth,rest=inner.offsetHeight-box.offsetHeight;
+  box.style.zoom=Math.max(.45,Math.min(1,(sh.clientHeight-rest-12)/h,sh.clientWidth*.72/w)).toFixed(3);
+ }
+ addEventListener('resize',()=>fitPop());
+ function wirePop(){
+  const sh=page.querySelector('.vr-csheet'),c=ui.cardPop;if(!sh||!c)return;
+  const m=mine(c.id),shut=()=>{ui.cardPop=null;draw()};
+  sh.onclick=e=>{if(e.target===sh)shut()};$('vrPopClose').onclick=shut;
+  $('vrCMove').onclick=()=>{ui.cardPop=null;ui.psel=c.slot?{slot:c.slot}:{id:c.id};draw()};
+  const r=$('vrCRelease');if(r)r.onclick=()=>{S.coins+=QUICK[tierOf(m)];removeCard(c.id);ui.cardPop=null;save();draw()};
+  sh.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{ui.cardPop=null;ui.tm=+b.dataset.tm;go('tm')});
+  fitPop();
  }
  // The ballpark keeps its shape: home plate sits at the bottom of the scene, the sky gives way first.
  function fitHome(){
@@ -975,7 +998,7 @@ window.vrRendering=false;
   page.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const n=+b.dataset.st;ui.pick=n;ui.pop=n;draw();setTimeout(()=>{if(ui.pop===n)ui.pop=null},1500)});
   {const no=$('vrNotThis'),sh=page.querySelector('.vr-sheet');const back=e=>{const n=ui.pick;ui.pick=null;ui.pop=null;draw();if(e&&!e.detail)page.querySelector(`[data-st="${n}"]`)?.focus({preventScroll:true})};if(no)no.onclick=back;if(sh)sh.onclick=e=>{if(e.target===sh)back()}}
   wireClub();fitStarter();fitHome();if(!ui.field)fitSprites(page);
-  if(!ui.field&&page.querySelector('.vr-home')){wirePark();on('vrMoveCancel',()=>{ui.psel=null;draw()});
+  if(!ui.field&&page.querySelector('.vr-home')){wirePark();wirePop();on('vrMoveCancel',()=>{ui.psel=null;draw()});
    requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const p of page.querySelectorAll('.vr-pl[data-to]')){const [x,y]=p.dataset.to.split(',');p.style.left=x+'%';p.style.top=y+'%'}}));ui.hprev=null}
   if(ui.field){fitPark();fitSprites(page);
    requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const p of page.querySelectorAll('.vr-pl[data-to]')){const [x,y]=p.dataset.to.split(',');p.style.left=x+'%';p.style.top=y+'%'}}));
