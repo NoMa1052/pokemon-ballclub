@@ -409,7 +409,7 @@ window.vrRendering=false;
  }
  // After each starter pack: the club on the field at sunset. New teammates drop into their spots,
  // players the lineup moved glide over, repeats show the XP they got.
- const PARK_XY={C:[50,74.9],SP1:[50,56],'1B':[78.6,53.1],'2B':[64.4,47.2],SS:[35.6,46.9],'3B':[21.5,53.1],LF:[23.4,37.8],CF:[50,34.4],RF:[77.1,37.8],DH:[10.7,75]};
+ const PARK_XY={C:[50,74.9],SP1:[50,56.2],'1B':[80.5,55],'2B':[63.5,45.6],SS:[36.5,45.6],'3B':[19.5,55],LF:[23,37.6],CF:[50,33.8],RF:[77,37.6],DH:[10.7,75]};
  const PARK_PEN=['SP2','SP3','SP4','SP5','RP2','RP1'];
  const parkLbl=s=>s==='SP1'?'P':lbl(s);
  function parkMap(){const o={};for(const s of FULL){const m=S.lineup[s]&&mine(S.lineup[s]);if(m)o[root(m.num)]=s}return o}
@@ -421,11 +421,11 @@ window.vrRendering=false;
   const player=s=>{const [x,y]=PARK_XY[s],m=sl[s];
    if(!m)return `<button type="button" class="vr-pl empty${on(s)}" data-ps="${s}" style="left:${x}%;top:${y}%" aria-label="${SLOT_NAME[s]}, empty"><span class="vr-pltag"><b>${parkLbl(s)}</b></span></button>`;
    const w=who(m),from=f.prev[w.r],glide=from&&from!==s&&PARK_XY[from]&&at(w.r)<0?PARK_XY[from]:null;
-   return `<button type="button" class="vr-pl${w.cls}${on(s)}" data-ps="${s}" data-r="${w.r}" style="left:${(glide||[x])[0]}%;top:${(glide||[0,y])[1]}%;${w.d}"${glide?` data-to="${x},${y}"`:''} aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><img class="vr-plimg" src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}<span class="vr-pltag"><b>${parkLbl(s)}</b> · ${esc(m.name)}</span></button>`};
+   return `<button type="button" class="vr-pl${w.cls}${on(s)}" data-ps="${s}" data-r="${w.r}" style="left:${(glide||[x])[0]}%;top:${(glide||[0,y])[1]}%;${w.d}"${glide?` data-to="${x},${y}"`:''} aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><img class="vr-plimg" data-fit="field" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}<span class="vr-pltag"><b>${parkLbl(s)}</b> · ${esc(m.name)}</span></button>`};
   const pen=s=>{const m=sl[s];if(!m)return `<button type="button" class="vr-fslot${on(s)}" data-ps="${s}" aria-label="${SLOT_NAME[s]}, empty"><span class="vr-fcirc"></span><small>${parkLbl(s)}</small></button>`;
-   const w=who(m);return `<button type="button" class="vr-fslot on${w.cls}${on(s)}" data-ps="${s}" style="${w.d}" aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><span class="vr-fcirc"><img src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span>${w.tag}<small>${parkLbl(s)}</small><b>${esc(m.name)}</b></button>`};
+   const w=who(m);return `<button type="button" class="vr-fslot on${w.cls}${on(s)}" data-ps="${s}" style="${w.d}" aria-label="${SLOT_NAME[s]}: ${esc(m.name)}, ${posOvr(m,s)}"><span class="vr-fcirc"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span>${w.tag}<small>${parkLbl(s)}</small><b>${esc(m.name)}</b></button>`};
   const benchBox=i=>{const m=b[i];if(!m)return `<button type="button" class="vr-fbn" data-pb="0" aria-label="Empty bench spot"><span aria-hidden="true">–</span></button>`;
-   const w=who(m);return `<button type="button" class="vr-fbn on${w.cls}${sel?.id===m.id?' sel':''}" data-pb="${m.id}" style="${w.d}" aria-label="Bench: ${esc(m.name)}, ${m.ovr} ${m.hspot}"><img src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}</button>`};
+   const w=who(m);return `<button type="button" class="vr-fbn on${w.cls}${sel?.id===m.id?' sel':''}" data-pb="${m.id}" style="${w.d}" aria-label="Bench: ${esc(m.name)}, ${m.ovr} ${m.hspot}"><img data-fit="bench" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt="">${w.tag}</button>`};
   const n=f.fresh.length,bits=[`${n} new teammate${n===1?'':'s'}`];
   if(f.evos.length)bits.push(`${f.evos.join(', ')} evolved`);
   bits.push(...f.reps);
@@ -494,6 +494,33 @@ window.vrRendering=false;
   };
   scr.onpointerup=end;scr.onpointercancel=end;
   const bb=$('vrParkBest');if(bb)bb.onclick=(()=>{const before=parkMap();S.lineup=parkBest().L;S.manual=false;ui.psel=null;Object.assign(ui.field,{prev:before,settled:true});save();draw()});
+ }
+ // Sprites sit anywhere in their 96 px frame, so read where the Pokémon actually is (cached) and place that:
+ // feet on the spot for the field, centered in the circle or bench box. Big Pokémon shrink, tiny ones grow a little.
+ const SBOX=(()=>{try{return JSON.parse(localStorage.getItem('pbc-sbox')||'{}')}catch(e){return {}}})();let sboxT=0;
+ function spriteBox(img){
+  const k=img.src;if(SBOX[k])return SBOX[k];
+  try{const N=img.naturalWidth,M=img.naturalHeight;if(!N)return null;const c=document.createElement('canvas');c.width=N;c.height=M;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
+   const d=g.getImageData(0,0,N,M).data;let x0=N,y0=M,x1=-1,y1=-1;
+   for(let y=0;y<M;y++)for(let x=0;x<N;x++)if(d[(y*N+x)*4+3]>24){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+   if(x1<0)return null;const b=[x0,y0,x1-x0+1,y1-y0+1,N];SBOX[k]=b;
+   clearTimeout(sboxT);sboxT=setTimeout(()=>{try{localStorage.setItem('pbc-sbox',JSON.stringify(SBOX))}catch(e){}},600);return b}catch(e){return null}
+ }
+ function fitSprite(img,fallback){
+  const b=spriteBox(img)||(fallback?[24,24,48,48,96]:null);if(!b)return false;
+  const [x,y,w,h,N]=b,m=Math.max(w,h),k=img.dataset.fit;
+  let sc=k==='field'?Math.min(.75,44/m):Math.min(1.1,30/m);if(k==='field'&&m*sc<30)sc=Math.min(1.1,30/m);
+  const st=img.style;st.width=st.height=(N*sc).toFixed(1)+'px';st.bottom='auto';st.marginLeft=st.marginTop='';
+  if(k==='field'){st.left=(-(x+w/2)*sc).toFixed(1)+'px';st.top=(3-(y+h)*sc).toFixed(1)+'px'}
+  else{st.left=st.top='50%';st.marginLeft=(-(x+w/2)*sc).toFixed(1)+'px';st.marginTop=(-(y+h/2)*sc).toFixed(1)+'px'}
+  img.classList.add('fit');return true;
+ }
+ function fitSprites(root){
+  for(const img of root.querySelectorAll('img[data-fit]:not(.fit)')){
+   if(img.complete&&img.naturalWidth){fitSprite(img,true);continue}
+   if(SBOX[img.src]){fitSprite(img,true);continue}
+   img.addEventListener('load',()=>fitSprite(img,true),{once:true});img.addEventListener('error',()=>fitSprite(img,true),{once:true});
+  }
  }
  // The field keeps its shape: as wide as the screen, shifted up (sky first) or narrowed so the catcher clears the panel.
  function fitPark(){
@@ -913,7 +940,7 @@ window.vrRendering=false;
   page.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const n=+b.dataset.st;ui.pick=n;ui.pop=n;draw();setTimeout(()=>{if(ui.pop===n)ui.pop=null},1500)});
   {const no=$('vrNotThis'),sh=page.querySelector('.vr-sheet');const back=e=>{const n=ui.pick;ui.pick=null;ui.pop=null;draw();if(e&&!e.detail)page.querySelector(`[data-st="${n}"]`)?.focus({preventScroll:true})};if(no)no.onclick=back;if(sh)sh.onclick=e=>{if(e.target===sh)back()}}
   fitStarter();
-  if(ui.field){fitPark();
+  if(ui.field){fitPark();fitSprites(page);
    requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const p of page.querySelectorAll('.vr-pl[data-to]')){const [x,y]=p.dataset.to.split(',');p.style.left=x+'%';p.style.top=y+'%'}}));
    wirePark();
    on('vrParkGo',()=>{ui.field=null;ui.psel=null;draw();page.scrollTop=0});

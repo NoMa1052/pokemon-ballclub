@@ -625,3 +625,13 @@ button.vr-mini{cursor:pointer}
 /* Starter pack spread: cards and button sit together in the middle, rows far enough apart for the flags. */
 .vr-reveal .rv-grid{margin:auto 0 0!important;padding-top:10px;row-gap:26px!important;column-gap:10px!important}
 .vr-reveal .vr-keep{margin:24px 0 auto!important}
+
+/* Fitted sprites: hidden until placed, labels always above sprites, circle and bench art clipped to their box. */
+.vr-fs img[data-fit]:not(.fit){visibility:hidden}
+.vr-plimg{z-index:1}
+.vr-pltag{z-index:3}
+.vr-plup{z-index:4}
+.vr-fcirc{overflow:hidden}
+.vr-fcirc img.fit,.vr-fbn img.fit{bottom:auto}
+.vr-fbn{overflow:hidden}
+.vr-fbn .vr-plup{display:none}
