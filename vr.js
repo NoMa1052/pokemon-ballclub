@@ -404,7 +404,7 @@ window.vrRendering=false;
   const no=STARTER_PACKS-S.starterLeft+1,bonus=S.bonus>0,first=no===1&&!S.pending,s=card(S.starter);
   return `<section class="panel vr-packp">${bonus?stepHTML('BONUS PACK'):stepHTML('PACK',no,STARTER_PACKS)+dash(STARTER_PACKS,no)}
     ${first?`<div class="vr-joined">${tok(s)}<span><b>${esc(s.name)} joined your club</b><small>STARTER · ${s.ovr} ${s.hspot}</small></span></div>`:''}
-    ${tearHTML(PACK_ART(S.region))}</section>`;
+    ${tearHTML('vr-starter-pack.webp')}</section>`;
  }
  function scoreboard(cells){return `<div class="vr-board" role="group" aria-label="Club summary">${cells.map(([k,v])=>`<span><small>${k}</small><b>${v}</b></span>`).join('')}</div>`}
  function gymCard(g){
