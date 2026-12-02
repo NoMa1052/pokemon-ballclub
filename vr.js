@@ -186,8 +186,8 @@ window.vrRendering=false;
  function drawPack(kind,region){
   const [lo,hi]=kind==='starter'?[1,649]:GEN[region]||GEN[S.region]||GEN[0],P=pool().filter(m=>m.num>=lo&&m.num<=hi),ids=[];
   let odds=kind==='starter'?ODDS.starter:storeOdds(),mb=false;
-  // Items you switched on for this pack: Luck Incense triples the gold odds, a Master Ball makes one card gold.
-  if(kind!=='starter'){if(S.useInc&&S.incense>0){odds=[Math.max(.1,odds[0]-odds[2]*2-.08),odds[1]+.08,odds[2]*3];S.incense--;S.useInc=false}if(S.useMB&&S.master>0){mb=true;S.master--;S.useMB=false}}
+  // Items you switched on for this pack: Luck Incense triples the gold odds, a Gold Bottle Cap makes one card gold.
+  if(kind!=='starter'){if(S.useInc&&S.incense>0){odds=[Math.max(.1,odds[0]-odds[2]*2-.08),odds[1]+.08,odds[2]*3];S.incense--;S.useInc=false}if(S.useCap&&S.cap>0){mb=true;S.cap--;S.useCap=false}}
   for(let guard=0;ids.length<5&&guard<200;guard++){
    const r=Math.random(),t=mb&&!ids.length?'gold':r<odds[0]?'bronze':r<odds[0]+odds[1]?'silver':'gold';
    let b=P.filter(m=>tierOf(m)===t&&!ids.includes(m.id));if(!b.length)b=P.filter(m=>!ids.includes(m.id));
@@ -301,7 +301,7 @@ window.vrRendering=false;
   ['max','Get a Pokémon to Lv 10',1,()=>owned().some(m=>lvl(m)>=MAX_LV)?1:0,{free:1}],
   ['g4','Earn 4 badges',4,()=>S.badges.length,{candy:1}],
   ['ch48','Max out team chemistry at 48',48,()=>chemistry(slots()).total,{rods:1}],
-  ['c80','Reach an 80 club rating',80,()=>clubRating(effective(slots())),{incense:2}],
+  ['c80','Reach an 80 club rating',80,()=>clubRating(effective(slots())),{cap:1}],
   ['e15','Win 15 exhibitions',15,()=>stat('exhWon'),{free:1}],
   ['tr12','Beat 12 route trainers',12,()=>stat('trWon'),{free:1}],
   ['p50','Open 50 packs',50,()=>stat('packs'),{candy:1}],
@@ -309,7 +309,7 @@ window.vrRendering=false;
   ['c90','Reach a 90 club rating',90,()=>clubRating(effective(slots())),{master:1}],
   ['g8','Earn all 8 badges',8,()=>S.badges.length,{coins:1000}]].map(([id,t,goal,v,rw])=>({id,t,goal,v,rw}));
  const rewardText=rw=>[rw.coins?`${fmt(rw.coins)} coins`:'',rw.free?`${rw.free} free pack${rw.free>1?'s':''}`:'',rw.rods?`${rw.rods} Super Rod`:'',rw.candy?`${rw.candy} Rare Candy`:''].filter(Boolean).join(' + ');
- const give=rw=>{S.coins+=rw.coins||0;S.free+=rw.free||0;S.rods+=rw.rods||0;S.candy+=rw.candy||0;S.incense=(S.incense||0)+(rw.incense||0);S.master=(S.master||0)+(rw.master||0)};
+ const give=rw=>{S.coins+=rw.coins||0;S.free+=rw.free||0;S.rods+=rw.rods||0;S.candy+=rw.candy||0;S.incense=(S.incense||0)+(rw.incense||0);S.master=(S.master||0)+(rw.master||0);S.cap=(S.cap||0)+(rw.cap||0)};
  const claimable=()=>MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()>=m.goal);
  const dailyReady=()=>S.daily?.day!==day();
  const exhLeft=()=>EXH_DAY-(S.exhDay?.day===day()?S.exhDay.n:0);
@@ -818,8 +818,8 @@ window.vrRendering=false;
  const BACKBTN=id=>`<button type="button" class="vr-obk" id="${id}" aria-label="Back to Victory Road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`;
  // A result in a cream text box: the headline, then coins and anything else on a smaller line.
  const sayHTML=say=>{const a=String(say).split(' · ');let k=a.findIndex(x=>/^\+[\d,]+ coins$/.test(x)||/^Daily done/.test(x)||/^Next:/.test(x));if(k<1)k=a.length;return `<p class="vr-gsay vr-ksaid" role="status"><strong>▶ ${a.slice(0,k).join(' · ')}</strong>${k<a.length?`<span>${a.slice(k).join(' · ')}</span>`:''}</p>`};
- // Poké Mart: coins for items. Incense and Master Balls work on the next pack you open once you switch them on.
- const MART=[['incense','Luck Incense','Next pack: 3× the gold odds',100,'luck-incense'],['master','Master Ball','Next pack: one card is gold',500,'master-ball'],['rods','Super Rod','Reroll a pack you just opened',120,'super-rod'],['candy','Rare Candy','+1 level for any Pokémon',250,'rare-candy']];
+ // Poké Mart: coins for items. Incense and the Gold Bottle Cap work on the next pack once switched on; a Master Ball is used after opening, to keep 2.
+ const MART=[['incense','Luck Incense','Next pack: 3× the gold odds',100,'luck-incense'],['cap','Gold Bottle Cap','Next pack: one card is gold',500,'gold-bottle-cap'],['master','Master Ball','Keep 2 cards from one pack',400,'master-ball'],['rods','Super Rod','Reroll a pack you just opened',120,'super-rod'],['candy','Rare Candy','+1 level for any Pokémon',250,'rare-candy']];
  const TIERS=[['bronze','Bronze',55],['silver','Silver',40],['gold','Gold',5]];
  function packsHTML(){
   const p=S.pending,coins=`<span class="vr-ecoins" aria-label="${S.coins} coins">${COIN}${fmt(S.coins)}</span>`;
@@ -833,7 +833,7 @@ window.vrRendering=false;
     <button type="button" class="vr-obk vr-kar next" data-kstep="1" aria-label="Next region"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button></div>
    <div class="vr-kname" aria-live="polite"><b id="vrKName">${REGIONS[r]}</b><span><span id="vrKGen">Gen ${r+1}</span> · 5 cards</span></div>
    <div class="vr-kdots" role="radiogroup" aria-label="Region">${REGIONS.map((n,i)=>`<button type="button" role="radio" aria-checked="${i===r}" aria-label="${n}" data-kdot="${i}"></button>`).join('')}</div>
-   ${S.incense||S.master?`<div class="vr-kuse">${S.incense?`<button type="button" class="vr-kuseb" data-use="useInc" aria-pressed="${!!S.useInc}">${itemImg('luck-incense')}<span><b>Luck Incense</b><small>${S.useInc?'On for this pack':`Off · ${S.incense} left`}</small></span></button>`:''}${S.master?`<button type="button" class="vr-kuseb" data-use="useMB" aria-pressed="${!!S.useMB}">${itemImg('master-ball')}<span><b>Master Ball</b><small>${S.useMB?'On for this pack':`Off · ${S.master} left`}</small></span></button>`:''}</div>`:''}
+   ${S.incense||S.cap?`<div class="vr-kuse">${S.incense?`<button type="button" class="vr-kuseb" data-use="useInc" aria-pressed="${!!S.useInc}">${itemImg('luck-incense')}<span><b>Luck Incense</b><small>${S.useInc?'On for this pack':`Off · ${S.incense} left`}</small></span></button>`:''}${S.cap?`<button type="button" class="vr-kuseb" data-use="useCap" aria-pressed="${!!S.useCap}">${itemImg('gold-bottle-cap')}<span><b>Gold Bottle Cap</b><small>${S.useCap?'On for this pack':`Off · ${S.cap} left`}</small></span></button>`:''}</div>`:''}
    <div class="vr-kbuy">${S.free?`<button type="button" class="vr-ebig" id="vrFree">Open free pack<i>${S.free}</i></button>`:''}<button type="button" class="vr-ebig${S.free?' alt':''}" id="vrBuy"${canBuy?'':' disabled'}>Buy ${COIN}<span>${PACK_PRICE}</span></button>
     ${canBuy||S.free?'':`<p class="vr-kneed"><span>${PACK_PRICE-S.coins} more coins needed</span><button type="button" class="vr-kearn" data-go="earn">Earn ▶</button></p>`}</div></section>`;
   const od=storeOdds(),nod=STORE_ODDS[Math.min(8,S.badges.length+1)],pcs=od.map(v=>Math.round(v*100));
@@ -846,7 +846,8 @@ window.vrRendering=false;
    ${item(itemImg('rare-candy'),S.candy,'Rare Candy','+1 level for any Pokémon',S.candy&&cl?'<button type="button" class="vr-eclaim" id="vrCandy">Use</button>':'')}
    ${item(`<img class="pk" src="${PACK_ART(r)}" alt="">`,S.free,'Free pack','Any region, opened above')}
    ${item(itemImg('luck-incense'),S.incense||0,'Luck Incense','3× the gold odds on one pack')}
-   ${item(itemImg('master-ball'),S.master||0,'Master Ball','One gold card in one pack')}</ol></section>`;
+   ${item(itemImg('gold-bottle-cap'),S.cap||0,'Gold Bottle Cap','One gold card in one pack')}
+   ${item(itemImg('master-ball'),S.master||0,'Master Ball','Keep 2 cards from a pack. Use it after opening')}</ol></section>`;
   const mart=`<section class="vr-emiss vr-kmart" aria-labelledby="vrKMartH"><div class="vr-ehead"><h3 id="vrKMartH">Poké Mart</h3><span>${COIN}${fmt(S.coins)}</span></div><ol class="vr-emlist">
    ${MART.map(([k,name,what,price,art])=>`<li><span class="vr-ebonus-ic">${itemImg(art)}</span><span class="vr-ejob"><b>${name}</b><small>${what}</small></span><button type="button" class="vr-eclaim" data-buy="${k}"${S.coins>=price?'':' disabled'}>${COIN}${price}</button></li>`).join('')}</ol></section>`;
   return frame({cls:'vr-kp',title:'Packs',right:coins,body:`${say?sayHTML(say):''}${shelf}${odds}${bag}${mart}`});
@@ -878,7 +879,7 @@ window.vrRendering=false;
  // Earn: full screen. The daily pack calendar, today's three jobs, exhibitions and practice, then missions.
  const untilTomorrow=()=>{const n=new Date(),t=new Date(n);t.setHours(24,0,0,0);const m=Math.max(1,Math.ceil((t-n)/60000)),h=Math.floor(m/60);return h?`${h}h ${m%60}m`:`${m}m`};
  const segs=(v,goal,max=10)=>{const n=Math.min(goal,max),on=Math.floor(Math.min(1,v/goal)*n+1e-9);return `<span class="vr-eseg" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i${i<on?' class="on"':''}></i>`).join('')}</span>`};
- const rwChip=rw=>{const one=(ic,n,t)=>`<span class="vr-erw" title="${t}">${ic}<b aria-hidden="true">${n}</b><span class="vr-sr">${t}</span></span>`;return [rw.coins?one(COIN,fmt(rw.coins),`${fmt(rw.coins)} coins`):'',rw.free?one(`<img class="pk" src="${PACK_ART(S.region)}" alt="">`,`×${rw.free}`,`${rw.free} free pack${rw.free>1?'s':''}`):'',rw.rods?one(itemImg('super-rod'),`×${rw.rods}`,'Super Rod'):'',rw.candy?one(itemImg('rare-candy'),`×${rw.candy}`,'Rare Candy'):'',rw.incense?one(itemImg('luck-incense'),`×${rw.incense}`,'Luck Incense'):'',rw.master?one(itemImg('master-ball'),`×${rw.master}`,'Master Ball'):''].join('')};
+ const rwChip=rw=>{const one=(ic,n,t)=>`<span class="vr-erw" title="${t}">${ic}<b aria-hidden="true">${n}</b><span class="vr-sr">${t}</span></span>`;return [rw.coins?one(COIN,fmt(rw.coins),`${fmt(rw.coins)} coins`):'',rw.free?one(`<img class="pk" src="${PACK_ART(S.region)}" alt="">`,`×${rw.free}`,`${rw.free} free pack${rw.free>1?'s':''}`):'',rw.rods?one(itemImg('super-rod'),`×${rw.rods}`,'Super Rod'):'',rw.candy?one(itemImg('rare-candy'),`×${rw.candy}`,'Rare Candy'):'',rw.incense?one(itemImg('luck-incense'),`×${rw.incense}`,'Luck Incense'):'',rw.master?one(itemImg('master-ball'),`×${rw.master}`,'Master Ball'):'',rw.cap?one(itemImg('gold-bottle-cap'),`×${rw.cap}`,'Gold Bottle Cap'):''].join('')};
  const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square"/></svg>';
  function earnHTML(){
   const back=`<button type="button" class="vr-obk" id="vrEarnBack" aria-label="Back to Victory Road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`;
@@ -1206,7 +1207,7 @@ window.vrRendering=false;
   const top=recs.reduce((bi,r,i)=>keepable(xs[i])&&r.gain>0&&(bi<0||r.gain>recs[bi].gain)?i:bi,-1);
   const start=top>=0?top:0;
   el.classList.add('vr-keeping');
-  el.innerHTML=`<div class="rv-top"><span class="rv-count">Keep 1 of 5</span><span class="vr-rvcoins">${COIN}${fmt(S.coins)}</span></div>
+  el.innerHTML=`<div class="rv-top"><span class="rv-count">${p.mb===1?`Keep 2 of ${xs.length}`:p.mb===2?`Keep 1 more of ${xs.length}`:`Keep 1 of ${xs.length}`}</span><span class="vr-rvcoins">${COIN}${fmt(S.coins)}</span></div>
    <div class="vr-mid"><div class="vr-car" id="vrCar" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Pack cards. Swipe or use arrow keys.">
     ${xs.map((x,i)=>`<div class="vr-ci${i===top?' best':''}" data-i="${i}">${i===top?'<i class="vr-bestpick">Best pick</i>':''}${cardHTML(x.m)}</div>`).join('')}
     <button type="button" class="vr-nav prev" data-nav="-1" aria-label="Previous card">‹</button><button type="button" class="vr-nav next" data-nav="1" aria-label="Next card">›</button>
@@ -1214,7 +1215,7 @@ window.vrRendering=false;
    <div class="vr-tip" id="vrTip" aria-live="polite"></div>
    <div class="vr-dots" aria-hidden="true">${xs.map(()=>'<i></i>').join('')}</div></div>
    <div class="vr-act"><button type="button" class="btn primary vr-keepbtn" id="vrKeepOne"></button>
-    <div class="vr-minor">${S.rods?`<button type="button" id="vrRod">Use Super Rod <b>${S.rods}</b></button>`:''}<button type="button" id="vrSellAll">Sell all <b>+${all}</b></button></div></div>`;
+    <div class="vr-minor">${S.master&&!p.mb?`<button type="button" id="vrMB">Master Ball · keep 2 <b>${S.master}</b></button>`:''}${S.rods&&!p.mb?`<button type="button" id="vrRod">Use Super Rod <b>${S.rods}</b></button>`:''}<button type="button" id="vrSellAll">${p.mb===2?'Sell the rest':'Sell all'} <b>+${all}</b></button></div></div>`;
   const tip=el.querySelector('#vrTip'),kb=el.querySelector('#vrKeepOne'),dots=[...el.querySelectorAll('.vr-dots i')];
   const show=i=>{const r=recs[i],x=xs[i],ok=keepable(x);
    tip.className='vr-tip '+r.tone;tip.innerHTML=`<b>${esc(r.main)}</b><span>${esc(r.sub)}</span>`;void tip.offsetWidth;tip.classList.add('in');
@@ -1225,20 +1226,26 @@ window.vrRendering=false;
   const release=i=>{const x=xs[i],b=bench();el.querySelector('.vr-relwrap')?.remove();
    el.insertAdjacentHTML('beforeend',`<div class="vr-relwrap"><div class="vr-relsheet" role="group" aria-label="Bench full"><p><b>Bench full.</b> Release one for ${esc(x.m.name)}</p><div class="vr-rels">${b.map(m=>`<button type="button" class="vr-bc" data-rel="${m.id}">${tok(m)}<span><b>${esc(m.name)}</b><small>${m.hspot} ${m.ovr} · +${QUICK[tierOf(m)]}</small></span></button>`).join('')}</div><button type="button" class="btn quiet" id="vrRelCancel">Cancel</button></div></div>`);
    const w=el.querySelector('.vr-relwrap');
-   w.querySelectorAll('[data-rel]').forEach(bt=>bt.onclick=()=>finishKeep(x,all-sells[i],+bt.dataset.rel));
+   w.querySelectorAll('[data-rel]').forEach(bt=>bt.onclick=()=>keepIt(i,+bt.dataset.rel));
    w.querySelector('#vrRelCancel').onclick=()=>{w.remove();kb.focus({preventScroll:true})};w.onclick=e=>{if(e.target===w)w.remove()};w.querySelector('[data-rel]')?.focus({preventScroll:true})};
+  // With a Master Ball the first keep stays on this screen: that card joins, then you pick one more from the rest.
+  const keepIt=(i,rel)=>{const x=xs[i];
+   if(p.mb===1){if(rel){const r=card(rel);if(r)S.coins+=QUICK[tierOf(r)];removeCard(rel)}applyOutcome(x);p.first=keepMsg(x);p.ids=p.ids.filter((_,j)=>j!==i);p.mb=2;save();keepSpread(el,p);return}
+   finishKeep(x,all-sells[i],rel||null)};
   kb.onclick=()=>{const i=car.at,x=xs[i];if(!keepable(x))return;
    if(x.kind==='new'&&!(bench().length<BENCH_MAX||Object.keys(S.lineup).length<16)){release(i);return}
-   finishKeep(x,all-sells[i],null)};
+   keepIt(i,null)};
+  const mbb=el.querySelector('#vrMB');if(mbb)mbb.onclick=()=>{if(!S.master||p.mb)return;S.master--;p.mb=1;save();keepSpread(el,p)};
   const rod=el.querySelector('#vrRod');if(rod)rod.onclick=()=>{if(!S.rods)return;S.rods--;p.ids=drawPack('store',p.region??S.region);save();closeReveal();ui.view='packs';draw();page.scrollTop=0};
   el.querySelector('#vrSellAll').onclick=()=>finishKeep(null,all,null);
   el.querySelector('#vrCar').focus({preventScroll:true});
  }
+ const keepMsg=x=>x.kind==='new'?`${esc(x.m.name)} joined your bench`:x.kind==='evolve'?`${esc(x.o.name)} evolved into ${esc(x.next.name)}`:`${esc(x.o.name)} +${x.xp} XP${x.evo?` · evolved into ${esc(x.evo.name)}`:x.to>x.from?` · Lv ${x.to}`:''}`;
  function finishKeep(pick,coins,release){
   if(release){const r=card(release);if(r)S.coins+=QUICK[tierOf(r)];removeCard(release)}
   if(pick)applyOutcome(pick);
-  S.coins+=coins;bump('packs');S.pending=null;const dn=tickDaily({pack:1});
-  ui.msg=(!pick?`Sold for ${coins} coins`:pick.kind==='new'?`${esc(pick.m.name)} joined your bench · +${coins} coins`:pick.kind==='evolve'?`${esc(pick.o.name)} evolved into ${esc(pick.next.name)} · +${coins} coins`:`${esc(pick.o.name)} +${pick.xp} XP${pick.evo?` · evolved into ${esc(pick.evo.name)}`:pick.to>pick.from?` · Lv ${pick.to}`:''} · +${coins} coins`)+(dn.length?` · Daily done: ${esc(dn[0])}`:'');
+  S.coins+=coins;bump('packs');const first=S.pending?.first;S.pending=null;const dn=tickDaily({pack:1});
+  ui.msg=(first?first+' · ':'')+(!pick?(first?`+${coins} coins`:`Sold for ${coins} coins`):`${keepMsg(pick)} · +${coins} coins`)+(dn.length?` · Daily done: ${esc(dn[0])}`:'');
   ui.kSay=ui.msg;ui.msg='';carRO?.disconnect();carRO=null;ui.view='packs';
   save();closeReveal();draw();page.scrollTop=0;
  }
