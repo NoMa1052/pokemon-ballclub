@@ -320,7 +320,7 @@ window.vrRendering=false;
  }
  window.openVR=open;window.closeVR=close;
  const go=v=>{ui.view=v;ui.sel=null;ui.keep=null;ui.cardPop=null;draw();page.scrollTop=0};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.cardPop){ui.cardPop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.cardPop){ui.cardPop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='club'&&ui.clubOpen!=null){ui.clubOpen=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
  document.addEventListener('ballclub-signed-in',()=>{S=load();if(!page.hidden)draw();chip()});
  document.addEventListener('pbc-vr-synced',()=>{const was=JSON.stringify(S);S=load();if(JSON.stringify(S)!==was&&!page.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
 
@@ -648,22 +648,73 @@ window.vrRendering=false;
    <p class="vr-cnote">${ready?'TM ready to learn':t?`TM at ${t.n} ${t.t}: ${t.v} / ${t.n}`:'Both TMs learned'}</p>
    <div class="vr-cbtns"><button type="button" class="vr-oyes" id="vrCMove">Move</button>${ready?`<button type="button" class="vr-ono" data-tm="${root(m.num)}">Learn TM</button>`:''}${x.slot?'':`<button type="button" class="vr-ono vr-crel" id="vrCRelease">Release · +${QUICK[tierOf(m)]}</button>`}</div>`;
  }
+ // Club: a grid of every card (sort and filter), tap one to open the close-up ring you can spin all the way round.
+ const CLUB_SORT=[['line','Lineup'],['ovr','Rating'],['lv','Level'],['type','Type']];
+ const clubRate=x=>x.slot?posOvr(x.m,x.slot):x.m.ovr;
+ function clubView(){
+  const all=clubList(),f=ui.clubFilter||'all',srt=ui.clubSort||'line';
+  let list=all.filter(x=>f==='all'||(f==='bench'?!x.slot:f==='tm'?(pk(x.m).tmReady||0)>0:roleOf(x.m)===(f==='bat'?'bat':'pit')));
+  if(srt==='ovr')list.sort((a,b)=>clubRate(b)-clubRate(a));
+  else if(srt==='lv')list.sort((a,b)=>lvl(b.m)-lvl(a.m)||clubRate(b)-clubRate(a));
+  else if(srt==='type')list.sort((a,b)=>a.m.types[0].localeCompare(b.m.types[0])||clubRate(b)-clubRate(a));
+  return {all,list};
+ }
  function clubHTML(){
-  const list=clubList();let at=Math.max(0,list.findIndex(x=>x.m.id===ui.clubAt));if(!list[at])at=0;
-  return `<div class="vr-cs">
-   <header class="vr-chead"><button type="button" class="vr-obk" id="vrClubBack" aria-label="Back to Victory Road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><b>Your club</b><span id="vrCCount">${at+1} / ${list.length}</span></header>
-   <div class="vr-cmid"><div class="vr-car" id="vrCCar" tabindex="0" aria-label="Your cards, swipe to browse">${list.map((x,i)=>`<div class="vr-ci" data-i="${i}">${cardHTML(x.m,false)}</div>`).join('')}</div></div>
-   <section class="vr-cinfo" id="vrCInfo" aria-live="polite">${list[at]?clubInfo(list[at]):''}</section></div>`;
+  const {all,list}=clubView(),f=ui.clubFilter||'all',srt=ui.clubSort||'line',tms=all.some(x=>(pk(x.m).tmReady||0)>0),bn=all.filter(x=>!x.slot).length;
+  const back=`<button type="button" class="vr-obk" id="vrClubBack" aria-label="${ui.clubOpen!=null?'Back to all cards':'Back to Victory Road'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`;
+  if(ui.clubOpen!=null&&list.length){
+   let at=Math.max(0,list.findIndex(x=>x.m.id===ui.clubOpen));
+   return `<div class="vr-cs"><header class="vr-chead">${back}<b>Your club</b><span id="vrCCount">${at+1} / ${list.length}</span></header>
+    <div class="vr-cmid"><div class="vr-car vr-ring" id="vrCCar" tabindex="0" aria-label="Cards, swipe to spin">${list.map((x,i)=>`<div class="vr-ci" data-i="${i}">${cardHTML(x.m,false)}</div>`).join('')}</div></div>
+    <section class="vr-cinfo" id="vrCInfo" aria-live="polite">${clubInfo(list[at])}</section></div>`;
+  }
+  const tag=x=>x.slot?parkLbl(x.slot):'Bench';
+  const chips=[['all','All'],['bat','Hitters'],['pit','Pitchers'],['bench','Bench'],...(tms?[['tm','TM ready']]:[])];
+  return `<div class="vr-cs"><header class="vr-chead">${back}<b>Your club</b><span>${all.length} cards · ${bn} bench</span></header>
+   <div class="vr-ctools"><div class="vr-csort" role="radiogroup" aria-label="Sort">${CLUB_SORT.map(([k,l])=>`<button type="button" role="radio" aria-checked="${k===srt}" data-csort="${k}">${l}</button>`).join('')}</div>
+    <div class="vr-cfilter" role="radiogroup" aria-label="Show">${chips.map(([k,l])=>`<button type="button" role="radio" aria-checked="${k===f}" data-cfilter="${k}">${l}</button>`).join('')}</div></div>
+   <div class="vr-cgrid">${list.length?list.map(x=>`<button type="button" class="vr-cg" data-ccard="${x.m.id}" aria-label="${esc(x.m.name)}, ${tag(x)}, ${clubRate(x)}, level ${lvl(x.m)}">${cardHTML(x.m,true)}<i class="vr-cgs${x.slot?'':' bn'}">${tag(x)}</i><i class="vr-cgl">Lv ${lvl(x.m)}</i></button>`).join(''):'<p class="vr-cempty">No cards here</p>'}</div></div>`;
+ }
+ // The close-up: cards stand on a ring and spin round it. It wraps, so after the last card comes the first.
+ function ringCarousel(car,at,onPick){
+  const items=[...car.querySelectorAll('.vr-ci')],n=items.length,W=264,STEP=32;let rot=at,cur=at,k=1,R=300,px=160,raf=0,dr=null;
+  const idx=r=>((Math.round(r)%n)+n)%n,off=(i,r)=>{let d=((i-r)%n+n)%n;if(d>n/2)d-=n;return d};
+  const place=anim=>{car.classList.toggle('anim',!!anim);
+   items.forEach((it,i)=>{const a=n>1?off(i,rot)*STEP:0,b=Math.abs(a);
+    it.style.transform=`translate(-50%,-50%) translateZ(${(-R).toFixed(1)}px) rotateY(${a.toFixed(2)}deg) translateZ(${R.toFixed(1)}px) scale(${k.toFixed(4)})`;
+    it.style.opacity=b>100?'0':(1-b/160).toFixed(3);it.style.visibility=b>100?'hidden':'';it.style.zIndex=String(200-Math.round(b));it.setAttribute('aria-hidden',String(i!==idx(rot)))});
+   const r=idx(rot);if(r!==cur){cur=r;onPick(r)}};
+  const go=t=>{rot=t;place(true)};
+  const mid=car.parentElement;
+  const measure=()=>{const H=items[0]?.offsetHeight||410,cw=car.clientWidth,avail=mid.clientHeight;if(!cw||avail<=0)return;
+   k=Math.max(.5,Math.min(1,(avail-24)/H,cw*.54/W));R=W*k*1.3;px=R*Math.sin(STEP*Math.PI/180);car.style.height=Math.floor(H*k+24)+'px';place(false)};
+  car.addEventListener('pointerdown',e=>{if(e.button>0||n<2)return;dr={x:e.clientX,y:e.clientY,r:rot,id:e.pointerId,on:false,t:[[e.timeStamp,e.clientX]]}});
+  car.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
+   if(!dr.on){if(Math.abs(dx)<6)return;if(Math.abs(dy)>Math.abs(dx)){dr=null;return}dr.on=true;try{car.setPointerCapture(e.pointerId)}catch{}car.classList.remove('anim')}
+   rot=dr.r-dx/px;dr.t.push([e.timeStamp,e.clientX]);if(dr.t.length>5)dr.t.shift();
+   if(!raf)raf=requestAnimationFrame(()=>{raf=0;place(false)})});
+  const end=e=>{if(!dr||e.pointerId!==dr.id)return;const d=dr;dr=null;if(raf){cancelAnimationFrame(raf);raf=0}
+   if(!d.on){if(e.type==='pointerup'){const it=e.target.closest?.('.vr-ci');if(it){const o=off(+it.dataset.i,rot);if(Math.round(o)!==0)go(Math.round(rot)+Math.round(o))}}return}
+   const [t0,x0]=d.t[0],v=(e.clientX-x0)/Math.max(16,e.timeStamp-t0),from=Math.round(d.r);let t=Math.round(rot+(-v*120)/px);
+   if(v<-.3&&t<=from)t=from+1;else if(v>.3&&t>=from)t=from-1;go(t)};
+  car.addEventListener('pointerup',end);car.addEventListener('pointercancel',end);
+  car.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(Math.round(rot)+1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(Math.round(rot)-1)}});
+  carRO?.disconnect();carRO=new ResizeObserver(measure);carRO.observe(mid);
+  measure();document.fonts?.ready.then(measure);
  }
  function wireClub(){
+  const cs=page.querySelector('.vr-cs');if(!cs)return;
+  $('vrClubBack').onclick=()=>{if(ui.clubOpen!=null){ui.clubOpen=null;draw()}else go('home')};
+  cs.querySelectorAll('[data-csort]').forEach(b=>b.onclick=()=>{ui.clubSort=b.dataset.csort;draw()});
+  cs.querySelectorAll('[data-cfilter]').forEach(b=>b.onclick=()=>{ui.clubFilter=b.dataset.cfilter;draw()});
+  cs.querySelectorAll("[data-ccard]").forEach(b=>b.onclick=()=>{ui.clubOpen=+b.dataset.ccard;draw()});
   const el=$('vrCCar');if(!el)return;
-  const list=clubList();let at=Math.max(0,list.findIndex(x=>x.m.id===ui.clubAt));
-  const show=i=>{const x=list[i];if(!x)return;ui.clubAt=x.m.id;$('vrCInfo').innerHTML=clubInfo(x);$('vrCCount').textContent=`${i+1} / ${list.length}`;
-   $('vrCMove').onclick=()=>{ui.psel=x.slot?{slot:x.slot}:{id:x.m.id};go('home')};
-   const r=$('vrCRelease');if(r)r.onclick=()=>{S.coins+=QUICK[tierOf(x.m)];removeCard(x.m.id);ui.clubAt=(list[i+1]||list[i-1])?.m.id;save();draw()};
+  const {list}=clubView();let at=Math.max(0,list.findIndex(x=>x.m.id===ui.clubOpen));
+  const show=i=>{const x=list[i];if(!x)return;ui.clubOpen=x.m.id;$('vrCInfo').innerHTML=clubInfo(x);$('vrCCount').textContent=`${i+1} / ${list.length}`;
+   $('vrCMove').onclick=()=>{ui.psel=x.slot?{slot:x.slot}:{id:x.m.id};ui.clubOpen=null;go('home')};
+   const r=$('vrCRelease');if(r)r.onclick=()=>{S.coins+=QUICK[tierOf(x.m)];removeCard(x.m.id);ui.clubOpen=(list[i+1]||list[i-1])?.m.id??null;save();draw()};
    page.querySelectorAll('#vrCInfo [data-tm]').forEach(b=>b.onclick=()=>{ui.tm=+b.dataset.tm;go('tm')})};
-  carousel(el,at,show);show(at);
-  $('vrClubBack').onclick=()=>go('home');
+  ringCarousel(el,at,show);show(at);
  }
  function packsHTML(){
   const p=S.pending;
@@ -831,7 +882,7 @@ window.vrRendering=false;
  function candyHTML(){
   const list=candyList(),pick=ui.candy;
   return `<div class="vr-sec-h"><h2 class="vr-title">Rare Candy</h2><span class="vr-label">${S.candy} left</span></div><p class="vr-sub">+1 level for one Pokémon</p>
-   <div class="vr-candies" role="radiogroup" aria-label="Choose a Pokémon">${list.map(x=>{const on=pick&&pick.id===x.m.id;return `<button type="button" role="radio" aria-checked="${!!on}" class="vr-cd${on?' on':''}" data-cid="${x.m.id}">${tok(x.m)}<span><b>${esc(x.m.name)}${x.evo?` › ${esc(x.evo.name)}`:''}</b><small>Lv ${x.L} › ${x.L+1}${x.evo?' · evolves':''}</small></span><em>${x.next.ovr>x.m.ovr?`+${x.next.ovr-x.m.ovr}`:''}</em></button>`}).join('')||'<p class="vr-tip">Every Pokémon is Lv 10</p>'}</div>
+   <div class="vr-candies" role="radiogroup" aria-label="Choose a Pokémon">${list.map(x=>{const on=pick&&pick.id===x.m.id;return `<button type="button" role="radio" aria-checked="${!!on}" class="vr-cd${on?' on':''}" data-ccard="${x.m.id}">${tok(x.m)}<span><b>${esc(x.m.name)}${x.evo?` › ${esc(x.evo.name)}`:''}</b><small>Lv ${x.L} › ${x.L+1}${x.evo?' · evolves':''}</small></span><em>${x.next.ovr>x.m.ovr?`+${x.next.ovr-x.m.ovr}`:''}</em></button>`}).join('')||'<p class="vr-tip">Every Pokémon is Lv 10</p>'}</div>
    <button type="button" class="btn primary vr-cta" id="vrUseCandy"${pick&&S.candy?'':' disabled'}>${pick?`Give it to ${esc(card(pick.id)?.name||'')}`:'Choose a Pokémon'}</button>`;
  }
  // ---------- packs: tear, reveal, choose ----------
@@ -1029,7 +1080,7 @@ window.vrRendering=false;
    on('vrPackBack',()=>{ui.packUp=false;draw()});
   }
   on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);S.lineup=parkBest().L;const m=card(ui.pick);ui.field={...parkIdle(),idle:false,settled:false,fresh:[root(m.num)],joined:m.name};ui.packUp=false;save();draw();page.scrollTop=0});
-  page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='club')ui.clubAt=null;go(b.dataset.go)});
+  page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='club')ui.clubOpen=null;go(b.dataset.go)});
   page.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;go('gym')});
   page.querySelectorAll('[data-vrslot]').forEach(b=>b.onclick=()=>tapSlot(b.dataset.vrslot));
   page.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>tapBench(+b.dataset.bench));

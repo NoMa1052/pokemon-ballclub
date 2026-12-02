@@ -787,3 +787,28 @@ button.vr-mini{cursor:pointer}
 .vr-gwon svg{width:13px;height:13px}
 .vr-gyms button{grid-template-columns:48px 1fr auto;border-radius:4px;background:#14233a;border:2px solid rgba(244,238,220,.3)}
 .vr-gyms button.next{border-color:var(--gold)}
+
+/* Club grid: sort and filter, three cards across, spot and level tags. */
+.vr-ctools{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;padding:6px 12px 10px}
+.vr-csort,.vr-cfilter{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.vr-csort::-webkit-scrollbar,.vr-cfilter::-webkit-scrollbar{display:none}
+.vr-csort button,.vr-cfilter button{flex:none;min-height:36px;padding:0 12px;border-radius:3px;font:700 14px/1 "Barlow",sans-serif;cursor:pointer}
+.vr-csort button{border:2px solid #14233a;background:#f4eedc;color:#14233a}
+.vr-csort button[aria-checked=true]{background:#14233a;color:#f4eedc;border-color:#f4eedc}
+.vr-cfilter button{border:1.5px solid rgba(244,238,220,.4);background:rgba(20,35,58,.85);color:#f4eedc}
+.vr-cfilter button[aria-checked=true]{border-color:var(--gold);color:var(--gold)}
+.vr-csort button:focus-visible,.vr-cfilter button:focus-visible{outline:2px solid var(--gold)!important;outline-offset:2px!important}
+.vr-chead>span{font-size:13px!important}
+.vr-cgrid{position:relative;z-index:1;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:16px 8px;padding:10px 12px max(16px,env(safe-area-inset-bottom))}
+.vr-cg{position:relative;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-cg .tcard{width:100%!important;margin:0!important;animation:none!important}
+.vr-cg:active .tcard{transform:scale(.96)}
+.vr-cgs,.vr-cgl{position:absolute;top:-8px;z-index:3;padding:3px 6px;border-radius:2px;font:700 11px/1 var(--f-data);font-style:normal;letter-spacing:.06em}
+.vr-cgs{left:-3px;background:#14233a;color:var(--gold);border:1.5px solid #f4eedc}
+.vr-cgs.bn{color:#f4eedc}
+.vr-cgl{right:-3px;background:#f4eedc;color:#14233a;border:1.5px solid #14233a}
+.vr-cempty{grid-column:1/-1;margin:40px 0;text-align:center;font:600 15px/1.3 "Barlow",sans-serif;color:rgba(244,238,220,.7)}
+/* Close-up ring */
+.vr-ring{perspective:1100px;-webkit-mask-image:none!important;mask-image:none!important}
+.vr-ring .vr-ci{transform-style:preserve-3d;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.vr-ring.anim .vr-ci{transition:transform .42s cubic-bezier(.2,.85,.25,1),opacity .42s ease}
