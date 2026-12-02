@@ -635,3 +635,14 @@ button.vr-mini{cursor:pointer}
 .vr-fcirc img.fit,.vr-fbn img.fit{bottom:auto}
 .vr-fbn{overflow:hidden}
 .vr-fbn .vr-plup{display:none}
+
+/* The next starter pack rises over the field instead of leaving the screen. */
+.vr-fpk{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;background:rgba(12,16,38,.66);animation:vrFade .2s ease-out both}
+.vr-fpk .vr-obk{top:max(12px,env(safe-area-inset-top))}
+.vr-fpk-h{margin:0;font:400 32px/1 var(--f-display);color:var(--gold);letter-spacing:.02em;text-shadow:2px 2px 0 #14233a,3px 3px 0 #14233a}
+.vr-fpk .vr-tearwrap{animation:vrPackUp .5s cubic-bezier(.2,1.25,.4,1) both}
+.vr-fpk .vr-cue{margin:12px 0 0;padding:0;border-radius:0;background:none;font:600 16px/1.2 "Barlow",sans-serif;color:#f4eedc;text-shadow:1px 1px 0 #14233a}
+@keyframes vrPackUp{from{opacity:0;transform:translateY(70px)}to{opacity:1;transform:none}}
+@media (max-height:640px){.vr-fpk-h{font-size:26px}.vr-fpk .vr-tearwrap{padding-top:8px}}
+@media (prefers-reduced-motion:reduce){.vr-fpk,.vr-fpk .vr-tearwrap{animation:none}}
+.vr-fs:has(.vr-fpk) .vr-fhead{visibility:hidden}

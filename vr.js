@@ -320,7 +320,7 @@ window.vrRendering=false;
  }
  window.openVR=open;window.closeVR=close;
  const go=v=>{ui.view=v;ui.sel=null;ui.keep=null;draw();page.scrollTop=0};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
  document.addEventListener('ballclub-signed-in',()=>{S=load();if(!page.hidden)draw();chip()});
  document.addEventListener('pbc-vr-synced',()=>{const was=JSON.stringify(S);S=load();if(JSON.stringify(S)!==was&&!page.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
 
@@ -339,7 +339,7 @@ window.vrRendering=false;
    if(S&&S.uid&&S.uid!==u.id)S=null;
    if(!S||S.starter==null)body=pickHTML();
    else if(ui.field)body=parkHTML();
-   else if(S.pending?.kind==='starter'||S.starterLeft>0)body=packHTML();
+   else if(S.pending?.kind==='starter'||S.starterLeft>0){ui.field=parkIdle();body=parkHTML()}
    else{ready=true;
     if(S.pending&&ui.view!=='packs')ui.view='packs';
     body=ui.view==='club'?clubHTML():ui.view==='packs'?packsHTML():ui.view==='gyms'?gymsHTML():ui.view==='earn'?earnHTML():ui.view==='gym'?gymHTML(GYMS[ui.gym-1]):ui.view==='result'&&ui.result?resultHTML():ui.view==='candy'?candyHTML():ui.view==='tm'?tmHTML():ui.view==='practice'?practiceHTML():ui.view==='options'?optionsHTML():homeHTML();
@@ -401,16 +401,12 @@ window.vrRendering=false;
    </div></div>`;
  }
  const tearHTML=src=>`<div class="vr-tearwrap"><button type="button" class="pack vr-tear" id="vrPack" data-src="${src}" aria-label="Open the pack"></button></div><p class="vr-cue">Swipe across the seam · or tap</p>`;
- function packHTML(){
-  const no=STARTER_PACKS-S.starterLeft+1,bonus=S.bonus>0,first=no===1&&!S.pending,s=card(S.starter);
-  return `<section class="panel vr-packp">${bonus?stepHTML('BONUS PACK'):stepHTML('PACK',no,STARTER_PACKS)+dash(STARTER_PACKS,no)}
-    ${first?`<div class="vr-joined">${tok(s)}<span><b>${esc(s.name)} joined your club</b><small>STARTER · ${s.ovr} ${s.hspot}</small></span></div>`:''}
-    ${tearHTML('vr-starter-pack.webp')}</section>`;
- }
  // After each starter pack: the club on the field at sunset. New teammates drop into their spots,
  // players the lineup moved glide over, repeats show the XP they got.
  const PARK_XY={C:[50,74.9],SP1:[50,56.2],'1B':[80.5,55],'2B':[63.5,45.6],SS:[36.5,45.6],'3B':[19.5,55],LF:[23,37.6],CF:[50,33.8],RF:[77,37.6],DH:[10.7,75]};
  const PARK_PEN=['SP2','SP3','SP4','SP5','RP2','RP1'];
+ const parkIdle=()=>({no:STARTER_PACKS-S.starterLeft+1,bonus:S.bonus>0,prev:{},fresh:[],ups:{},evos:[],reps:[],coins:0,done:false,settled:true,idle:true});
+ const packLbl=()=>S.bonus>0?'Bonus pack':`Pack ${STARTER_PACKS-S.starterLeft+1} / ${STARTER_PACKS}`;
  const parkLbl=s=>s==='SP1'?'P':lbl(s);
  function parkMap(){const o={};for(const s of FULL){const m=S.lineup[s]&&mine(S.lineup[s]);if(m)o[root(m.num)]=s}return o}
  function parkHTML(){
@@ -431,17 +427,18 @@ window.vrRendering=false;
   bits.push(...f.reps);
   if(f.coins)bits.push(`+${f.coins} coins`);
   const pickM=sel&&(sel.slot?sl[sel.slot]:mine(sel.id));
-  const line=pickM?`<b>${esc(pickM.name)}</b> · ${sel.slot?'Tap a spot or a bench player to swap':'Tap a spot to put him in'}`:sel?.slot?`<b>${SLOT_NAME[sel.slot]}</b> · Tap a player to move him here`:`<b>${f.done?'Your club is set':`${f.bonus?'Bonus pack':`Pack ${f.no}`} added`}</b> · ${bits.join(' · ')}`;
+  const line=pickM?`<b>${esc(pickM.name)}</b> · ${sel.slot?'Tap a spot or a bench player to swap':'Tap a spot to put him in'}`:sel?.slot?`<b>${SLOT_NAME[sel.slot]}</b> · Tap a player to move him here`:f.joined?`<b>${esc(f.joined)} joined your club</b> · ${STARTER_PACKS} packs to open`:f.idle?`<b>${packLbl().replace(' / ',' of ')}</b> · ready to open`:`<b>${f.done?'Your club is set':`${f.bonus?'Bonus pack':`Pack ${f.no}`} added`}</b> · ${bits.join(' · ')}`;
   const next=f.done?'Start Victory Road':S.bonus>0?'Open bonus pack':`Open pack ${STARTER_PACKS-S.starterLeft+1}`;
   return `<div class="vr-fs${sel?' picking':''}">
    <div class="vr-fstage"><div class="vr-fbg" aria-hidden="true"></div>${[...FIELD_SLOTS,'SP1'].map(player).join('')}</div>
-   <header class="vr-fhead"><b>${f.bonus?'Bonus pack':`Pack ${f.no} / ${STARTER_PACKS}`}</b><span>Club ${cur}</span></header>
+   <header class="vr-fhead"><b>Victory Road</b><span>Club ${cur}</span></header>
    <section class="vr-fpanel" aria-label="Your club">
     <div class="vr-fpen"><div><h3>Rotation</h3><div class="vr-frow">${PARK_PEN.slice(0,4).map(pen).join('')}</div></div><div><h3>Bullpen</h3><div class="vr-frow">${PARK_PEN.slice(4).map(pen).join('')}</div></div></div>
     <div class="vr-fbh"><h3>Bench</h3>${best.score>cur?`<button type="button" class="vr-fbest" id="vrParkBest">Best lineup · ${best.score}</button>`:''}</div>
     <div class="vr-fbench">${Array.from({length:BENCH_MAX},(_,i)=>benchBox(i)).join('')}</div>
     <div class="vr-ffoot"><p role="status">${line}</p><button type="button" class="vr-oyes" id="vrParkGo">${next}</button></div>
-   </section></div>`;
+   </section>
+   ${ui.packUp&&!f.done?`<div class="vr-fpk" role="dialog" aria-modal="true" aria-label="${packLbl()}"><button type="button" class="vr-obk" id="vrPackBack" aria-label="Back to your club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><p class="vr-fpk-h">${packLbl()}</p>${tearHTML('vr-starter-pack.webp')}</div>`:''}</div>`;
  }
  // Moving players on the field: tap one then a spot, or drag him there. Field, rotation, bullpen and bench all trade places.
  const parkTarget=el=>el.dataset.ps?{slot:el.dataset.ps}:{id:+el.dataset.pb||0};
@@ -721,7 +718,7 @@ window.vrRendering=false;
  }
  function startOver(){
   const u=user(),v=$('vrResetIn')?.value.trim().toUpperCase();if(!u||v!==RESET_WORD)return;
-  S=blank(u.id);save();ui.view='home';ui.result=null;ui.sel=null;ui.packRegion=null;ui.msg='';draw();page.scrollTop=0;
+  S=blank(u.id);save();ui.view='home';ui.result=null;ui.sel=null;ui.packRegion=null;ui.msg='';ui.field=null;ui.packUp=false;ui.psel=null;draw();page.scrollTop=0;
  }
  function resultHTML(){
   const R=ui.result;
@@ -779,7 +776,7 @@ window.vrRendering=false;
    if(!S.starterLeft&&S.cards.length<16){S.starterLeft=1;S.bonus=(S.bonus||0)+1}
    if(S.manual){fillHoles();fillRotation()}else S.lineup=parkBest().L;
    const done=!S.starterLeft;if(done){S.bonus=0;delete S.manual;ui.view='home'}
-   ui.field={no,bonus,prev,fresh,ups,evos,reps,coins,done};
+   ui.field={no,bonus,prev,fresh,ups,evos,reps,coins,done};ui.packUp=false;
    save();closeReveal();draw();page.scrollTop=0;
   };
   el.querySelector('#vrKeep').focus({preventScroll:true});
@@ -943,9 +940,10 @@ window.vrRendering=false;
   if(ui.field){fitPark();fitSprites(page);
    requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const p of page.querySelectorAll('.vr-pl[data-to]')){const [x,y]=p.dataset.to.split(',');p.style.left=x+'%';p.style.top=y+'%'}}));
    wirePark();
-   on('vrParkGo',()=>{ui.field=null;ui.psel=null;draw();page.scrollTop=0});
+   on('vrParkGo',()=>{ui.psel=null;if(ui.field.done){ui.field=null;ui.packUp=false;draw();page.scrollTop=0;return}ui.field.settled=true;ui.packUp=true;draw()});
+   on('vrPackBack',()=>{ui.packUp=false;draw()});
   }
-  on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);save();draw();page.scrollTop=0});
+  on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);S.lineup=parkBest().L;const m=card(ui.pick);ui.field={...parkIdle(),idle:false,settled:false,fresh:[root(m.num)],joined:m.name};ui.packUp=false;save();draw();page.scrollTop=0});
   page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   page.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;go('gym')});
   page.querySelectorAll('[data-vrslot]').forEach(b=>b.onclick=()=>tapSlot(b.dataset.vrslot));
