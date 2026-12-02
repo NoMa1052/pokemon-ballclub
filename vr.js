@@ -543,22 +543,35 @@ window.vrRendering=false;
   club:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44 6 26a25 25 0 0 1 36 0Z" fill="#2c7341"/><path d="M24 40 13 29l11-11 11 11Z" fill="#b8693f"/><path d="M24 34l-5-5 5-5 5 5Z" fill="#348049"/><circle cx="24" cy="11" r="3" fill="#f4eedc"/><circle cx="13" cy="20" r="3" fill="#f4eedc"/><circle cx="35" cy="20" r="3" fill="#f4eedc"/><circle cx="24" cy="38" r="3" fill="#f4eedc"/></svg>',
   gyms:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l17 10v20L24 44 7 34V14Z" fill="#2b3240"/><path d="M24 8l13 8v16l-13 8-13-8V16Z" fill="#c5b78c"/><path d="M24 8l13 8-13 8Z" fill="#fff" opacity=".35"/><path d="M11 16l13-8v16Z" fill="#fff" opacity=".5"/><path d="M37 32l-13 8V24Z" fill="#000" opacity=".2"/></svg>',
   earn:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="20" cy="26" r="15" fill="#ffcb05"/><circle cx="20" cy="26" r="10" fill="none" stroke="#a87800" stroke-width="2.5"/><circle cx="32" cy="17" r="11" fill="#ffd84a" stroke="#0b1b33" stroke-width="2"/><circle cx="32" cy="17" r="7" fill="none" stroke="#a87800" stroke-width="2"/></svg>'};
+ // Home: your ballpark at sunset with the lineup standing in it, a stadium scoreboard, the next gym, and a battle-style menu.
  function homeHTML(){
-  const sl=slots(),eff=effective(sl),c=chemistry(sl),g=nextGym(),b=bench(),claims=claimable().length,daily=dailyReady();
-  const tile=(v,artHTML,title,sub,pill)=>`<button type="button" class="vr-tile2" data-go="${v}">${pill?`<i class="vr-pill2">${pill}</i>`:''}<span class="vr-ti">${artHTML}</span><b>${title}</b><small>${sub}</small></button>`;
-  const stars=FULL.filter(s=>sl[s]).sort((a,b)=>posOvr(eff[b],b)-posOvr(eff[a],a)).slice(0,3).map(s=>tok(sl[s])).join('');
-  const pips=GYMS.map(x=>`<i class="${S.badges.includes(x.n)?'on':''}" style="--gc:${TYPE_COLORS[x.types[0]]}"></i>`).join('');
-  const due=claims+(daily?1:0);
-  return `${scoreboard([['CLUB',clubRating(eff)],['CHEMISTRY',`${c.total}<em>/48</em>`],['BADGES',`${S.badges.length}<em>/8</em>`]])}
-   ${g?gymCard(g):`<section class="panel vr-champ"><b class="vr-title">All 8 badges</b><p class="vr-sub">Rematch any gym for coins.</p></section>`}
-   <div class="vr-tiles2">
-    ${tile('club',`<span class="vr-stars">${stars}</span>`,'Club',tmReady().length?`${tmReady().length} TM ready`:`Bench ${b.length}/${BENCH_MAX}`,tmReady().length?'TM':'')}
-    ${tile('packs',`<img class="vr-tpack" src="${PACK_ART(S.region)}" alt="">`,'Packs',S.free?`${S.free} free pack${S.free>1?'s':''}`:`${PACK_PRICE} coins`,S.free?`${S.free} free`:'')}
-    ${tile('gyms',`<span class="vr-pips">${pips}</span>`,'Gyms',`${S.badges.length} of 8 badges`)}
-    ${tile('earn',ICON.earn,'Earn',due?`${due} ready`:'Missions and games',due?String(due):'')}
-   </div>
-   <button type="button" class="vr-optlink" data-go="options">Options</button>`;
+  const sl=slots(),eff=effective(sl),c=chemistry(sl),g=nextGym(),b=bench(),claims=claimable().length,daily=dailyReady(),due=claims+(daily?1:0),tms=tmReady().length;
+  const players=[...FIELD_SLOTS,'SP1'].filter(x=>sl[x]).map(x=>{const [px,py]=PARK_XY[x],m=sl[x];return `<span class="vr-pl" style="left:${px}%;top:${py}%"><img class="vr-plimg" data-fit="field" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span>`}).join('');
+  const item=(v,name,sub,note)=>`<button type="button" data-go="${v}"><b>${name}</b><small>${sub}</small>${note?`<i class="vr-hnote">${note}</i>`:''}</button>`;
+  const gym=g?`<button type="button" class="vr-hgym" data-gym="${g.n}">
+    <span class="vr-hgym-in"><small>Gym ${g.n} / 8 · ${g.badge} Badge</small><b>${g.town} Gym</b><span>${esc(g.leader)} · ${types(g)}</span>
+     <span class="vr-hrew">${COIN}${fmt(g.coins)}${g.item?`<em>+</em>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):''}${ITEM_NAME[g.item]}`:''}</span><span class="vr-hgo">Challenge</span></span>
+    <img class="vr-hace" src="${SPRITE_URL(g.ace)}" alt="${esc(g.leader)}'s ace"></button>`
+   :`<section class="vr-hgym vr-hchamp"><span class="vr-hgym-in"><small>Champion</small><b>All 8 badges</b><span>Rematch any gym for coins.</span></span></section>`;
+  return `<div class="vr-home">
+   <button type="button" class="vr-hscene" data-go="club" aria-label="Your club on the field. Open Club"><span class="vr-hstage"><span class="vr-fbg" aria-hidden="true"></span>${players}</span></button>
+   <div class="vr-hboard" role="group" aria-label="Club summary"><span><small>Club</small><b>${clubRating(eff)}</b></span><span><small>Chemistry</small><b>${c.total}<em>/48</em></b></span><span><small>Badges</small><b>${S.badges.length}<em>/8</em></b></span></div>
+   ${gym}
+   <nav class="vr-hmenu" aria-label="Victory Road">
+    ${item('club','Club',tms?`${tms} TM ready`:`Bench ${b.length}/${BENCH_MAX}`,tms?'TM':'')}
+    ${item('packs','Packs',S.free?`${S.free} free pack${S.free>1?'s':''}`:`${PACK_PRICE} coins`,S.free?String(S.free):'')}
+    ${item('gyms','Gyms',`${S.badges.length} of 8 badges`)}
+    ${item('earn','Earn',due?`${due} ready`:'Missions and games',due?String(due):'')}
+   </nav>
+   <button type="button" class="vr-optlink" data-go="options">Options</button></div>`;
  }
+ // The ballpark keeps its shape: home plate sits at the bottom of the scene, the sky gives way first.
+ function fitHome(){
+  const sc=page?.querySelector('.vr-hscene');if(!sc)return;
+  const W=sc.clientWidth,H=sc.clientHeight,sh=W*512/341;
+  sc.querySelector('.vr-hstage').style.transform=`translateY(${Math.round(Math.min(0,Math.max(H-.835*sh,-.3*sh)))}px)`;
+ }
+ addEventListener('resize',()=>fitHome());
  function tagHTML(sl,eff,per,s,xy){
   const m=sl[s],e=eff[s],sel=ui.sel?.slot===s,r=e?posOvr(e,s):0,target=ui.sel&&!sel,ch=per[s]||0;
   const pip=m?`<i class="vr-cp" data-c="${ch}" aria-hidden="true"><b></b><b></b><b></b></i>`:'';
@@ -936,7 +949,7 @@ window.vrRendering=false;
   on('vrOpenBack',()=>{ui.regOpen=false;close()});
   page.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const n=+b.dataset.st;ui.pick=n;ui.pop=n;draw();setTimeout(()=>{if(ui.pop===n)ui.pop=null},1500)});
   {const no=$('vrNotThis'),sh=page.querySelector('.vr-sheet');const back=e=>{const n=ui.pick;ui.pick=null;ui.pop=null;draw();if(e&&!e.detail)page.querySelector(`[data-st="${n}"]`)?.focus({preventScroll:true})};if(no)no.onclick=back;if(sh)sh.onclick=e=>{if(e.target===sh)back()}}
-  fitStarter();
+  fitStarter();fitHome();if(!ui.field)fitSprites(page);
   if(ui.field){fitPark();fitSprites(page);
    requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const p of page.querySelectorAll('.vr-pl[data-to]')){const [x,y]=p.dataset.to.split(',');p.style.left=x+'%';p.style.top=y+'%'}}));
    wirePark();
