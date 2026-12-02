@@ -598,6 +598,7 @@ window.vrRendering=false;
   else{st.left=st.top='50%';st.marginLeft=(-(x+w/2)*sc).toFixed(1)+'px';st.marginTop=(-(y+h/2)*sc).toFixed(1)+'px'}
   img.classList.add('fit');return true;
  }
+ window.vrFitSprites=root=>root&&fitSprites(root);
  function fitSprites(root){
   for(const img of root.querySelectorAll('img[data-fit]:not(.fit)')){
    if(img.complete&&img.naturalWidth){fitSprite(img,true);continue}
@@ -1267,7 +1268,7 @@ window.vrRendering=false;
  // ---------- games ----------
  function playGym(g){
   const me=gameSlots(),fee=gymFee(g);if(!full(me)||!routeClear(g)||S.coins<fee||lineupFnt().length)return;S.coins-=fee;save();
-  window.playGymSeries?.({team:g.leader,slots:gymClub(g),mySlots:me,device:'gym'+g.n},{bestOf:5,home:HOME5,clutch:true,title:`${g.town} Gym · Best of 5`,onEnd:res=>finishSeries(g,res)});
+  window.playGymSeries?.({team:g.leader,slots:gymClub(g),mySlots:me,device:'gym'+g.n},{bestOf:5,home:HOME5,clutch:true,park:`vr-gym-field-${g.n}.webp`,title:`${g.town} Gym · Best of 5`,onEnd:res=>finishSeries(g,res)});
  }
  function finishSeries(g,res){
   S=load()||S;
@@ -1284,7 +1285,7 @@ window.vrRendering=false;
  }
  function playTrainer(n,i){
   const t=ROUTES[n]?.t[i],sl=t&&trainerClub(n,i);if(!sl||!full(slots())||lineupFnt().length)return;
-  window.playGymSeries?.({team:t[1],slots:sl,mySlots:gameSlots(),device:`tr${n}${i}`},{bestOf:1,home:[Math.random()<.5],clutch:true,title:`${ROUTES[n].at} · ${t[1]}`,onEnd:res=>{
+  window.playGymSeries?.({team:t[1],slots:sl,mySlots:gameSlots(),device:`tr${n}${i}`},{bestOf:1,home:[Math.random()<.5],clutch:true,park:'vr-field.webp',title:`${ROUTES[n].at} · ${t[1]}`,onEnd:res=>{
    S=load()||S;const was=routeBeat(n).includes(i);let coins=0;
    if(res.won){S.route=S.route||{};const L=S.route[n]=S.route[n]||[];if(!L.includes(i))L.push(i);coins=was?Math.round(trainerCoins(n)/4):trainerCoins(n);S.coins+=coins;if(!was)bump('trWon')}
    const fnt=wearHP(res),xp=awardGame(res,1);save();
@@ -1294,7 +1295,7 @@ window.vrRendering=false;
  function playExh(){
   if(exhLeft()<=0||!full(slots())||lineupFnt().length)return;
   const o=exhClub();if(!o.slots)return;
-  window.playGymSeries?.({team:o.name,slots:o.slots,mySlots:gameSlots(),device:'exh'},{bestOf:1,home:[Math.random()<.5],clutch:true,title:`Exhibition · ${o.name}`,onEnd:res=>{
+  window.playGymSeries?.({team:o.name,slots:o.slots,mySlots:gameSlots(),device:'exh'},{bestOf:1,home:[Math.random()<.5],clutch:true,park:'vr-field.webp',title:`Exhibition · ${o.name}`,onEnd:res=>{
    S=load()||S;const coins=res.won?EXH_WIN:EXH_LOSS;S.coins+=coins;bump('exh');if(res.won)bump('exhWon');
    S.exhDay={day:day(),n:(S.exhDay?.day===day()?S.exhDay.n:0)+1};const fnt=wearHP(res),xp=awardGame(res,1);save();
    ui.result={exh:true,name:o.name,won:res.won,w:res.w,l:res.l,results:res.results,coins,box:res.box,mvp:res.mvp,xp,fnt};go('result');

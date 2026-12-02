@@ -46,6 +46,7 @@
    el.addEventListener('keydown',e=>{if(e.key==='Escape')leave()})}
   el.innerHTML=`<div class="bg-in"><header class="bg-top"><span>${esc(S?.opts?.title||'Rival series · Best of 7')}</span><button type="button" class="btn" id="bgClose">Leave</button></header><div class="bg-series" id="bgSeries" hidden></div><div class="bg-stage" id="bgStage"></div></div>`;
   $('bgClose').onclick=leave;
+  el.classList.toggle('gv',!!S?.opts?.park);
   document.documentElement.classList.add('lg-lock');
   document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.hidden=true});
  }
@@ -116,7 +117,7 @@
   let pick=S.mine.rot.findIndex((p,i)=>avail[i]);
   S.mine.rot.forEach((p,i)=>{if(avail[i]&&posOvr(p.m,'SP1')>posOvr(S.mine.rot[pick].m,'SP1'))pick=i});
   const draw=()=>{
-   $('bgStage').innerHTML=`<div class="bg-pre"><h3>Game ${no+1}<small>${home?'At your park':'On the road'}</small></h3>
+   $('bgStage').innerHTML=`<div class="bg-pre">${S.opts?.park?`<div class="gv-prepark" style="background-image:url(${S.opts.park})" aria-hidden="true"></div>`:''}<h3>Game ${no+1}<small>${home?'At your park':'On the road'}</small></h3>
     <p class="bg-them">They start <b>${esc(short(ts.m))}</b><em>SP ${posOvr(ts.m,'SP1')}</em></p>
     <h4 id="bgPickH">Who gets the ball?</h4>
     <div class="bg-pick" role="radiogroup" aria-labelledby="bgPickH">${S.mine.rot.map((p,i)=>`<button type="button" role="radio" aria-checked="${i===pick}" data-i="${i}"${avail[i]?'':' disabled'}>${tok(p.m)}<b>${esc(short(p.m))}</b><em>${posOvr(p.m,'SP1')}</em><small>${avail[i]?'Rested':'Started game '+(p.lastStart+1)}</small></button>`).join('')}</div>
@@ -167,6 +168,7 @@
  // ---------- the game ----------
  function play(pick){
   newGame(pick);
+  if(S.opts?.park){gvPlay();return}
   const g=S.game,names=[S.side===0?'You':S.rival.team,S.side===1?'You':S.rival.team];
   $('bgStage').innerHTML=`<div class="bg-live">
    <div class="bg-board"><table class="bg-line" id="bgLine" aria-label="Line score"></table></div>
@@ -188,6 +190,7 @@
   $('bgLine').innerHTML=`<thead><tr><th></th>${cols.map(c=>`<th scope="col">${c+1}</th>`).join('')}<th scope="col">R</th><th scope="col">H</th></tr></thead><tbody>${row(0)}${row(1)}</tbody>`;
  }
  function paint(ev){
+  if(S.vr)return gvPaint(ev);
   const g=S.game;line();
   if(S.boxOpen&&$('bgBoxIn'))$('bgBoxIn').innerHTML=boxHTML();
   const bases=ev&&!ev.endHalf?ev.bases:g.bases.map(x=>x?x.m:null);
@@ -201,6 +204,7 @@
    $('bgMatch').innerHTML=`<span>At bat</span> <b>${esc(short(b.m))}</b><br><span>Pitching</span> <b>${esc(p.m.id?short(p.m):'Middle relief')}</b>`}
  }
  function call(ev){
+  if(S.vr)return gvCall(ev);
   const mineBat=ev.half===S.side,c=$('bgCall');
   c.textContent=ev.text+(ev.walkoff?'. Walk-off!':'.');
   c.className='bg-call '+(ev.runs?(mineBat?'good':'bad'):ev.type==='K'&&!mineBat?'k':'');
@@ -242,7 +246,7 @@
   if(S.opts?.clutch){const m=callSpot(g);if(m){const k='m'+S.no+':'+g.inning+':'+g.half;S.mgr=S.mgr||{};const n=S.mgr['n'+S.no]||0;if(!S.mgr[k]&&n<3){S.mgr[k]=1;S.mgr['n'+S.no]=n+1;askCall(m);return}}}
   const ev=Ballgame.step(g);paint(ev);call(ev);
   const base=ev.runs?1300:ev.out?260:480,extra=ev.endHalf?250:0;
-  timer=setTimeout(tick,(base+extra)/(S.fast?3.2:1));
+  timer=setTimeout(tick,(base+extra)*(S.vr?(['1B','2B','3B','HR'].includes(ev.type)?2:1.5):1)/(S.fast?3.2:1));
  }
  // Clutch moments (Victory Road): late in a close game you can take the at-bat or pitch to the batter yourself.
  // Once per game for each: batting with a runner in scoring position or down to the last chance, pitching to protect a late lead.
@@ -304,9 +308,116 @@
   $('bgCallGo').focus({preventScroll:true});
  }
 
+ // ---------- Victory Road: the game on a pixel park ----------
+ // The leader's own park for a gym: fielders at their spots, the batter and pitcher, runners who run the bases,
+ // a ball that flies on hits, battle-style boxes for the matchup and a text box for the play.
+ const GV_XY={C:[50,77],SP1:[50,56.4],'1B':[83.5,53],'2B':[63.5,44.6],SS:[36.5,44.6],'3B':[16.5,53],LF:[23,36.6],CF:[50,33],RF:[77,36.6]};
+ const GV_BASE=[[76,58.5],[54,45.6],[24,58.5],[50,71.5]],GV_BAT=[56.5,73.5];
+ const GV_HIT={'1B':[[31,43],[50,40],[69,43],[40,51],[60,51]],'2B':[[33,33],[67,33],[50,29]],'3B':[[13,37],[87,37]],HR:[[26,10],[50,6],[74,10]]};
+ const gvImg=m=>m?.num?`<img data-fit="field" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt="">`:'';
+ const gvSpr=(m,cls,xy,k)=>`<span class="gv-pl ${cls}" style="left:${xy[0]}%;top:${xy[1]}%"${k!=null?` data-k="${k}"`:''}>${gvImg(m)}</span>`;
+ const gvFit=el=>window.vrFitSprites?.(el);
+ const gvDur=()=>S.fast?.4:1;
+ function gvPlay(){
+  S.vr=true;S.gvKey='';S.gvBatKey='';
+  const st=$('series');st.style.setProperty('--gvs',gvDur());
+  $('bgStage').innerHTML=`<div class="gv-live">
+   <div class="gv-board" id="gvBoard"></div>
+   <div class="gv-stage" id="gvStage"><div class="gv-park" id="gvPark" style="background-image:url(${S.opts.park})">
+     <div id="gvField"></div><div id="gvRun"></div><div id="gvBatter"></div>
+     <span class="gv-ball" id="gvBall" aria-hidden="true"><i></i></span><span class="gv-stamp" id="gvStamp" aria-hidden="true"></span></div>
+    <div class="gv-hud"><div class="gv-box" id="gvPBox"></div><div class="gv-box" id="gvBBox"></div></div>
+    <p class="gv-banner" id="gvBanner" aria-hidden="true"></p></div>
+   <div class="gv-text"><p id="bgCall" aria-live="polite">Play ball!</p><i aria-hidden="true">▼</i></div>
+   <div class="bg-prompt" id="bgPrompt" hidden></div>
+   <div class="gv-ctl"><button type="button" id="bgSpeed" aria-pressed="${S.fast}">${S.fast?'▶▶ Fast':'▶ Normal'}</button><button type="button" id="gvBoxBtn">Box score</button><button type="button" id="bgSkip">Skip ▶▶</button></div>
+   <div class="gv-sheet" id="gvSheet" hidden><div class="gv-sheet-in"><div class="gv-sheet-h"><b>Box score</b><button type="button" id="gvSheetX">Close</button></div><div class="bg-board"><table class="bg-line" id="bgLine" aria-label="Line score"></table></div><ol class="bg-feed" id="bgFeed" aria-label="Scoring plays"></ol><div id="gvBoxIn"></div></div></div>
+  </div>`;
+  $('bgSpeed').onclick=()=>{S.fast=!S.fast;$('bgSpeed').textContent=S.fast?'▶▶ Fast':'▶ Normal';$('bgSpeed').setAttribute('aria-pressed',S.fast);st.style.setProperty('--gvs',gvDur())};
+  $('bgSkip').onclick=()=>{stop();finishGame()};
+  $('gvBoxBtn').onclick=()=>{line();$('gvBoxIn').innerHTML=boxHTML();$('bgFeed').innerHTML=(S.feed||[]).join('');$('gvSheet').hidden=false;$('gvSheetX').focus({preventScroll:true})};
+  $('gvSheetX').onclick=()=>{$('gvSheet').hidden=true;$('gvBoxBtn').focus({preventScroll:true})};
+  S.names=[S.side===0?'You':S.rival.team,S.side===1?'You':S.rival.team];
+  $('bgSeries').hidden=true;gvSize();if(window.ResizeObserver){S.gvRO?.disconnect();S.gvRO=new ResizeObserver(gvSize);S.gvRO.observe($('gvStage'))}
+  paint(null);timer=setTimeout(tick,1100);
+ }
+ // Fit the park to the room left: home plate and the catcher always show, the stands show when there's space.
+ function gvSize(){const st=$('gvStage'),pk=$('gvPark');if(!st||!pk)return;const W=st.clientWidth,H=W*512/341,h=st.clientHeight;pk.style.height=H+'px';pk.style.top=Math.round(Math.min(0,Math.max(h-H,h-.84*H)))+'px'}
+ function gvBoard(ev){
+  const g=S.game,outs=ev&&ev.endHalf?3:g.outs,team=i=>`<span class="gv-team${i===S.side?' me':''}"><b>${esc(i===S.side?'You':short2(S.rival.team))}</b><strong>${g.score[i]}</strong><small>${g.hits[i]} H</small></span>`;
+  $('gvBoard').innerHTML=`${team(0)}<span class="gv-inn"><span><i>${g.done?'':g.half?'▼':'▲'}</i>${g.done?'Final':ord(g.inning)}</span><span class="gv-outs" aria-label="${outs} outs">${[0,1,2].map(k=>`<b class="${k<outs?'on':''}"></b>`).join('')}</span>${S.opts.bestOf>1?`<small class="gv-ser">Game ${S.no+1} · ${S.w}–${S.l}</small>`:''}</span>${team(1)}`;
+ }
+ const short2=n=>String(n).replace(/^(Bug Catcher|Youngster|Lass|Hiker|Super Nerd|Camper|Picnicker|Sailor|Swimmer|Gentleman|Beauty|Black Belt|Fisherman|Ace Trainer|Scientist|Psychic|Rocket) /,'');
+ function gvBoxes(){
+  const g=S.game;if(g.done)return;const bs=g.half,fs=1-bs,f=g.pit[fs],p=f.cur,b=g.teams[bs].order[g.idx[bs]%9];
+  const sta=p===f.sp?Math.max(0,1-f.bf/f.limit):Math.max(0,1-(f.reliefOuts||0)/6),hpc=sta>.5?'':sta>.2?' mid':' low';
+  const e=(g.teams[0].tm||g.teams[1].tm)&&b.m?.types&&p.m?.types&&typeof typeEdge==='function'?typeEdge(b.m,p.m):0;
+  const side=i=>i===S.side?'<em class="gv-mine">Yours</em>':'<em>Theirs</em>';
+  const types=m=>m?.types?`<span class="gv-types">${m.types.map(t=>`<i style="background:${TYPE_COLORS[t]||'#777'}">${t.slice(0,3).toUpperCase()}</i>`).join('')}</span>`:'';
+  $('gvPBox').innerHTML=`<div class="gv-bh">${side(fs)}<b>${esc(p.m.id?short(p.m):'Middle relief')}</b>${types(p.m)}</div><div class="gv-hp"><small>STA</small><span><i class="${hpc}" style="width:${Math.round(sta*100)}%"></i></span></div><p>${ip(p.g.outs)} IP · ${p.g.k} K · ${p.g.r} R</p>`;
+  $('gvBBox').innerHTML=`<div class="gv-bh">${side(bs)}<b>${esc(short(b.m))}</b>${types(b.m)}</div><p class="gv-today">${b.pos||''} · ${b.g.h} for ${b.g.ab}${b.g.hr?` · ${b.g.hr} HR`:''}${b.g.rbi?` · ${b.g.rbi} RBI`:''}</p>${e>=.4?'<p class="gv-edge up">▲ Type edge</p>':e<=-.4?'<p class="gv-edge dn">▼ Type disadvantage</p>':''}`;
+ }
+ function gvField(){
+  const g=S.game;if(g.done)return;const fs=1-g.half,t=g.teams[fs],p=g.pit[fs].cur,key=g.inning+':'+g.half+':'+(p.m?.id||0);
+  if(S.gvKey===key)return;S.gvKey=key;
+  const box=$('gvField');box.innerHTML=t.order.filter(h=>GV_XY[h.pos]&&h.pos!=='SP1').map(h=>gvSpr(h.m,'fld',GV_XY[h.pos],h.pos)).join('')+gvSpr(p.m,'fld pit',GV_XY.SP1,'P');gvFit(box);
+ }
+ function gvBatter(){
+  const g=S.game,box=$('gvBatter');if(g.done){box.innerHTML='';return}const b=g.teams[g.half].order[g.idx[g.half]%9],k=g.half+':'+(g.idx[g.half]);
+  if(S.gvBatKey===k)return;S.gvBatKey=k;box.innerHTML=gvSpr(b.m,'bat in',GV_BAT);gvFit(box);
+ }
+ // Runners step base to base (never across the grass); anyone who scores runs home, anyone stranded fades.
+ function gvRunners(list,ev){
+  const box=$('gvRun'),seen=new Set(),step=260*gvDur();
+  const go=(el,to)=>{let at=+el.dataset.at;const path=[];while(at<to){at++;path.push(at)}el.dataset.at=to;path.forEach((n,i)=>setTimeout(()=>{el.style.left=GV_BASE[n][0]+'%';el.style.top=GV_BASE[n][1]+'%'},i*step))};
+  list.forEach((m,i)=>{if(!m)return;const k=String(m.id);seen.add(k);let el=box.querySelector(`[data-k="${k}"]`);
+   if(!el){box.insertAdjacentHTML('beforeend',gvSpr(m,'run',GV_BASE[3],k));el=box.lastElementChild;el.dataset.at=-1;gvFit(el);requestAnimationFrame(()=>requestAnimationFrame(()=>go(el,i)))}
+   else if(+el.dataset.at!==i)go(el,i)});
+  for(const el of [...box.children])if(!seen.has(el.dataset.k)&&!el.classList.contains('gone')){
+   if(ev&&ev.runs>0&&!ev.endHalf){go(el,3);setTimeout(()=>{el.classList.add('gone');setTimeout(()=>el.remove(),500)},(3-(+el.dataset.at||0))*step+step)}
+   else{el.classList.add('gone');setTimeout(()=>el.remove(),500)}}
+ }
+ function gvPaint(ev){
+  const g=S.game;if(!$('gvBoard'))return;gvBoard(ev);
+  if(ev&&ev.endHalf){gvRunners(ev.bases,ev);return}
+  // A new half-inning: whoever was stranded leaves before the next batter.
+  const hk=g.inning+':'+g.half;if(S.gvHalf!==hk){S.gvHalf=hk;for(const el of [...$('gvRun').children]){el.classList.add('gone');setTimeout(()=>el.remove(),400)}}
+  gvField();gvBatter();gvBoxes();gvRunners(g.bases.map(x=>x?x.m:null),ev);
+ }
+ function gvFx(cls,text){const s=$('gvStamp');s.textContent=text;s.className='gv-stamp '+cls;void s.offsetWidth;s.classList.add('on')}
+ function gvBanner(text){const b=$('gvBanner');b.textContent=text;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');const st=$('gvStage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake')}
+ function gvCall(ev){
+  const mineBat=ev.half===S.side,c=$('bgCall');if(!c)return;
+  c.textContent=ev.text+(ev.walkoff?'. Walk-off!':'.');c.className=ev.runs?(mineBat?'good':'bad'):'';
+  const t=ev.type,d=gvDur(),ball=$('gvBall'),bat=document.querySelector('#gvBatter .gv-pl');
+  if(t==='SB'||t==='CS'||t==='SAC'||t==='FC'||t==='IBB'){gvRest(ev,t,mineBat);return}
+  ball.classList.remove('fly','pitch');void ball.offsetWidth;ball.classList.add('pitch');
+  if(GV_HIT[t]||t==='OUT'||t==='K')setTimeout(()=>{if(bat){bat.classList.remove('swing');void bat.offsetWidth;bat.classList.add('swing')}},230*d);
+  setTimeout(()=>gvRest(ev,t,mineBat),260*d);
+ }
+ function gvRest(ev,t,mineBat){
+  if(!$('gvBall'))return;
+  if(GV_HIT[t]||t==='OUT'){
+   const fl=[...document.querySelectorAll('#gvField .gv-pl')],ball=$('gvBall');ball.classList.remove('pitch');
+   const tx=ev.text,fly=/flies|sacrifice/.test(tx),pop=/pops/.test(tx),liner=/lines/.test(tx);
+   let to;if(t==='OUT'){const pool=fl.filter(f=>fly?['LF','CF','RF'].includes(f.dataset.k):['1B','2B','SS','3B','P','C'].includes(f.dataset.k)),f=pool[Math.floor(Math.random()*pool.length)]||fl[0];to=f?[parseFloat(f.style.left),parseFloat(f.style.top)-3]:[50,45]}else{const o=GV_HIT[t];to=o[Math.floor(Math.random()*o.length)]}
+   ball.style.setProperty('--x1',to[0]+'%');ball.style.setProperty('--y1',to[1]+'%');ball.style.setProperty('--arc',t==='HR'?'-70px':fly||pop?'-64px':liner?'-14px':t==='OUT'?'-4px':t==='1B'?'-24px':'-48px');
+   ball.classList.remove('fly');void ball.offsetWidth;ball.classList.add('fly');
+   if(t!=='HR'){let best=null,d=1e9;for(const f of fl){const dx=parseFloat(f.style.left)-to[0],dy=parseFloat(f.style.top)-to[1],q=dx*dx+dy*dy;if(q<d){d=q;best=f}}if(best){best.classList.remove('hop');void best.offsetWidth;setTimeout(()=>best.classList.add('hop'),450*gvDur())}}
+  }
+  if(t==='HR')setTimeout(()=>gvBanner(ev.text.includes('grand slam')?'GRAND SLAM!':'HOME RUN!'),350*gvDur());
+  else if(ev.walkoff)gvBanner('WALK-OFF!');
+  else if(t==='K')gvFx('k','K');
+  else if(t==='BB')gvFx('bb','BB');
+  else if(t==='SB')gvFx('sb','SAFE!');
+  else if(t==='CS')gvFx('k','OUT!');
+  if(t==='K'){const b=document.querySelector('#gvBatter .gv-pl');if(b){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}}
+  if(ev.runs){S.feed.unshift(`<li class="${mineBat?'good':'bad'}"><small>${ev.half?'Bot':'Top'} ${ev.inning}</small><span>${esc(ev.text)}</span><b>${ev.score[S.side]}–${ev.score[1-S.side]}</b></li>`);const bd=$('gvBoard');bd.classList.remove('flash-good','flash-bad');void bd.offsetWidth;bd.classList.add(mineBat?'flash-good':'flash-bad')}
+ }
+
  // ---------- after the game ----------
  function post(){
-  stop();strip();
+  stop();S.vr=false;S.gvRO?.disconnect();strip();
   const g=S.game,res=S.results[S.results.length-1],star=Ballgame.star(g,S.side),sp=S.myStarter,over=S.w===S.need||S.l===S.need;
   S.names=S.names||['',''];
   $('bgStage').innerHTML=`<div class="bg-post"><p class="bg-final ${res.won?'w':'l'}"><small>Game ${S.no+1} final${g.inning>9?' · '+g.inning+' innings':''}</small><b>${res.won?'You win':'You lose'} ${res.me}–${res.opp}</b></p>
