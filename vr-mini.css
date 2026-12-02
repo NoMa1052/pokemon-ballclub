@@ -1,0 +1,59 @@
+/* Victory Road mini games: a catcher's-eye view of the plate, night-park colors. */
+.mg{position:fixed;inset:0;z-index:700;background:#0b1b33;color:var(--chalk,#f4eedc);font-family:"Barlow",sans-serif;animation:mgIn .18s ease-out}
+.mg.out{opacity:0;transition:opacity .18s}
+@keyframes mgIn{from{opacity:0}to{opacity:1}}
+.mg-in{max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.mg-top{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.mg-kicker{font:700 13px/1 var(--f-data);letter-spacing:.16em;text-transform:uppercase;color:var(--gold,#ffcb05)}
+.mg-title{font:400 22px/1.15 var(--f-display);color:var(--chalk,#f4eedc)}
+.mg-sub{font:500 14px/1.3 "Barlow",sans-serif;color:#a3b2c8}
+.mg-count{display:flex;justify-content:center;align-items:center;gap:18px;min-height:30px;margin:8px 0 6px}
+.mg-bs{display:flex;align-items:center;gap:5px}
+.mg-bs b{margin-right:3px;font:700 14px/1 var(--f-data);color:#a3b2c8}
+.mg-bs i{width:12px;height:12px;border-radius:50%;background:#24406b}
+.mg-bs i.on.b{background:#5fd38d}
+.mg-bs i.on.s{background:#ff5c4d}
+.mg-ab{font:600 13px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;color:#a3b2c8}
+.mg-stage{position:relative;flex:1 1 auto;min-height:300px;border-radius:18px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer;
+ background:radial-gradient(120% 60% at 50% 100%,#b8693f 0 34%,transparent 35%),linear-gradient(180deg,#0f2d1c 0,#1f5a34 38%,#2c7341 100%);box-shadow:inset 0 0 0 1px rgba(244,238,220,.15)}
+.mg-stage::before{content:"";position:absolute;left:50%;top:13%;width:28%;aspect-ratio:3/1;transform:translateX(-50%);border-radius:50%;background:#b8693f;opacity:.85}
+.mg-mound{position:absolute;left:50%;top:3%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;z-index:1}
+.mg-p{width:min(22vw,92px);height:auto;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))}
+.mg-p.wind{animation:mgWind .65s ease-in-out}
+@keyframes mgWind{30%{transform:translateY(-6px) scale(1.04)}60%{transform:translateY(2px)}}
+.mg-tag{padding:3px 8px;border-radius:999px;background:rgba(11,27,51,.82);font:600 12px/1 var(--f-data);letter-spacing:.06em;color:var(--chalk,#f4eedc);white-space:nowrap}
+.mg-zone{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);width:min(38vw,150px);aspect-ratio:4/5;border:2px solid rgba(255,255,255,.88);border-radius:4px;background:rgba(255,255,255,.06);z-index:2;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.mg-zone i{position:absolute;background:rgba(255,255,255,.2)}
+.mg-zone i:nth-child(1),.mg-zone i:nth-child(2){top:0;bottom:0;width:1px}
+.mg-zone i:nth-child(1){left:33.3%}.mg-zone i:nth-child(2){left:66.6%}
+.mg-zone i:nth-child(3),.mg-zone i:nth-child(4){left:0;right:0;height:1px}
+.mg-zone i:nth-child(3){top:33.3%}.mg-zone i:nth-child(4){top:66.6%}
+.mg-stage.swing .mg-zone::after{content:"";position:absolute;inset:-30% -60%;border-radius:50%;border-top:6px solid rgba(255,236,170,.75);animation:mgSwing .28s ease-out forwards}
+@keyframes mgSwing{from{transform:rotate(-40deg);opacity:1}to{transform:rotate(30deg);opacity:0}}
+.mg-ball{position:absolute;left:0;top:0;z-index:4;width:28px;height:28px;border-radius:50%;pointer-events:none;will-change:transform,opacity;
+ background:radial-gradient(circle at 35% 30%,#fff 0 40%,#e9e4d6 75%,#cfc8b4 100%);box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.mg-ball::before,.mg-ball::after{content:"";position:absolute;top:12%;bottom:12%;width:30%;border:2px solid #d8312a;border-radius:50%}
+.mg-ball::before{left:-8%;border-left-color:transparent;border-top-color:transparent;border-bottom-color:transparent}
+.mg-ball::after{right:-8%;border-right-color:transparent;border-top-color:transparent;border-bottom-color:transparent}
+.mg-aim{position:absolute;z-index:3;width:30px;height:30px;transform:translate(-50%,-50%);border:3px solid var(--gold,#ffcb05);border-radius:50%;box-shadow:0 0 0 2px rgba(11,27,51,.6);pointer-events:none}
+.mg-aim::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--gold,#ffcb05)}
+.mg-bat{position:absolute;left:4%;bottom:3%;display:flex;flex-direction:column;align-items:center;gap:2px;z-index:3}
+.mg-pitching .mg-bat{left:auto;right:3%}
+.mg-b{width:min(28vw,118px);height:auto;filter:drop-shadow(0 8px 8px rgba(0,0,0,.5))}
+.mg-call{position:absolute;left:0;right:0;top:28%;z-index:5;margin:0;text-align:center;font:400 34px/1.1 var(--f-display);color:var(--chalk,#f4eedc);text-shadow:0 3px 0 #0b1b33,0 0 18px rgba(0,0,0,.6);opacity:0;pointer-events:none}
+.mg-call.show{animation:mgPop .35s cubic-bezier(.2,1.6,.4,1) forwards}
+.mg-call.good{color:#8ee6a8}.mg-call.bad{color:#ff8a7a}
+.mg-call.hr{color:var(--gold,#ffcb05);font-size:44px}
+@keyframes mgPop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+.mg-hint{position:absolute;left:0;right:0;bottom:10px;z-index:5;margin:0;text-align:center;font:600 14px/1.2 "Barlow",sans-serif;color:var(--chalk,#f4eedc);text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
+.mg-ctl{display:grid;gap:8px;padding-top:12px}
+.mg-go{width:100%;min-height:60px;font-size:20px!important}
+.mg-sim{justify-self:center}
+.mg-pitches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mg-pitches button{min-height:50px;border-radius:12px;border:1px solid rgba(244,238,220,.25);background:#10254a;color:var(--chalk,#f4eedc);font:600 15px/1 "Barlow",sans-serif;cursor:pointer}
+.mg-pitches button.on{border-color:var(--gold,#ffcb05);box-shadow:0 0 0 2px var(--gold,#ffcb05);background:#183568}
+.mg-meter{position:relative;height:26px;border-radius:13px;background:#24406b;overflow:visible;margin:4px 2px}
+.mg-meter[hidden]{display:none}
+.mg-green{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);border-radius:13px;background:var(--gold,#ffcb05);opacity:.9}
+.mg-meter i{position:absolute;top:-5px;bottom:-5px;width:5px;margin-left:-2.5px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #0b1b33}
+@media (prefers-reduced-motion:reduce){.mg,.mg-call.show,.mg-p.wind,.mg-stage.swing .mg-zone::after{animation:none!important}.mg-call.show{opacity:1}}

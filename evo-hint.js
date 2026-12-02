@@ -9,7 +9,8 @@
  function evolved(m){
   let num=m.num,f=m.friendship||0,steps=m.evolutionSteps||0,out=null;path=[];
   while(steps<2){const k=kids(num);if(!k.length)break;
-   f=Math.min(10,f+(steps?3:5));steps++;
+   // Victory Road evolves by level and keeps it, with no evolution boost.
+   f=Math.min(10,f+(window.vrRendering?0:(steps?3:5)));steps++;
    const shiny=m.shiny?SHINY_ID:0;
    out=k.map(c=>developedCard(c+shiny,f,steps)).filter(Boolean).sort((a,b)=>best(b)-best(a))[0];
    if(!out)break;path.push(out);num=out.num}

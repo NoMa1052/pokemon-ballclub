@@ -5,11 +5,24 @@
    Saves to the signed-in profile (column vr), with this browser as a cache. */
 window.vrRendering=false;
 (() => {
- const KEY='pbc8-vr',TAB='pbc8-tab',V=2,$=id=>document.getElementById(id);
+ const KEY='pbc8-vr',TAB='pbc8-tab',V=3,$=id=>document.getElementById(id);
  const PACK_PRICE=100,BENCH_MAX=6,STARTER_PACKS=4,REMATCH=.25,EXH_DAY=10,EXH_WIN=40,EXH_LOSS=10,CHEM_PTS=2;
  const QUICK={bronze:5,silver:15,gold:40};
+ // Levels: every game pays XP to the Pokémon who played. Each level is +1 to every rating.
+ // A basic form evolves at Lv 5, a middle form at Lv 9. A repeat card from a pack is XP for the one you own.
+ const MAX_LV=10,EVO_LV=[5,9],LV_XP=[0,0,60,160,300,480,700,960,1260,1600,1980],XP_DUPE=200,XP_FAMILY=100,GYM_XP=1.25;
+ const lvOf=xp=>{let L=1;while(L<MAX_LV&&xp>=LV_XP[L+1])L++;return L};
+ // Pokémon missions unlock TMs: a hitter's first 10 hits, then 5 home runs; a pitcher's first 15 strikeouts, then 45.
+ const TM_GOALS={bat:[['h',10,'hits'],['hr',5,'home runs']],pit:[['k',15,'strikeouts'],['k',45,'strikeouts']]},TM_PTS=3;
+ const TM_KIND={bat:['Batting','Power, Contact, Speed'],glove:['Fielding','Defense, Arm'],sp:['Starter','Control, Stamina'],rp:['Closer','Stuff']};
+ const DAILY=[['win','Win 3 games',3],['hits','Get 25 hits',25],['hr','Hit 3 home runs',3],['k','Strike out 20 batters',20],['runs','Score 15 runs',15],['games','Play 5 games',5],['pack','Open a pack',1],['practice','Finish 2 practices',2],['clutch','Come through in the clutch',1]];
+ // Practice: three a day, one Pokémon at a time. Batting is 3 at-bats, pitching is 3 batters.
+ const PRACTICE_DAY=3;
+ const DAILY_COINS=60;
  const GEN=[[1,151],[152,251],[252,386],[387,493],[494,649]];
  const REGIONS=['Kanto','Johto','Hoenn','Sinnoh','Unova'];
+ // One pack per region, Gen 1 to 5. You pick which one to open; your own region builds region chemistry.
+ const PACK_ART=r=>`vr-pack-${REGIONS[r>=0&&r<5?r:0].toLowerCase()}.webp`;
  const STARTERS=[[1,4,7],[152,155,158],[252,255,258],[387,390,393],[495,498,501]];
  // Per card: bronze, silver, gold. Starter packs come from your region and are mostly bronze on purpose.
  const ODDS={starter:[.75,.24,.01],store:[.55,.40,.05]};
@@ -34,9 +47,18 @@ window.vrRendering=false;
 
  // ---------- save ----------
  const blank=uid=>({v:V,t:0,uid,region:0,starter:null,coins:0,rods:0,candy:0,free:0,starterLeft:STARTER_PACKS,cards:[],lineup:{},badges:[],record:{},pending:null,
-  stats:{packs:0,trained:0,evolved:0,exh:0,exhWon:0,drafts:0},dex:[],claimed:[],daily:null,exhDay:null,earned:0});
- function load(){try{const v=JSON.parse(store.get(KEY)||'null');return v&&v.v===V?v:null}catch(e){return null}}
- let S=load();
+  stats:{packs:0,trained:0,evolved:0,exh:0,exhWon:0,drafts:0,levels:0},dex:[],claimed:[],daily:null,exhDay:null,earned:0,pk:{},dm:null});
+ // Version 2 saves had training points instead of levels: each point becomes a level, so every rating stays the same.
+ function migrate(v){
+  if(!v)return null;if(v.v===V){v.pk=v.pk||{};return v}if(v.v!==2)return null;
+  v.pk={};const swap=new Map();
+  for(const id of v.cards||[]){const m=card(id);if(!m)continue;const L=Math.min(MAX_LV,(m.friendship||0)+1);v.pk[root(m.num)]={xp:LV_XP[L],st:{},tm:[]};
+   const nid=developedCard(m.num,L-1,m.evolutionSteps||0)?.id;if(nid&&nid!==id)swap.set(id,nid)}
+  v.cards=(v.cards||[]).map(id=>swap.get(id)||id);for(const s in v.lineup||{})v.lineup[s]=swap.get(v.lineup[s])||v.lineup[s];
+  v.stats.levels=0;v.dm=null;v.v=V;return v;
+ }
+ function load(){try{return migrate(JSON.parse(store.get(KEY)||'null'))}catch(e){return null}}
+ let S=null;
  const user=()=>window.Account?.user||null;
  // The save on this browser only counts for the account that made it.
  const live=()=>{const u=user();return S&&S.starter!=null&&u&&(!S.uid||S.uid===u.id)?S:null};
@@ -50,29 +72,72 @@ window.vrRendering=false;
  const descends=(child,anc)=>{let p=EVOLUTION_PARENT[child];for(let i=0;i<5&&p;i++,p=EVOLUTION_PARENT[p])if(p===anc)return true;return false};
  const stages=(anc,child)=>{let n=0,p=child;while(p&&p!==anc&&n<5){p=EVOLUTION_PARENT[p];n++}return p===anc?n:1};
  const tierOf=m=>m.ovr>=90?'gold':m.ovr>=65?'silver':'bronze';
- const trained=(m,amt)=>card(developedCard(m.num,Math.min(10,(m.friendship||0)+amt),m.evolutionSteps||0).id);
- // Evolving keeps training and adds the draft's evolution boost: +5 the first time, +3 the second.
- function evolved(m,to){let f=m.friendship||0,st=m.evolutionSteps||0;for(let i=0;i<stages(m.num,to);i++){f=Math.min(10,f+(st?3:5));st=Math.min(2,st+1)}return card(developedCard(to,f,st).id)}
- const owned=()=>(live()?.cards||[]).map(card).filter(Boolean);
+ // Evolving keeps the level: a Lv 6 Charmeleon becomes a Lv 6 Charizard.
+ const evolved=(m,to)=>card(developedCard(to,m.friendship||0,Math.min(2,(m.evolutionSteps||0)+stages(m.num,to))).id);
+ const depth=n=>{let d=0,p=EVOLUTION_PARENT[n];while(p&&d<5){d++;p=EVOLUTION_PARENT[p]}return d};
+ // A Pokémon with more than one evolution takes its best one.
+ function evoTarget(m,L){const d=depth(m.num);if(d>=2||L<EVO_LV[d])return null;const k=kidsOf(m.num).filter(n=>n<=649).map(card).filter(Boolean).sort((a,b)=>b.ovr-a.ovr)[0];return k?k.num:null}
+ const evoAt=m=>{const d=depth(m.num);return d<2&&kidsOf(m.num).some(n=>n<=649)?EVO_LV[d]:null};
+ // Progress lives with the family, so it survives evolving: XP, stats for missions and learned TMs.
+ const pk=m=>{const r=root(m.num);return S.pk[r]||(S.pk[r]={xp:LV_XP[Math.min(MAX_LV,(m.friendship||0)+1)],st:{},tm:[]})};
+ const lvl=m=>lvOf(pk(m).xp);
+ const roleOf=m=>m.hspot==='SP'||m.hspot==='RP'?'pit':'bat';
+ const tmChoices=m=>roleOf(m)==='pit'?['sp','rp']:['bat','glove'];
+ // What XP would do to a card: the new level, and an evolution if it reaches the level for one.
+ function xpPreview(m,x){
+  const p=pk(m),from=lvOf(p.xp),to=lvOf(Math.min(LV_XP[MAX_LV],p.xp+x));
+  let n=card(developedCard(m.num,to-1,m.evolutionSteps||0).id),evo=null;
+  for(let i=0;i<2;i++){const k=evoTarget(n,to);if(!k)break;n=card(developedCard(k,to-1,Math.min(2,(n.evolutionSteps||0)+1)).id);evo=n}
+  return {from,to,m:n,evo};
+ }
+ const curOf=num=>S.cards.map(card).find(c=>c&&root(c.num)===root(num));
+ function giveXP(id,x){
+  const m0=card(id);if(!m0||!S.cards.includes(id))return null;
+  const pv=xpPreview(m0,x),p=pk(m0);p.xp=Math.min(LV_XP[MAX_LV],p.xp+x);
+  if(pv.to>pv.from)bump('levels',pv.to-pv.from);if(pv.evo)bump('evolved');
+  if(pv.m.id!==m0.id)swapId(m0.id,pv.m.id);
+  return {m0,m:pv.m,x,from:pv.from,to:pv.to,evo:pv.evo};
+ }
+ // TMs: role-focused training, the same way levels and chemistry add rating points.
+ function focus(b,kind,pts){
+  const m={...b,z:{...b.z},r:{...b.r},fldR:{...b.fldR},pd:{...b.pd}};
+  const vf=r=>{const target=Math.min(99,ovr99(r)+pts);if(target<=ovr99(r))return r;const v=target>KNEE?KNEE-(CEIL-KNEE)*Math.log(1-(target-KNEE)/(CEIL-KNEE)):target;return (v-OVR_MID)/OVR_PER_RUN};
+  const up=(keys,z)=>{for(const k of keys)if(k in m.r)m.r[k]=Math.min(99,b.r[k]+pts);for(const k of z)if(k in m.z)m.z[k]+=pts/18};
+  if(kind==='bat'){m.dhR=vf(b.dhR);m.batR=b.batR+(m.dhR-b.dhR);m.zBat=b.zBat+pts/18;up(['atk','spd','spe'],['pow','con','eye','run'])}
+  else if(kind==='glove'){for(const s in b.fldR){m.fldR[s]=vf(b.batR+b.fldR[s])-b.batR;m.pd[s]=b.pd[s]+pts}m.arm=b.arm+pts;up(['def','arm'],['glv','rng','arm'])}
+  else if(kind==='sp'){m.spR=vf(b.spR);up(['ctl','hp'],['ctl','sta'])}
+  else if(kind==='rp'){m.rpR=vf(b.rpR);m.clR=vf(b.clR);m.suR=vf(b.suR);up(['spa'],['stf','vel'])}
+  return m;
+ }
+ const TMC=new Map();
+ function withTM(m){
+  if(!m||!S?.pk)return m;const t=S.pk[root(m.num)]?.tm;if(!t?.length)return m;
+  const key=m.id+'|'+t.join();if(TMC.has(key))return TMC.get(key);
+  let x=m;for(const k of t)x=focus(x,k,TM_PTS);setOverall(x);TMC.set(key,x);return x;
+ }
+ const mine=id=>withTM(card(id));
+ const owned=()=>(live()?.cards||[]).map(mine).filter(Boolean);
  const ownerOf=(num,list)=>list.find(m=>root(m.num)===root(num));
  const seen=n=>{if(!S.dex.includes(n))S.dex.push(n)};
  function addCard(id){S.cards.push(id);seen(card(id).num)}
  function swapId(a,b){S.cards=S.cards.map(id=>id===a?b:id);for(const s in S.lineup)if(S.lineup[s]===a)S.lineup[s]=b;seen(card(b).num)}
- function removeCard(id){S.cards=S.cards.filter(x=>x!==id);for(const s in S.lineup)if(S.lineup[s]===id)delete S.lineup[s]}
- const cardHTML=(m,mini)=>{const was=window.vrRendering;window.vrRendering=true;try{return tcardHTML(m,mini)}finally{window.vrRendering=was}};
+ function removeCard(id){const m=card(id);S.cards=S.cards.filter(x=>x!==id);for(const s in S.lineup)if(S.lineup[s]===id)delete S.lineup[s];if(m&&!curOf(m.num))delete S.pk[root(m.num)]}
+ // Cards you own show their level on the art.
+ const cardHTML=(m,mini,lv)=>{const was=window.vrRendering;window.vrRendering=true;try{const h=tcardHTML(m,mini);return lv?h.replace('<div class="tc-art">',`<div class="tc-art"><span class="vr-lvb">Lv ${lv}</span>`):h}finally{window.vrRendering=was}};
+ S=load();
 
  // ---------- chemistry ----------
  // Players link with teammates who share a type (3 or more: +1, 6 or more: +2) or a region (5 or more: +1, 9 or more: +2).
  // Each player tops out at 3 chemistry, and every point is worth +2 to his ratings.
  const genOf=n=>GEN.findIndex(([a,b])=>n>=a&&n<=b);
  const TYPE_STEPS=[[6,2],[3,1]],GEN_STEPS=[[9,2],[5,1]];
- const lvl=(n,steps)=>{for(const [k,v] of steps)if(n>=k)return v;return 0};
+ const step=(n,steps)=>{for(const [k,v] of steps)if(n>=k)return v;return 0};
  function chemistry(sl){
   const list=FULL.filter(s=>sl[s]),tc={},gc={},per={};let total=0;
   for(const s of list){const m=sl[s];for(const t of m.types)tc[t]=(tc[t]||0)+1;const g=genOf(m.num);gc[g]=(gc[g]||0)+1}
-  for(const s of list){const m=sl[s],t=Math.max(...m.types.map(x=>lvl(tc[x],TYPE_STEPS))),g=lvl(gc[genOf(m.num)],GEN_STEPS);per[s]=Math.min(3,t+g);total+=per[s]}
-  const links=[...Object.entries(tc).filter(([,n])=>n>=3).map(([t,n])=>({k:cap(t),n,v:lvl(n,TYPE_STEPS),c:TYPE_COLORS[t]})),
-   ...Object.entries(gc).filter(([,n])=>n>=5).map(([g,n])=>({k:REGIONS[g],n,v:lvl(n,GEN_STEPS),c:'#7aa7ff'}))].sort((a,b)=>b.v-a.v||b.n-a.n);
+  for(const s of list){const m=sl[s],t=Math.max(...m.types.map(x=>step(tc[x],TYPE_STEPS))),g=step(gc[genOf(m.num)],GEN_STEPS);per[s]=Math.min(3,t+g);total+=per[s]}
+  const links=[...Object.entries(tc).filter(([,n])=>n>=3).map(([t,n])=>({k:cap(t),n,v:step(n,TYPE_STEPS),c:TYPE_COLORS[t]})),
+   ...Object.entries(gc).filter(([,n])=>n>=5).map(([g,n])=>({k:REGIONS[g],n,v:step(n,GEN_STEPS),c:'#7aa7ff'}))].sort((a,b)=>b.v-a.v||b.n-a.n);
   return {per,total,links};
  }
  // A copy of a card with extra rating points, the same way training adds them.
@@ -89,12 +154,12 @@ window.vrRendering=false;
  const effective=sl=>{const c=chemistry(sl),o={};for(const s in sl)o[s]=boost(sl[s],c.per[s]*CHEM_PTS);return o};
 
  // ---------- club ----------
- const slots=()=>{const o={};for(const s of FULL){const m=S.lineup[s]&&card(S.lineup[s]);if(m)o[s]=m}return o};
+ const slots=()=>{const o={};for(const s of FULL){const m=S.lineup[s]&&mine(S.lineup[s]);if(m)o[s]=m}return o};
  const full=sl=>FULL.every(s=>sl[s]);
  const clubRating=sl=>Object.keys(sl).length?rosterRating(sl,FULL):0;
  const projected=sl=>full(sl)?winsFor(rating(sl,FULL)):0;
  const bench=()=>{const used=new Set(Object.values(S.lineup));return owned().filter(m=>!used.has(m.id)).sort((a,b)=>b.ovr-a.ovr)};
- const toSlots=L=>{const o={};for(const s of FULL)if(L[s]){const m=card(L[s]);if(m)o[s]=m}return o};
+ const toSlots=L=>{const o={};for(const s of FULL)if(L[s]){const m=mine(L[s]);if(m)o[s]=m}return o};
  // Best lineup counts chemistry: start from the best ratings, then keep any swap that raises the club.
  let bestCache={key:'',L:null,score:0};
  function bestLineup(){
@@ -116,8 +181,8 @@ window.vrRendering=false;
 
  // ---------- packs ----------
  let POOL=null;const pool=()=>POOL||(POOL=BASE.filter(m=>m.num<=649&&!m.shiny).map(m=>(setOverall(m),m)));
- function drawPack(kind){
-  const [lo,hi]=kind==='starter'?GEN[S.region]||GEN[0]:[1,649],P=pool().filter(m=>m.num>=lo&&m.num<=hi),odds=ODDS[kind==='starter'?'starter':'store'],ids=[];
+ function drawPack(kind,region){
+  const [lo,hi]=GEN[kind==='starter'?S.region:region]||GEN[S.region]||GEN[0],P=pool().filter(m=>m.num>=lo&&m.num<=hi),odds=ODDS[kind==='starter'?'starter':'store'],ids=[];
   for(let guard=0;ids.length<5&&guard<200;guard++){
    const r=Math.random(),t=r<odds[0]?'bronze':r<odds[0]+odds[1]?'silver':'gold';
    let b=P.filter(m=>tierOf(m)===t&&!ids.includes(m.id));if(!b.length)b=P.filter(m=>!ids.includes(m.id));
@@ -128,21 +193,21 @@ window.vrRendering=false;
  // What keeping a card would do, given the club as it is now.
  function outcome(m,list=owned()){
   const o=ownerOf(m.num,list);if(!o)return {kind:'new',m};
-  const f=o.friendship||0;
-  if(m.num===o.num)return f<10?{kind:'train',m,o,next:trained(o,2)}:{kind:'maxed',m,o};
+  const L=lvl(o),xp=m.num===o.num?XP_DUPE:XP_FAMILY;
   if(descends(m.num,o.num))return {kind:'evolve',m,o,next:evolved(o,m.num)};
-  if(descends(o.num,m.num))return f<10?{kind:'family',m,o,next:trained(o,1)}:{kind:'maxed',m,o};
+  if(m.num===o.num||descends(o.num,m.num)){if(L>=MAX_LV)return {kind:'maxed',m,o};const pv=xpPreview(o,xp);return {kind:m.num===o.num?'train':'family',m,o,xp,next:pv.m,from:pv.from,to:pv.to,evo:pv.evo}}
   return {kind:'sibling',m,o};
  }
  const keepable=x=>['new','train','family','evolve'].includes(x.kind);
  function applyOutcome(x){
-  if(x.kind==='new')addCard(x.m.id);
-  else if(x.kind==='evolve'){swapId(x.o.id,x.next.id);bump('evolved')}
-  else if(x.kind==='train'||x.kind==='family'){swapId(x.o.id,x.next.id);bump('trained')}
+  if(x.kind==='new'){addCard(x.m.id);return}
+  const cur=curOf(x.m.num);if(!cur)return;
+  if(x.kind==='evolve'){swapId(cur.id,evolved(cur,x.m.num).id);bump('evolved')}
+  else if(x.kind==='train'||x.kind==='family'){giveXP(cur.id,x.xp);bump('trained')}
  }
  // Starter packs keep everything: repeats train or evolve on their own, anything that can't sells.
  function starterPlan(ids){const list=owned(),out=[];for(const id of ids){const m=card(id),x=outcome(m,list);out.push(x);if(x.kind==='new')list.push(m);else if(x.next)list[list.indexOf(x.o)]=x.next}return out}
- function ensurePending(kind){if(!S.pending){S.pending={kind,ids:drawPack(kind)};save()}return S.pending}
+ function ensurePending(kind){if(!S.pending){S.pending={kind,ids:drawPack(kind,S.region),region:S.region};save()}return S.pending}
 
  // ---------- clubs to play ----------
  // Try every rating cap on a set of cards and keep the club (chemistry applied) closest to the target.
@@ -183,7 +248,7 @@ window.vrRendering=false;
  const MISSIONS=[
   ['p5','Open 5 packs',5,()=>stat('packs'),{coins:150}],
   ['e3','Win 3 exhibitions',3,()=>stat('exhWon'),{coins:100}],
-  ['t3','Train cards 3 times',3,()=>stat('trained'),{coins:100}],
+  ['t3','Level up 10 times',10,()=>stat('levels'),{coins:100}],
   ['g1','Earn your first badge',1,()=>S.badges.length,{coins:100}],
   ['d1','Finish a draft season',1,()=>stat('drafts'),{coins:100}],
   ['ev2','Evolve 2 cards',2,()=>stat('evolved'),{coins:150}],
@@ -191,7 +256,7 @@ window.vrRendering=false;
   ['c70','Reach a 70 club rating',70,()=>clubRating(effective(slots())),{coins:200}],
   ['dx40','Collect 40 different Pokémon',40,()=>S.dex.length,{free:1}],
   ['p20','Open 20 packs',20,()=>stat('packs'),{rods:1}],
-  ['max','Max a card at +10',1,()=>owned().some(m=>(m.friendship||0)>=10)?1:0,{free:1}],
+  ['max','Get a Pokémon to Lv 10',1,()=>owned().some(m=>lvl(m)>=MAX_LV)?1:0,{free:1}],
   ['g4','Earn 4 badges',4,()=>S.badges.length,{candy:1}],
   ['ch48','Max out team chemistry at 48',48,()=>chemistry(slots()).total,{rods:1}],
   ['c80','Reach an 80 club rating',80,()=>clubRating(effective(slots())),{candy:1}],
@@ -205,6 +270,37 @@ window.vrRendering=false;
  const claimable=()=>MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()>=m.goal);
  const dailyReady=()=>S.daily?.day!==day();
  const exhLeft=()=>EXH_DAY-(S.exhDay?.day===day()?S.exhDay.n:0);
+ // Three daily missions, the same three for the whole day. Each pays coins; all three add a Rare Candy.
+ function dailies(){
+  if(S.dm?.day!==day()){const r=rngFrom(hash(day()+'|'+(S.uid||''))),ids=shuffle(DAILY.map(d=>d[0]),r).slice(0,3);S.dm={day:day(),ids,p:{},done:[],bonus:false}}
+  return S.dm;
+ }
+ const dailyDef=id=>{const d=DAILY.find(x=>x[0]===id);return {id,t:d[1],goal:d[2]}};
+ function tickDaily(ev){
+  const d=dailies(),out=[];
+  for(const id of d.ids){const def=dailyDef(id);if(d.done.includes(id))continue;d.p[id]=Math.min(def.goal,(d.p[id]||0)+(ev[id]||0));if(d.p[id]>=def.goal){d.done.push(id);S.coins+=DAILY_COINS;out.push(def.t)}}
+  if(d.done.length===d.ids.length&&!d.bonus){d.bonus=true;S.candy++;out.push('All 3 dailies: Rare Candy')}
+  return out;
+ }
+ // Missions that teach a TM: they count the Pokémon's stats in Victory Road games.
+ function tmNext(m){const p=pk(m),g=TM_GOALS[roleOf(m)],i=p.tmGot||0;if(i>=g.length)return null;const [k,n,t]=g[i];return {k,n,t,v:Math.min(n,p.st[k]||0)}}
+ function checkTM(m){const p=pk(m);let got=0;for(let x=tmNext(m);x&&x.v>=x.n;x=tmNext(m)){p.tmGot=(p.tmGot||0)+1;p.tmReady=(p.tmReady||0)+1;got++}return got}
+ const tmReady=()=>owned().filter(m=>(pk(m).tmReady||0)>0);
+ // XP after a game or series. Everyone who played gets some; hits, homers, runs, walks, outs and strikeouts add more.
+ function awardGame(res,mult){
+  const gain=new Map(),add=(id,x)=>{if(id&&S.cards.includes(id))gain.set(id,(gain.get(id)||0)+x)},st=new Map(),tally=(id,o)=>{const t=st.get(id)||{};for(const k in o)t[k]=(t[k]||0)+o[k];st.set(id,t)};
+  const wins=res.w||0,ev={win:wins,games:res.results.length,hits:0,hr:0,k:0,runs:res.results.reduce((a,x)=>a+x.me,0),clutch:(res.clutch||[]).filter(c=>c.ok).length};
+  for(const b of res.bat||[]){const pa=b.ab+b.bb;if(!pa)continue;add(b.id,pa*3+b.h*8+b.hr*12+b.rbi*4+b.r*4+b.bb*3+wins*8);tally(b.id,{h:b.h,hr:b.hr,rbi:b.rbi});ev.hits+=b.h;ev.hr+=b.hr}
+  for(const [id,t] of Object.entries(res.box?.pit?.[0]||{})){const n=+id,[outs,,,,k,starts]=t;if(!n||!outs)continue;add(n,outs*2+k*3+starts*5+wins*8);tally(n,{k,outs});ev.k+=k}
+  if(res.mvp?.m?.id)add(res.mvp.m.id,20);
+  for(const c of res.clutch||[])if(c.ok)add(c.id,25);
+  const rows=[],tms=[];
+  for(const [id,x0] of gain){const before=card(id),t=st.get(id)||{},p=pk(before);for(const k in t)p.st[k]=(p.st[k]||0)+t[k];
+   const r=giveXP(id,Math.round(x0*mult));if(!r)continue;const now=mine(r.m.id);if(checkTM(now))tms.push(now);
+   rows.push({id:r.m.id,name:before.name,x:r.x,from:r.from,to:r.to,evo:r.evo?{from:before.name,fromNum:before.num,to:r.evo.name,num:r.evo.num}:null,xp:pk(now).xp})}
+  rows.sort((a,b)=>b.x-a.x);
+  return {rows,tms:tms.map(m=>root(m.num)),daily:tickDaily(ev)};
+ }
 
  // ---------- the screen ----------
  // Victory Road is its own page under the Road tab: the tab bar stays, and a reload comes back here.
@@ -233,7 +329,7 @@ window.vrRendering=false;
  const types=g=>g.types.map(cap).join(' and ');
  const art=n=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${n}.png`;
  const itemImg=k=>ITEM_ART[k]?`<img src="${ITEM_ART[k]}" alt="">`:'';
- const BACK={club:['home','Road'],packs:['home','Road'],gyms:['home','Road'],earn:['home','Road'],gym:['gyms','Gyms'],candy:['home','Road'],result:['home','Road']};
+ const BACK={club:['home','Road'],packs:['home','Road'],gyms:['home','Road'],earn:['home','Road'],gym:['gyms','Gyms'],candy:['home','Road'],result:['home','Road'],tm:['club','Club'],practice:['earn','Earn']};
 
  function draw(){
   const box=$('vrIn');if(!box)return;
@@ -245,7 +341,7 @@ window.vrRendering=false;
    else if(S.pending?.kind==='starter'||S.starterLeft>0)body=packHTML();
    else{ready=true;
     if(S.pending&&ui.view!=='packs')ui.view='packs';
-    body=ui.view==='club'?clubHTML():ui.view==='packs'?packsHTML():ui.view==='gyms'?gymsHTML():ui.view==='earn'?earnHTML():ui.view==='gym'?gymHTML(GYMS[ui.gym-1]):ui.view==='result'&&ui.result?resultHTML():ui.view==='candy'?candyHTML():homeHTML();
+    body=ui.view==='club'?clubHTML():ui.view==='packs'?packsHTML():ui.view==='gyms'?gymsHTML():ui.view==='earn'?earnHTML():ui.view==='gym'?gymHTML(GYMS[ui.gym-1]):ui.view==='result'&&ui.result?resultHTML():ui.view==='candy'?candyHTML():ui.view==='tm'?tmHTML():ui.view==='practice'?practiceHTML():homeHTML();
    }
   }
   const back=ready&&BACK[ui.view],s=live(),msg=ui.msg;ui.msg='';
@@ -261,18 +357,17 @@ window.vrRendering=false;
    <p class="vr-note">Your club saves to your account</p>`;
  }
  function line(n){
-  const m=card(n),out=[m];let cur=m,f=0,st=0;
-  while(st<2){const k=kidsOf(cur.num);if(!k.length)break;f=Math.min(10,f+(st?3:5));st++;cur=k.map(c=>card(developedCard(c,f,st).id)).sort((a,b)=>b.ovr-a.ovr)[0];out.push(cur)}
+  const out=[card(n)];for(let i=0;i<2;i++){const k=evoTarget(out[i],EVO_LV[depth(out[i].num)]||99);if(!k)break;out.push(card(k))}
   return out;
  }
  function pickHTML(){
   const list=STARTERS[ui.region];if(!list.includes(ui.pick))ui.pick=list[1];
   const forms=line(ui.pick),m=forms[0],c=TYPE_COLORS[m.types[0]]||'#777';
   return `<div>${stepHTML('STEP',1,4)}${dash(4,1)}</div>
-   <div><h2 class="vr-title">Choose your starter</h2><p class="vr-sub">Your region sets your starter packs.</p></div>
+   <div><h2 class="vr-title">Choose your starter</h2><p class="vr-sub">Your region sets your starter packs. Pokémon level up and evolve by playing.</p></div>
    <div class="seg vr-seg" role="group" aria-label="Region">${REGIONS.map((r,i)=>`<button type="button" data-region="${i}" aria-pressed="${i===ui.region}">${r}</button>`).join('')}</div>
    <div class="vr-starters" role="radiogroup" aria-label="${REGIONS[ui.region]} starters">${list.map(n=>{const s=card(n);return `<button type="button" role="radio" class="vr-st${n===ui.pick?' on':''}" aria-checked="${n===ui.pick}" data-st="${n}" aria-label="${esc(s.name)}, rated ${s.ovr}">${cardHTML(s,true)}</button>`}).join('')}</div>
-   <section class="panel vr-line" aria-label="How ${esc(m.name)} evolves"><div class="vr-forms">${forms.map((x,i)=>`${i?'<i aria-hidden="true">›</i>':''}<span><span class="vr-orb" style="--c:${c}"><img src="${SPRITE_URL(x.num)}" alt=""></span><small>${esc(x.name)}</small><b class="${x.ovr>=80?'hi':''}">${x.ovr}</b></span>`).join('')}</div></section>
+   <section class="panel vr-line" aria-label="How ${esc(m.name)} evolves"><div class="vr-forms">${forms.map((x,i)=>`${i?`<i aria-hidden="true">›<small>Lv ${EVO_LV[i-1]}</small></i>`:''}<span><span class="vr-orb" style="--c:${c}"><img src="${SPRITE_URL(x.num)}" alt=""></span><small>${esc(x.name)}</small><b class="${x.ovr>=80?'hi':''}">${x.ovr}</b></span>`).join('')}</div></section>
    <button type="button" class="btn primary vr-cta" id="vrChoose">Choose ${esc(m.name)}</button>`;
  }
  const tearHTML=src=>`<div class="vr-tearwrap"><button type="button" class="pack vr-tear" id="vrPack" data-src="${src}" aria-label="Open the pack"></button></div><p class="vr-cue">Swipe across the seam · or tap</p>`;
@@ -280,7 +375,7 @@ window.vrRendering=false;
   const no=STARTER_PACKS-S.starterLeft+1,bonus=S.bonus>0,first=no===1&&!S.pending,s=card(S.starter);
   return `<section class="panel vr-packp">${bonus?stepHTML('BONUS PACK'):stepHTML('PACK',no,STARTER_PACKS)+dash(STARTER_PACKS,no)}
     ${first?`<div class="vr-joined">${tok(s)}<span><b>${esc(s.name)} joined your club</b><small>STARTER · ${s.ovr} ${s.hspot}</small></span></div>`:''}
-    ${tearHTML('vr-starter-pack.webp')}</section>`;
+    ${tearHTML(PACK_ART(S.region))}</section>`;
  }
  function scoreboard(cells){return `<div class="vr-board" role="group" aria-label="Club summary">${cells.map(([k,v])=>`<span><small>${k}</small><b>${v}</b></span>`).join('')}</div>`}
  function gymCard(g){
@@ -289,8 +384,9 @@ window.vrRendering=false;
    <span class="vr-rew">${COIN}${fmt(g.coins)}${g.item?`<i>+</i>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):''}${ITEM_NAME[g.item]}`:''}</span><span class="vr-go">Challenge ›</span></span></button>`;
  }
  const hudChip=(k,n,label,use)=>{const inner=`<span class="ico">${itemImg(k)}<b>${n}</b></span><small>${label}${use?'<i>Tap to use</i>':''}</small>`;return use?`<button type="button" class="use" id="vrCandy" aria-label="Use ${label}, ${n} left">${inner}</button>`:`<span class="chip${n?'':' out'}" role="img" aria-label="${label}, ${n}">${inner}</span>`};
- const hud=()=>`<div class="pk-hud vr-hud" role="group" aria-label="Your items">${hudChip('super-rod',S.rods,'Super Rod')}${hudChip('rare-candy',S.candy,'Rare Candy',S.candy>0&&candyList().length>0)}<span class="chip${S.free?'':' out'}" role="img" aria-label="Free packs, ${S.free}"><span class="ico"><img class="pk" src="pack-foil-v6.webp" alt=""><b>${S.free}</b></span><small>Free packs</small></span></div>`;
+ const hud=()=>`<div class="pk-hud vr-hud" role="group" aria-label="Your items">${hudChip('super-rod',S.rods,'Super Rod')}${hudChip('rare-candy',S.candy,'Rare Candy',S.candy>0&&candyList().length>0)}<span class="chip${S.free?'':' out'}" role="img" aria-label="Free packs, ${S.free}"><span class="ico"><img class="pk" src="${PACK_ART(S.region)}" alt=""><b>${S.free}</b></span><small>Free packs</small></span></div>`;
  const ICON={
+  bat:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 40 36 9a4 4 0 0 1 6 5L14 43Z" fill="#c9935a"/><path d="M8 38l4 4" stroke="#0b1b33" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="34" r="7" fill="#f4eedc"/><path d="M28 31a7 7 0 0 0 0 6M38 31a7 7 0 0 1 0 6" stroke="#d8312a" stroke-width="1.6" fill="none"/></svg>',
   club:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44 6 26a25 25 0 0 1 36 0Z" fill="#2c7341"/><path d="M24 40 13 29l11-11 11 11Z" fill="#b8693f"/><path d="M24 34l-5-5 5-5 5 5Z" fill="#348049"/><circle cx="24" cy="11" r="3" fill="#f4eedc"/><circle cx="13" cy="20" r="3" fill="#f4eedc"/><circle cx="35" cy="20" r="3" fill="#f4eedc"/><circle cx="24" cy="38" r="3" fill="#f4eedc"/></svg>',
   gyms:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l17 10v20L24 44 7 34V14Z" fill="#2b3240"/><path d="M24 8l13 8v16l-13 8-13-8V16Z" fill="#c5b78c"/><path d="M24 8l13 8-13 8Z" fill="#fff" opacity=".35"/><path d="M11 16l13-8v16Z" fill="#fff" opacity=".5"/><path d="M37 32l-13 8V24Z" fill="#000" opacity=".2"/></svg>',
   earn:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="20" cy="26" r="15" fill="#ffcb05"/><circle cx="20" cy="26" r="10" fill="none" stroke="#a87800" stroke-width="2.5"/><circle cx="32" cy="17" r="11" fill="#ffd84a" stroke="#0b1b33" stroke-width="2"/><circle cx="32" cy="17" r="7" fill="none" stroke="#a87800" stroke-width="2"/></svg>'};
@@ -303,8 +399,8 @@ window.vrRendering=false;
   return `${scoreboard([['CLUB',clubRating(eff)],['CHEMISTRY',`${c.total}<em>/48</em>`],['BADGES',`${S.badges.length}<em>/8</em>`]])}
    ${g?gymCard(g):`<section class="panel vr-champ"><b class="vr-title">All 8 badges</b><p class="vr-sub">Rematch any gym for coins.</p></section>`}
    <div class="vr-tiles2">
-    ${tile('club',`<span class="vr-stars">${stars}</span>`,'Club',`Bench ${b.length}/${BENCH_MAX}`)}
-    ${tile('packs',`<img class="vr-tpack" src="pack-foil-v6.webp" alt="">`,'Packs',S.free?`${S.free} free pack${S.free>1?'s':''}`:`${PACK_PRICE} coins`,S.free?`${S.free} free`:'')}
+    ${tile('club',`<span class="vr-stars">${stars}</span>`,'Club',tmReady().length?`${tmReady().length} TM ready`:`Bench ${b.length}/${BENCH_MAX}`,tmReady().length?'TM':'')}
+    ${tile('packs',`<img class="vr-tpack" src="${PACK_ART(S.region)}" alt="">`,'Packs',S.free?`${S.free} free pack${S.free>1?'s':''}`:`${PACK_PRICE} coins`,S.free?`${S.free} free`:'')}
     ${tile('gyms',`<span class="vr-pips">${pips}</span>`,'Gyms',`${S.badges.length} of 8 badges`)}
     ${tile('earn',ICON.earn,'Earn',due?`${due} ready`:'Missions and games',due?String(due):'')}
    </div>`;
@@ -323,29 +419,30 @@ window.vrRendering=false;
   const sl=slots(),c=chemistry(sl),eff=effective(sl),cur=clubRating(eff),b=bench(),best=bestLineup(),w=projected(eff),pick=ui.sel?.id?card(ui.sel.id):null;
   return `<div class="vr-sec-h"><h2 class="vr-title">Your club</h2>${best.score>cur?`<button type="button" class="btn vr-auto" id="vrAuto">Best lineup · ${best.score}</button>`:''}</div>
    ${scoreboard([['CLUB',cur],['PROJECTED',w?`${w}–${162-w}`:'—'],['CHEMISTRY',`${c.total}<em>/48</em>`]])}
-   <p class="vr-tip vr-center" aria-live="polite">${ui.sel?(ui.sel.slot?'Now tap a spot or a bench player':'Now tap his spot'):'Tap two players to swap'}</p>
+   <p class="vr-tip vr-center" aria-live="polite">${ui.sel?(ui.sel.slot?'Tap a spot or bench player to swap':'Tap a spot to put him in'):'Tap a player to see his level or swap him'}</p>${pstrip()}
    ${fieldHTML(sl,eff,c.per)}
    <section class="vr-chem" aria-labelledby="vrChemH"><div class="vr-sec-h"><h3 id="vrChemH">Chemistry</h3><span class="vr-label">Same type or region · up to +6</span></div>
     <div class="vr-links">${c.links.length?c.links.map(l=>`<span class="vr-link" style="--lc:${l.c}"><b>${esc(l.k)}</b> ×${l.n}<i>+${l.v}</i></span>`).join(''):'<span class="vr-tip">No links yet</span>'}</div></section>
    <section class="vr-bench" aria-labelledby="vrBenchH"><div class="vr-sec-h"><h3 id="vrBenchH">Bench</h3><span class="vr-label">${b.length} / ${BENCH_MAX}</span></div>
-    ${b.length?`<div class="vr-bench-row">${b.map(m=>`<button type="button" class="vr-bc${ui.sel?.id===m.id?' on':''}" data-bench="${m.id}" aria-label="${esc(m.name)}, ${m.ovr} ${m.hspot}${ui.sel?.slot?', '+posOvr(m,ui.sel.slot)+' at '+lbl(ui.sel.slot):''}">${tok(m)}<span><b>${esc(m.name)}</b><small>${ui.sel?.slot?`${lbl(ui.sel.slot)} ${posOvr(m,ui.sel.slot)}`:`${m.hspot} ${m.ovr}`}${m.friendship?` · +${m.friendship}`:''}</small></span></button>`).join('')}</div>`:'<p class="vr-tip">Empty</p>'}
+    ${b.length?`<div class="vr-bench-row">${b.map(m=>`<button type="button" class="vr-bc${ui.sel?.id===m.id?' on':''}" data-bench="${m.id}" aria-label="${esc(m.name)}, ${m.ovr} ${m.hspot}${ui.sel?.slot?', '+posOvr(m,ui.sel.slot)+' at '+lbl(ui.sel.slot):''}">${tok(m)}<span><b>${esc(m.name)}</b><small>${ui.sel?.slot?`${lbl(ui.sel.slot)} ${posOvr(m,ui.sel.slot)}`:`${m.hspot} ${m.ovr}`}${` · Lv ${lvl(m)}`}</small></span></button>`).join('')}</div>`:'<p class="vr-tip">Empty</p>'}
     ${pick?`<button type="button" class="btn vr-release" id="vrRelease">Release ${esc(pick.name)} · +${QUICK[tierOf(pick)]} coins</button>`:''}
    </section>`;
  }
  function packsHTML(){
   const p=S.pending;
-  if(p)return `<section class="panel vr-packp">${stepHTML(p.kind==='free'?'FREE PACK':'VICTORY ROAD PACK')}${tearHTML('pack-foil-v6.webp')}</section>`;
-  const canBuy=S.coins>=PACK_PRICE;
+  if(p){const r=p.region??S.region;return `<section class="panel vr-packp">${stepHTML(`${p.kind==='free'?'FREE ':''}${REGIONS[r].toUpperCase()} PACK`)}${tearHTML(PACK_ART(r))}</section>`}
+  const canBuy=S.coins>=PACK_PRICE,r=ui.packRegion??S.region;
   return `<h2 class="vr-title">Packs</h2>
-   <section class="panel vr-store"><img src="pack-foil-v6.webp" alt="" class="vr-store-pack"><div class="vr-store-in"><b class="vr-title">Victory Road pack</b><p class="vr-sub">5 cards · keep 1 · the rest sell</p>
+   <div class="vr-regions" role="radiogroup" aria-label="Choose a region pack">${REGIONS.map((n,i)=>`<button type="button" role="radio" aria-checked="${i===r}" class="vr-rg${i===r?' on':''}" data-rg="${i}"><img src="${PACK_ART(i)}" alt=""><span>${n}</span>${i===S.region?'<i>Home</i>':''}</button>`).join('')}</div>
+   <section class="panel vr-store"><img src="${PACK_ART(r)}" alt="" class="vr-store-pack"><div class="vr-store-in"><b class="vr-title">${REGIONS[r]} pack</b><p class="vr-sub">Gen ${r+1} · 5 cards · keep 1${r===S.region?' · your region':''}</p>
     <p class="vr-odds2"><span class="t-b">55%</span><span class="t-s">40%</span><span class="t-g">5%</span></p></div>
     <div class="vr-store-btns">${S.free?`<button type="button" class="btn primary vr-cta" id="vrFree">Open free pack${S.free>1?` · ${S.free}`:''}</button>`:''}<button type="button" class="btn ${S.free?'':'primary '}vr-cta" id="vrBuy"${canBuy?'':' disabled'}>Buy ${COIN}${PACK_PRICE}</button></div></section>
    ${canBuy||S.free?'':`<p class="vr-tip vr-center">${PACK_PRICE-S.coins} more coins needed. Try Earn.</p>`}
    <div class="vr-sec-h"><h3>Bag</h3></div>${bagHTML()}`;
  }
  function bagHTML(){
-  const row=(k,n,name,what,use)=>`<${use?'button type="button" id="vrCandy"':'div'} class="vr-bagrow${use?' use':''}"><span class="ico">${k==='pack'?'<img class="pk" src="pack-foil-v6.webp" alt="">':itemImg(k)}</span><span><b>${name} ×${n}</b><small>${what}</small></span>${use?'<em>Use ›</em>':''}</${use?'button':'div'}>`;
-  const rows=[S.rods?row('super-rod',S.rods,'Super Rod','Swaps a pack you just opened'):'',S.candy?row('rare-candy',S.candy,'Rare Candy','Evolves any card',candyList().length>0):'',S.free?row('pack',S.free,'Free pack','Open it above'):''].join('');
+  const row=(k,n,name,what,use)=>`<${use?'button type="button" id="vrCandy"':'div'} class="vr-bagrow${use?' use':''}"><span class="ico">${k==='pack'?`<img class="pk" src="${PACK_ART(S.region)}" alt="">`:itemImg(k)}</span><span><b>${name} ×${n}</b><small>${what}</small></span>${use?'<em>Use ›</em>':''}</${use?'button':'div'}>`;
+  const rows=[S.rods?row('super-rod',S.rods,'Super Rod','Swaps a pack you just opened'):'',S.candy?row('rare-candy',S.candy,'Rare Candy','+1 level for any Pokémon',candyList().length>0):'',S.free?row('pack',S.free,'Free pack','Open it above'):''].join('');
   return rows?`<div class="vr-bag">${rows}</div>`:'<p class="vr-tip">Empty. Gyms and missions fill it.</p>';
  }
  function gymsHTML(){
@@ -358,8 +455,10 @@ window.vrRendering=false;
   const streak=S.daily?.day===yesterday()||S.daily?.day===day()?S.daily.streak:0,n=dailyReady()?streak%7:((streak-1)%7)+1;
   const week=Array.from({length:7},(_,i)=>`<i class="${i<n?'on':''}${i===6?' rod':''}"></i>`).join('');
   return `<h2 class="vr-title">Earn</h2>
-   <section class="panel vr-earn"><div class="vr-earn-ic"><img src="pack-foil-v6.webp" alt=""></div><div><b>Daily pack</b><small>Day ${dailyReady()?streak%7+1:((streak-1)%7)+1} of 7</small><span class="vr-week" aria-label="Day ${dailyReady()?streak+1:streak} of 7. Day 7 adds a Super Rod">${week}</span></div><button type="button" class="btn primary sm" id="vrDaily"${dailyReady()?'':' disabled'}>${dailyReady()?'Claim':'Done'}</button></section>
+   ${dailyHTML()}
+   <section class="panel vr-earn"><div class="vr-earn-ic"><img src="${PACK_ART(S.region)}" alt=""></div><div><b>Daily pack</b><small>Day ${dailyReady()?streak%7+1:((streak-1)%7)+1} of 7</small><span class="vr-week" aria-label="Day ${dailyReady()?streak+1:streak} of 7. Day 7 adds a Super Rod">${week}</span></div><button type="button" class="btn primary sm" id="vrDaily"${dailyReady()?'':' disabled'}>${dailyReady()?'Claim':'Done'}</button></section>
    <section class="panel vr-earn"><div class="vr-earn-ic">${ICON.club}</div><div><b>Exhibition</b><small>Win ${EXH_WIN} · lose ${EXH_LOSS} · ${exhLeft()} left today</small></div><button type="button" class="btn primary sm" id="vrExh"${exhLeft()>0&&full(slots())?'':' disabled'}>Play</button></section>
+   <section class="panel vr-earn"><div class="vr-earn-ic">${ICON.bat}</div><div><b>Practice</b><small>Batting or pitching · XP · ${practiceLeft()} left today</small></div><button type="button" class="btn primary sm" data-go="practice">Go</button></section>
    <div class="vr-sec-h"><h3>Missions</h3><span class="vr-label">${got.length} / ${MISSIONS.length}</span></div>
    <ol class="vr-missions">${show.map(m=>{const v=Math.min(m.goal,m.v()),done=v>=m.goal,claimed=S.claimed.includes(m.id);return `<li class="${claimed?'got':done?'done':''}"><span><b>${esc(m.t)}</b><small>${rewardText(m.rw)}</small><span class="vr-bar" aria-hidden="true"><i style="width:${Math.round(v/m.goal*100)}%"></i></span></span>${claimed?'<em>Done</em>':done?`<button type="button" class="btn primary sm" data-claim="${m.id}">Claim</button>`:`<em>${v} / ${m.goal}</em>`}</li>`}).join('')}</ol>
    <button type="button" class="btn quiet vr-back" id="vrAllM">${ui.allMissions?'Show less':'All missions'}</button>`;
@@ -373,7 +472,7 @@ window.vrRendering=false;
     <div class="vr-topcards" aria-label="Top cards">${top.map(([s,m])=>`<span>${tok(m)}<b>${posOvr(m,s)}</b></span>`).join('')}</div></div></section>
    <div class="vr-score"><table aria-label="Series scoreboard"><thead><tr><th></th>${[1,2,3,4,5].map(i=>`<th scope="col">${i}</th>`).join('')}<th scope="col" class="vr-tot">OVR</th></tr></thead><tbody><tr><th scope="row">You</th>${cell}<td class="vr-tot">${clubRating(me)}</td></tr><tr><th scope="row">${esc(g.leader)}</th>${cell}<td class="vr-tot">${clubRating(them)}</td></tr></tbody></table></div>
    <p class="vr-odds">${ok?`${Math.max(5,Math.min(95,Math.round(p*20)*5))}% chance to win`:'Fill all 16 spots to play'}</p>
-   <section class="vr-dug" aria-label="${won?'Rematch reward':'First win rewards'}"><h4>${won?'REMATCH':'FIRST WIN'}</h4><div class="vr-dug-in"><span>${COIN}<b>${fmt(coins)}</b></span>${!won&&g.item?`<span>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):`<img class="pk" src="pack-foil-v6.webp" alt="">`}<b>${ITEM_NAME[g.item]}</b></span>`:''}</div>${won?'':`<p>+ ${g.badge} Badge</p>`}</section>
+   <section class="vr-dug" aria-label="${won?'Rematch reward':'First win rewards'}"><h4>${won?'REMATCH':'FIRST WIN'}</h4><div class="vr-dug-in"><span>${COIN}<b>${fmt(coins)}</b></span>${!won&&g.item?`<span>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):`<img class="pk" src="${PACK_ART(S.region)}" alt="">`}<b>${ITEM_NAME[g.item]}</b></span>`:''}</div>${won?'':`<p>+ ${g.badge} Badge</p>`}</section>
    <button type="button" class="btn primary vr-cta" id="vrPlay"${ok?'':' disabled'}>Play series</button>
    <button type="button" class="btn quiet vr-back" data-go="club">Edit lineup</button>`;
  }
@@ -392,33 +491,97 @@ window.vrRendering=false;
   const row=(i,who)=>`<tr><th scope="row">${esc(who)}</th>${cols.map(c=>`<td>${g.ln[i][c]??''}</td>`).join('')}<td class="vr-tot${(i===0)===R.won?' hi':''}">${g.s[i]}</td><td class="vr-tot">${g.h[i]}</td></tr>`;
   return `<div class="vr-score inn"><table aria-label="Line score"><thead><tr><th></th>${cols.map(c=>`<th scope="col">${c+1}</th>`).join('')}<th scope="col" class="vr-tot">R</th><th scope="col" class="vr-tot">H</th></tr></thead><tbody>${row(0,'You')}${row(1,name.split(' ').pop())}</tbody></table></div>`;
  }
+ const xpBar=(xp,L)=>L>=MAX_LV?100:Math.max(0,Math.min(100,Math.round((xp-LV_XP[L])/(LV_XP[L+1]-LV_XP[L])*100)));
+ // After every game: who earned XP, who leveled up or evolved, TMs to learn and dailies finished.
+ function xpHTML(X){
+  if(!X)return '';
+  const evo=X.rows.filter(r=>r.evo),list=[...X.rows.filter(r=>r.to>r.from),...X.rows.filter(r=>r.to<=r.from)];
+  const row=r=>{const m=card(r.id);return m?`<li class="${r.to>r.from?'up':''}">${tok(m)}<span><b>${esc(m.name)}</b><span class="vr-bar" aria-hidden="true"><i style="width:${xpBar(r.xp,r.to)}%"></i></span></span><em>+${r.x}</em><strong>${r.to>r.from?`Lv ${r.from} › ${r.to}`:`Lv ${r.to}`}</strong></li>`:''};
+  const tms=X.tms.map(n=>curOf(n)).filter(m=>m&&(pk(m).tmReady||0)>0);
+  return `${evo.map(r=>`<div class="vr-evo" role="status"><img src="${SPRITE_URL(r.evo.fromNum)}" alt=""><i aria-hidden="true">›</i><img src="${SPRITE_URL(r.evo.num)}" alt=""><b>${esc(r.evo.from)} evolved into ${esc(r.evo.to)}!</b></div>`).join('')}
+   ${tms.map(m=>`<button type="button" class="vr-tmready" data-tm="${root(m.num)}">${tok(m)}<span><b>${esc(m.name)} can learn a TM</b><small>Pick a stat to improve</small></span><em>›</em></button>`).join('')}
+   ${X.daily.length?`<p class="vr-dldone">${X.daily.map(t=>`<span>✓ ${esc(t)}</span>`).join('')}</p>`:''}
+   ${list.length?`<section class="vr-xp" aria-label="XP earned"><div class="vr-sec-h"><h3>XP</h3><span class="vr-label">${list.filter(r=>r.to>r.from).length} leveled up</span></div><ol class="vr-xpl">${list.slice(0,5).map(row).join('')}</ol>${list.length>5?`<details class="vr-xpmore"><summary>All ${list.length}</summary><ol class="vr-xpl">${list.slice(5).map(row).join('')}</ol></details>`:''}</section>`:''}`;
+ }
+ // The selected player on the club screen: level, XP to the next one, evolution and TM progress.
+ function pstrip(){
+  const id=ui.sel?.slot?S.lineup[ui.sel.slot]:ui.sel?.id,m=id&&mine(id);if(!m)return '';
+  const p=pk(m),L=lvOf(p.xp),e=evoAt(m),t=tmNext(m),ready=p.tmReady||0;
+  return `<div class="vr-ps">${tok(m)}<span class="vr-ps-in"><b>${esc(m.name)} <i>Lv ${L}</i></b><span class="vr-bar" aria-hidden="true"><i style="width:${xpBar(p.xp,L)}%"></i></span><small>${L>=MAX_LV?'Max level':`${LV_XP[L+1]-p.xp} XP to Lv ${L+1}`}${e?` · evolves at Lv ${e}`:''}</small><small>${ready?'TM ready':t?`TM at ${t.n} ${t.t}: ${t.v} / ${t.n}`:'Both TMs learned'}${p.tm?.length?` · ${p.tm.map(k=>TM_KIND[k][0]).join(', ')}`:''}</small></span>${ready?`<button type="button" class="btn primary sm" data-tm="${root(m.num)}">Learn TM</button>`:''}</div>`;
+ }
+ const TM_BOX={bat:x=>['OFF',x.off],glove:x=>['DEF',x.def],sp:x=>['SP',posOvr(x,'SP1')],rp:x=>['RP',posOvr(x,'RP1')]};
+ function tmHTML(){
+  const c=curOf(ui.tm),w=c&&mine(c.id);if(!w||!(pk(w).tmReady>0))return `<h2 class="vr-title">Learn a TM</h2><p class="vr-tip">Nothing to learn right now</p>`;
+  const opts=tmChoices(w).map(k=>{const n=focus(w,k,TM_PTS);setOverall(n);const [lab,a]=TM_BOX[k](w),[,b]=TM_BOX[k](n);return `<button type="button" class="vr-tmopt" data-tmk="${k}"><b>${TM_KIND[k][0]}</b><small>+${TM_PTS} ${TM_KIND[k][1]}</small><em>${lab} ${a} › ${b}</em></button>`}).join('');
+  return `<h2 class="vr-title">Learn a TM</h2><p class="vr-sub">${esc(w.name)} picks one. It's for good.</p><div class="vr-tmcard">${cardHTML(w,false,lvl(w))}</div><div class="vr-tmopts">${opts}</div>`;
+ }
+ function learnTM(k){
+  const c=curOf(ui.tm),w=c&&mine(c.id);if(!w||!tmChoices(w).includes(k))return;const p=pk(w);if(!(p.tmReady>0))return;
+  const n=focus(w,k,TM_PTS);setOverall(n);const [lab,a]=TM_BOX[k](w),[,b]=TM_BOX[k](n);
+  p.tm.push(k);p.tmReady--;ui.msg=`${esc(w.name)} learned ${TM_KIND[k][0]}: ${lab} ${a} › ${b}`;save();go('club');
+ }
+ function dailyHTML(){
+  const d=dailies();
+  return `<section class="panel vr-daily" aria-labelledby="vrDailyH"><div class="vr-sec-h"><h3 id="vrDailyH">Today</h3><span class="vr-label">${d.bonus?'Rare Candy earned':'All 3: Rare Candy'}</span></div>
+   <ol class="vr-dl">${d.ids.map(id=>{const x=dailyDef(id),v=d.p[id]||0,done=d.done.includes(id);return `<li class="${done?'done':''}"><span><b>${esc(x.t)}</b><span class="vr-bar" aria-hidden="true"><i style="width:${Math.round(v/x.goal*100)}%"></i></span></span><em>${done?`+${DAILY_COINS} ✓`:`${v} / ${x.goal}`}</em></li>`}).join('')}</ol></section>`;
+ }
+ const practiceLeft=()=>PRACTICE_DAY-(S.prDay?.day===day()?S.prDay.n:0);
+ // Someone near your level to practice against.
+ function sparring(role,n){
+  const me=clubRating(effective(slots()))||60,P=pool().filter(m=>(role==='pit'?roleOf(m)==='pit':roleOf(m)==='bat')&&Math.abs(m.ovr-me)<=6);
+  return shuffle((P.length>=n?P:pool()).slice(),rngFrom((Math.random()*2**32)>>>0)).slice(0,n);
+ }
+ function practiceHTML(){
+  const mode=ui.prMode||'bat',left=practiceLeft(),list=owned().filter(m=>roleOf(m)===mode).sort((a,b)=>b.ovr-a.ovr);
+  return `<h2 class="vr-title">Practice</h2><p class="vr-sub">${mode==='bat'?'3 at-bats. Tap to swing.':'Face 3 batters. Pick a pitch, aim, stop the meter.'} XP for the Pokémon you pick.</p>
+   <div class="seg vr-seg2" role="group" aria-label="Practice type"><button type="button" data-pr="bat" aria-pressed="${mode==='bat'}">Batting</button><button type="button" data-pr="pit" aria-pressed="${mode==='pit'}">Pitching</button></div>
+   <p class="vr-label vr-center">${left>0?`${left} left today`:'Done for today. Back tomorrow.'}</p>
+   <div class="vr-candies">${list.map(m=>{const p=pk(m),L=lvOf(p.xp),inLine=Object.values(S.lineup).includes(m.id);return `<button type="button" class="vr-cd" data-prm="${m.id}"${left>0?'':' disabled'}>${tok(m)}<span><b>${esc(m.name)}</b><small>Lv ${L} · ${L>=MAX_LV?'max':`${LV_XP[L+1]-p.xp} XP to Lv ${L+1}`}${inLine?'':' · bench'}</small></span><em>${mode==='bat'?m.off:m.pit}</em></button>`}).join('')||'<p class="vr-tip">No one for this yet</p>'}</div>`;
+ }
+ function practice(id){
+  const m=mine(id);if(!m||practiceLeft()<=0||!window.vrMini)return;const mode=ui.prMode||'bat';
+  const done=r=>{
+   S=load()||S;const t=r.results||[];let x=0;
+   if(mode==='bat')for(const k of t)x+=6+({'1B':12,'2B':18,'3B':22,HR:35,BB:8}[k]||0);
+   else for(const k of t)x+=6+(k==='OUT'?12:k==='K'?20:0);
+   S.prDay={day:day(),n:(S.prDay?.day===day()?S.prDay.n:0)+1};
+   const cur=curOf(m.num),g=cur&&giveXP(cur.id,x),dn=tickDaily({practice:1});save();
+   ui.msg=g?`${esc(m.name)} +${x} XP${g.evo?` · evolved into ${esc(g.evo.name)}!`:g.to>g.from?` · Lv ${g.to}`:''}${dn.length?` · Daily done: ${esc(dn[0])}`:''}`:'';
+   draw();page.scrollTop=0;
+  };
+  if(mode==='bat'){const p=sparring('pit',1)[0];window.vrMini.bat({batter:m,pitcher:p,abs:3,kicker:'Batting practice',title:`${m.name} vs ${p.name}`}).then(done)}
+  else{const b=sparring('bat',3);window.vrMini.pitch({pitcher:m,batters:b,kicker:'Pitching practice',title:`${m.name} on the mound`}).then(done)}
+ }
  function resultHTML(){
   const R=ui.result;
   if(R.exh){const g=R.results[0];return `<p class="vr-banner ${R.won?'w':'l'}"><small>Exhibition · ${esc(R.name)}</small><b>${R.won?'You win':'You lose'} ${g.me}–${g.opp}</b></p>
    ${inningsHTML(R,R.name)}${starHTML(R.mvp)}
    <div class="vr-tiles"><span class="vr-tile">${COIN}<b class="vr-cnt wide">+${R.coins}</b><small>COINS</small></span><span class="vr-tile"><b class="vr-big">${exhLeft()}</b><small>LEFT TODAY</small></span></div>
+   ${xpHTML(R.xp)}
    <button type="button" class="btn primary vr-cta" id="vrExh"${exhLeft()>0?'':' disabled'}>Play another</button><button type="button" class="btn quiet vr-back" data-go="earn">Back to Earn</button>`}
   const g=GYMS[R.n-1],nx=nextGym(),table=lineScore(R,g.leader);
-  if(!R.won)return `<p class="vr-banner l"><small>${g.town} Gym · lost ${R.l}–${R.w}</small><b>${esc(g.leader)} wins this one</b></p>${table}${starHTML(R.mvp)}
+  if(!R.won)return `<p class="vr-banner l"><small>${g.town} Gym · lost ${R.l}–${R.w}</small><b>${esc(g.leader)} wins this one</b></p>${table}${starHTML(R.mvp)}${xpHTML(R.xp)}
    <button type="button" class="btn primary vr-cta" id="vrRetry">Try again</button><button type="button" class="btn quiet vr-back" data-go="club">Edit your club</button>`;
   const rew=[`<span class="vr-tile">${COIN}<b class="vr-cnt wide">+${fmt(R.coins)}</b><small>COINS</small></span>`];
-  if(R.item)rew.push(`<span class="vr-tile">${ITEM_ICON[R.item]?itemImg(ITEM_ICON[R.item]):`<img class="pk" src="pack-foil-v6.webp" alt="">`}<b class="vr-cnt">${R.item==='candy2'?2:1}</b><small>${R.item==='candy2'?'RARE CANDY':ITEM_NAME[R.item].toUpperCase()}</small></span>`);
+  if(R.item)rew.push(`<span class="vr-tile">${ITEM_ICON[R.item]?itemImg(ITEM_ICON[R.item]):`<img class="pk" src="${PACK_ART(S.region)}" alt="">`}<b class="vr-cnt">${R.item==='candy2'?2:1}</b><small>${R.item==='candy2'?'RARE CANDY':ITEM_NAME[R.item].toUpperCase()}</small></span>`);
   return `<p class="vr-victory">Victory!</p><p class="vr-label vr-center">${g.town} Gym · won ${R.w}–${R.l}</p>
    ${R.first?`<div class="vr-badgewrap">${badgeSVG(g)}<b class="vr-title">${g.badge} Badge</b></div>`:''}
    ${table}${starHTML(R.mvp)}
    <div class="vr-tiles">${rew.join('')}</div>
+   ${xpHTML(R.xp)}
    ${nx&&R.first?`<button type="button" class="panel vr-next sm" data-gym="${nx.n}" style="--gc:${TYPE_COLORS[nx.types[0]]}"><span class="vr-next-in"><span class="vr-label">NEXT · GYM ${nx.n} / 8</span><b class="vr-title">${nx.town} Gym</b><span class="vr-sub">${esc(nx.leader)} · ${types(nx)}</span></span></button>`:''}
    <button type="button" class="btn primary vr-cta" data-go="home">Back to Victory Road</button>`;
  }
+ // Rare Candy is one level: enough XP to reach the next one, which can set off an evolution.
  function candyList(){
-  const out=[];for(const m of owned())for(const k of kidsOf(m.num))out.push({m,k,next:evolved(m,k)});
-  return out.sort((a,b)=>(b.next.ovr-b.m.ovr)-(a.next.ovr-a.m.ovr));
+  const out=[];for(const m of owned()){const L=lvl(m);if(L>=MAX_LV)continue;const need=LV_XP[L+1]-pk(m).xp,pv=xpPreview(m,need);out.push({m,need,L,next:withTM(pv.m),evo:pv.evo})}
+  return out.sort((a,b)=>!!b.evo-!!a.evo||(b.next.ovr-b.m.ovr)-(a.next.ovr-a.m.ovr)||b.m.ovr-a.m.ovr);
  }
  function candyHTML(){
   const list=candyList(),pick=ui.candy;
-  return `<div class="vr-sec-h"><h2 class="vr-title">Rare Candy</h2><span class="vr-label">${S.candy} left</span></div>
-   <div class="vr-candies" role="radiogroup" aria-label="Choose a card to evolve">${list.map(x=>{const on=pick&&pick.id===x.m.id&&pick.k===x.k;return `<button type="button" role="radio" aria-checked="${!!on}" class="vr-cd${on?' on':''}" data-cid="${x.m.id}" data-k="${x.k}">${tok(x.m)}<span><b>${esc(x.m.name)} › ${esc(x.next.name)}</b><small>${x.m.ovr} › ${x.next.ovr}</small></span><em>+${x.next.ovr-x.m.ovr}</em></button>`}).join('')||'<p class="vr-tip">No cards can evolve right now</p>'}</div>
-   <button type="button" class="btn primary vr-cta" id="vrUseCandy"${pick&&S.candy?'':' disabled'}>${pick?`Evolve ${esc(card(pick.id)?.name||'')}`:'Choose a card'}</button>`;
+  return `<div class="vr-sec-h"><h2 class="vr-title">Rare Candy</h2><span class="vr-label">${S.candy} left</span></div><p class="vr-sub">+1 level for one Pokémon</p>
+   <div class="vr-candies" role="radiogroup" aria-label="Choose a Pokémon">${list.map(x=>{const on=pick&&pick.id===x.m.id;return `<button type="button" role="radio" aria-checked="${!!on}" class="vr-cd${on?' on':''}" data-cid="${x.m.id}">${tok(x.m)}<span><b>${esc(x.m.name)}${x.evo?` › ${esc(x.evo.name)}`:''}</b><small>Lv ${x.L} › ${x.L+1}${x.evo?' · evolves':''}</small></span><em>${x.next.ovr>x.m.ovr?`+${x.next.ovr-x.m.ovr}`:''}</em></button>`}).join('')||'<p class="vr-tip">Every Pokémon is Lv 10</p>'}</div>
+   <button type="button" class="btn primary vr-cta" id="vrUseCandy"${pick&&S.candy?'':' disabled'}>${pick?`Give it to ${esc(card(pick.id)?.name||'')}`:'Choose a Pokémon'}</button>`;
  }
  // ---------- packs: tear, reveal, choose ----------
  function wireTear(){
@@ -428,7 +591,7 @@ window.vrRendering=false;
  }
  function reveal(){if(!S.pending)return;openReveal({ids:S.pending.ids.slice(),vr:{spread}})}
  function spread(el){const p=S.pending;if(!p){closeReveal();draw();return}if(p.kind==='starter')starterSpread(el,p);else keepSpread(el,p)}
- const FLAG={new:['new','New'],train:['dupe','Train +2'],family:['dupe','Train +1'],evolve:['evo','Evolves'],maxed:['dull','Maxed'],sibling:['dull','Same family']};
+ const FLAG={new:['new','New'],train:['dupe',`+${XP_DUPE} XP`],family:['dupe',`+${XP_FAMILY} XP`],evolve:['evo','Evolves'],maxed:['dull','Maxed'],sibling:['dull','Same family']};
  function starterSpread(el,p){
   const pl=starterPlan(p.ids),no=STARTER_PACKS-S.starterLeft+1;
   el.innerHTML=`<div class="rv-top"><span class="rv-count">${S.bonus>0?'Bonus pack':`Pack ${no} of ${STARTER_PACKS}`}</span><span class="vr-rvcoins">${COIN}${fmt(S.coins)}</span></div>
@@ -455,9 +618,9 @@ window.vrRendering=false;
   if(x.kind==='train'||x.kind==='family'||x.kind==='evolve'){
    const T={};for(const s in L)T[s]=L[s]===x.o.id?x.next.id:L[s];const c=club(T),g=Math.max(c-base,0)+.5;
    if(x.kind==='evolve')return {gain:g,tone:'up',main:`${x.o.name} › ${x.next.name}`,sub:c>base?`Evolves · Club ${base} › ${c}`:`Evolves to ${x.next.ovr}`};
-   return {gain:g,tone:'up',main:`${x.o.name} ${x.o.ovr} › ${x.next.ovr}`,sub:c>base?`Trains · Club ${base} › ${c}`:'Trains your card'};
+   return {gain:g,tone:'up',main:`${x.o.name} +${x.xp} XP`,sub:x.evo?`Evolves into ${x.evo.name}`:x.to>x.from?`Lv ${x.from} › ${x.to}${c>base?` · Club ${base} › ${c}`:''}`:`Lv ${x.from} · ${Math.max(0,LV_XP[x.from+1]-pk(x.o).xp-x.xp)} XP to Lv ${x.from+1}`};
   }
-  return {gain:-1,tone:'sell',main:`Sells for ${QUICK[tierOf(x.m)]}`,sub:x.kind==='maxed'?`${x.o.name} is maxed`:`You have ${x.o.name}`};
+  return {gain:-1,tone:'sell',main:`Sells for ${QUICK[tierOf(x.m)]}`,sub:x.kind==='maxed'?`${x.o.name} is Lv ${MAX_LV}`:`You have ${x.o.name}`};
  }
  // Swipe carousel: transform-only, so it stays smooth on phones.
  let carRO=null;
@@ -518,15 +681,15 @@ window.vrRendering=false;
   kb.onclick=()=>{const i=car.at,x=xs[i];if(!keepable(x))return;
    if(x.kind==='new'&&!(bench().length<BENCH_MAX||Object.keys(S.lineup).length<16)){release(i);return}
    finishKeep(x,all-sells[i],null)};
-  const rod=el.querySelector('#vrRod');if(rod)rod.onclick=()=>{if(!S.rods)return;S.rods--;p.ids=drawPack('store');save();closeReveal();ui.view='packs';draw();page.scrollTop=0};
+  const rod=el.querySelector('#vrRod');if(rod)rod.onclick=()=>{if(!S.rods)return;S.rods--;p.ids=drawPack('store',p.region??S.region);save();closeReveal();ui.view='packs';draw();page.scrollTop=0};
   el.querySelector('#vrSellAll').onclick=()=>finishKeep(null,all,null);
   el.querySelector('#vrCar').focus({preventScroll:true});
  }
  function finishKeep(pick,coins,release){
   if(release){const r=card(release);if(r)S.coins+=QUICK[tierOf(r)];removeCard(release)}
   if(pick)applyOutcome(pick);
-  S.coins+=coins;bump('packs');S.pending=null;
-  ui.msg=!pick?`Sold for ${coins} coins`:pick.kind==='new'?`${esc(pick.m.name)} joined your bench · +${coins} coins`:pick.kind==='evolve'?`${esc(pick.o.name)} evolved into ${esc(pick.next.name)} · +${coins} coins`:`${esc(pick.o.name)} is now ${pick.next.ovr} · +${coins} coins`;
+  S.coins+=coins;bump('packs');S.pending=null;const dn=tickDaily({pack:1});
+  ui.msg=(!pick?`Sold for ${coins} coins`:pick.kind==='new'?`${esc(pick.m.name)} joined your bench · +${coins} coins`:pick.kind==='evolve'?`${esc(pick.o.name)} evolved into ${esc(pick.next.name)} · +${coins} coins`:`${esc(pick.o.name)} +${pick.xp} XP${pick.evo?` · evolved into ${esc(pick.evo.name)}`:pick.to>pick.from?` · Lv ${pick.to}`:''} · +${coins} coins`)+(dn.length?` · Daily done: ${esc(dn[0])}`:'');
   carRO?.disconnect();carRO=null;ui.view=pick?.kind==='new'?'club':'home';
   save();closeReveal();draw();page.scrollTop=0;
  }
@@ -548,7 +711,7 @@ window.vrRendering=false;
  // ---------- games ----------
  function playGym(g){
   const me=effective(slots());if(!full(me))return;
-  window.playGymSeries?.({team:g.leader,slots:gymClub(g),mySlots:me,device:'gym'+g.n},{bestOf:5,home:HOME5,title:`${g.town} Gym · Best of 5`,onEnd:res=>finishSeries(g,res)});
+  window.playGymSeries?.({team:g.leader,slots:gymClub(g),mySlots:me,device:'gym'+g.n},{bestOf:5,home:HOME5,clutch:true,title:`${g.town} Gym · Best of 5`,onEnd:res=>finishSeries(g,res)});
  }
  function finishSeries(g,res){
   S=load()||S;
@@ -559,21 +722,22 @@ window.vrRendering=false;
    coins=first?g.coins:Math.round(g.coins*REMATCH);S.coins+=coins;
    if(first){S.badges.push(g.n);item=g.item;if(item==='rod')S.rods++;else if(item==='candy')S.candy++;else if(item==='candy2')S.candy+=2;else if(item==='pack')S.free++}
   }
-  save();ui.result={n:g.n,won:res.won,w:res.w,l:res.l,results:res.results,first,coins,item,mvp:res.mvp};go('result');
+  const xp=awardGame(res,GYM_XP);
+  save();ui.result={n:g.n,won:res.won,w:res.w,l:res.l,results:res.results,first,coins,item,mvp:res.mvp,xp};go('result');
  }
  function playExh(){
   if(exhLeft()<=0||!full(slots()))return;
   const o=exhClub();if(!o.slots)return;
-  window.playGymSeries?.({team:o.name,slots:o.slots,mySlots:effective(slots()),device:'exh'},{bestOf:1,home:[Math.random()<.5],title:`Exhibition · ${o.name}`,onEnd:res=>{
+  window.playGymSeries?.({team:o.name,slots:o.slots,mySlots:effective(slots()),device:'exh'},{bestOf:1,home:[Math.random()<.5],clutch:true,title:`Exhibition · ${o.name}`,onEnd:res=>{
    S=load()||S;const coins=res.won?EXH_WIN:EXH_LOSS;S.coins+=coins;bump('exh');if(res.won)bump('exhWon');
-   S.exhDay={day:day(),n:(S.exhDay?.day===day()?S.exhDay.n:0)+1};save();
-   ui.result={exh:true,name:o.name,won:res.won,w:res.w,l:res.l,results:res.results,coins,box:res.box,mvp:res.mvp};go('result');
+   S.exhDay={day:day(),n:(S.exhDay?.day===day()?S.exhDay.n:0)+1};const xp=awardGame(res,1);save();
+   ui.result={exh:true,name:o.name,won:res.won,w:res.w,l:res.l,results:res.results,coins,box:res.box,mvp:res.mvp,xp};go('result');
   }});
  }
  function useCandy(){
-  const c=ui.candy;if(!c||!S.candy)return;const m=card(c.id);if(!m)return;
-  const next=evolved(m,c.k);swapId(m.id,next.id);S.candy--;bump('evolved');ui.candy=null;
-  ui.msg=`${esc(m.name)} evolved into ${esc(next.name)}: ${m.ovr} › ${next.ovr}.`;save();go('home');
+  const c=ui.candy;if(!c||!S.candy)return;const m=card(c.id);if(!m||!S.cards.includes(m.id))return;const L=lvl(m);if(L>=MAX_LV)return;
+  const r=giveXP(m.id,LV_XP[L+1]-pk(m).xp);S.candy--;ui.candy=null;
+  ui.msg=r.evo?`${esc(m.name)} reached Lv ${r.to} and evolved into ${esc(r.evo.name)}`:`${esc(m.name)} is now Lv ${r.to}`;save();go('home');
  }
  function wire(){
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
@@ -588,11 +752,12 @@ window.vrRendering=false;
   page.querySelectorAll('[data-vrslot]').forEach(b=>b.onclick=()=>tapSlot(b.dataset.vrslot));
   page.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>tapBench(+b.dataset.bench));
   page.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{const m=MISSIONS.find(x=>x.id===b.dataset.claim);if(!m||S.claimed.includes(m.id)||m.v()<m.goal)return;S.claimed.push(m.id);give(m.rw);save();draw()});
-  page.querySelectorAll('[data-cid]').forEach(b=>b.onclick=()=>{ui.candy={id:+b.dataset.cid,k:+b.dataset.k};draw()});
+  page.querySelectorAll('[data-cid]').forEach(b=>b.onclick=()=>{ui.candy={id:+b.dataset.cid};draw()});
   on('vrAuto',()=>{S.lineup={...bestLineup().L};ui.sel=null;save();draw()});
   on('vrRelease',()=>{const id=ui.sel?.id,m=id&&card(id);if(!m)return;S.coins+=QUICK[tierOf(m)];removeCard(id);ui.sel=null;save();draw()});
-  on('vrBuy',()=>{if(S.pending||S.coins<PACK_PRICE)return;S.coins-=PACK_PRICE;S.pending={kind:'store',ids:drawPack('store')};save();draw()});
-  on('vrFree',()=>{if(S.pending||S.free<1)return;S.free--;S.pending={kind:'free',ids:drawPack('store')};save();draw()});
+  on('vrBuy',()=>{if(S.pending||S.coins<PACK_PRICE)return;const r=ui.packRegion??S.region;S.coins-=PACK_PRICE;S.pending={kind:'store',ids:drawPack('store',r),region:r};save();draw()});
+  on('vrFree',()=>{if(S.pending||S.free<1)return;const r=ui.packRegion??S.region;S.free--;S.pending={kind:'free',ids:drawPack('store',r),region:r};save();draw()});
+  page.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{ui.packRegion=+b.dataset.rg;draw()});
   on('vrDaily',()=>{if(!dailyReady())return;const streak=S.daily?.day===yesterday()?S.daily.streak+1:1;S.daily={day:day(),streak};S.free++;const rod=streak%7===0;if(rod)S.rods++;ui.msg=`Daily pack added${rod?' plus a Super Rod for a 7-day streak':''}. Open it in Packs.`;save();go('home')});
   on('vrExh',playExh);
   on('vrAllM',()=>{ui.allMissions=!ui.allMissions;draw()});
@@ -600,6 +765,10 @@ window.vrRendering=false;
   on('vrUseCandy',useCandy);
   on('vrPlay',()=>playGym(GYMS[ui.gym-1]));
   on('vrRetry',()=>go('gym'));
+  page.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{ui.tm=+b.dataset.tm;go('tm')});
+  page.querySelectorAll('[data-tmk]').forEach(b=>b.onclick=()=>learnTM(b.dataset.tmk));
+  page.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{ui.prMode=b.dataset.pr;draw()});
+  page.querySelectorAll('[data-prm]').forEach(b=>b.onclick=()=>practice(+b.dataset.prm));
   wireTear();
  }
 
@@ -625,7 +794,7 @@ window.vrRendering=false;
   return v;
  };
  // Tuning hook, only with ?vrdebug in the address.
- if(/vrdebug/.test(location.search))window.__vr={chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
+ if(/vrdebug/.test(location.search))window.__vr={state:()=>S,giveXP:(id,x)=>{const r=giveXP(id,x);save();return r},lvl:id=>lvl(card(id)),reload:()=>{S=load();draw()},chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
  chip();
  // Left the app on the Road tab: come back to it.
  if(store.get(TAB)==='road')setTimeout(open,0);

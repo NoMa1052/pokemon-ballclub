@@ -46,13 +46,14 @@ const Ballgame=(()=>{
  }
  function finish(g){g.done=true;g.winner=g.score[0]>g.score[1]?0:1}
  // One plate appearance. Returns what happened so a screen can show it.
- function step(g){
+ // force: a result decided elsewhere (a clutch at-bat you played yourself) instead of the dice.
+ function step(g,force){
   if(g.done)return null;
   const bs=g.half,fs=1-bs,bt=g.teams[bs],ft=g.teams[fs],f=g.pit[fs],b=bt.order[g.idx[bs]%9],p=f.cur;
   g.idx[bs]++;
   const over=p===f.sp?Math.max(0,f.bf-(f.limit-5)):0,fat=over?.3+.09*over:0;
   if(p===f.sp)f.bf++;
-  const o=pa(b,p,ft.defZ,fat,g.r),B=g.bases,scored=[];
+  const o=force||pa(b,p,ft.defZ,fat,g.r),B=g.bases,scored=[];
   let text='',out=false,dp=false;
   const name=b.m.name.replace(/^Shiny /,'');
   if(o==='K'){out=true;p.g.k++;b.g.k++;b.ser.k++;text=`${name} strikes out`}

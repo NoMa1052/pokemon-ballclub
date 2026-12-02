@@ -47,10 +47,12 @@
   ${topic('Victory Road',list([
    'Open the <b>Road</b> tab and sign in. Your club saves to your account.',
    'Pick a region and a starter, then open 4 starter packs. You keep every card from those.',
-   'After that, keep <b>1 card per pack</b>. The other 4 sell for coins. A Super Rod swaps the pack first.',
-   'Your club is 16 players plus a 6-player bench. Release a bench player to make room.',
+   'After that, pick a <b>region pack</b> and keep <b>1 card</b>. The other 4 sell for coins. A Super Rod swaps the pack first.',
+   '<b>Levels</b>: every game gives XP to the Pokémon who played, more for hits, homers and strikeouts. Each level is +1 to every rating. Basic forms evolve at Lv 5, middle forms at Lv 9.',
+   '<b>TMs</b>: a hitter\'s first 10 hits and a pitcher\'s first 15 strikeouts each unlock a TM, then a second one later. You pick the stat it improves.',
+   '<b>Clutch</b>: late in a close game you can take the at-bat or pitch to the batter yourself. <b>Practice</b> (3 a day) earns XP for anyone, bench included.',
    '<b>Chemistry</b>: teammates who share a type or a region boost each other, up to +6 each.',
-   'Beat the 8 Kanto gyms in best-of-5 series. Earn more coins with the daily pack, exhibitions, missions and draft seasons.']))}
+   'Beat the 8 Kanto gyms in best-of-5 series. Earn coins with daily missions, the daily pack, exhibitions, missions and draft seasons.']))}
   ${topic('Legendaries and shinies',`<div class="help-duo">${leg?`<figure>${tok(leg)}<figcaption>Legendary</figcaption></figure>`:''}${shiny?`<figure class="sh">${tok(shiny)}<figcaption>Shiny</figcaption></figure>`:''}</div>`+list([
    '<b>Legendary</b>: a pack can hold a rare sixth card. One on your roster adds +1 team rating. More do not stack.',
    '<b>Shiny</b>: a rare version with boosted stats.',

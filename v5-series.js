@@ -236,9 +236,45 @@
     const k=g.inning+'-'+g.half;if(S.asked!==k){S.asked=k;ask();return}
    }
   }
+  if(S.opts?.clutch&&window.vrMini){const c=clutchSpot(g);if(c){S.clutchAsked=S.clutchAsked||{};const k=S.no+':'+c.mode;if(!S.clutchAsked[k]){S.clutchAsked[k]=1;askClutch(c);return}}}
   const ev=Ballgame.step(g);paint(ev);call(ev);
   const base=ev.runs?1300:ev.out?260:480,extra=ev.endHalf?250:0;
   timer=setTimeout(tick,(base+extra)/(S.fast?3.2:1));
+ }
+ // Clutch moments (Victory Road): late in a close game you can take the at-bat or pitch to the batter yourself.
+ // Once per game for each: batting with a runner in scoring position or down to the last chance, pitching to protect a late lead.
+ function clutchSpot(g){
+  if(g.inning<7)return null;
+  const bs=g.half,diff=g.score[S.side]-g.score[1-S.side],B=g.bases,risp=!!(B[1]||B[2]),on=B.some(Boolean);
+  const b=g.teams[bs].order[g.idx[bs]%9],p=g.pit[1-bs].cur;if(!b?.m?.num||!p?.m?.num&&bs===S.side)return null;
+  if(bs===S.side){if(diff>=-3&&diff<=1&&(risp||g.inning>=9&&diff<=0))return {mode:'bat',b,p,diff}}
+  else if(g.inning>=8&&diff>=0&&diff<=3&&(on||g.inning>=9)&&p.m?.num)return {mode:'pitch',b,p,diff};
+  return null;
+ }
+ function spotText(g,diff){
+  const B=g.bases.map(Boolean),n=B.filter(Boolean).length,names=['1st','2nd','3rd'].filter((x,i)=>B[i]);
+  const bases=n===3?'Bases loaded':n===0?'Bases empty':`Runner${n>1?'s':''} on ${names.join(' and ')}`;
+  return `${g.half?'Bot':'Top'} ${ord(g.inning)} · ${g.outs} out${g.outs===1?'':'s'} · ${bases} · ${diff<0?'down '+(-diff):diff>0?'up '+diff:'tied'}`;
+ }
+ function askClutch(c){
+  const g=S.game,box=$('bgPrompt'),bat=c.mode==='bat',who=bat?c.b.m:c.p.m,sub=spotText(g,c.diff);
+  box.hidden=false;
+  box.innerHTML=`<h4>${bat?'Clutch at-bat':'Clutch pitch'}</h4><p>${esc(sub)}. ${bat?`<b>${esc(short(c.b.m))}</b> is up against ${esc(short(c.p.m))}.`:`<b>${esc(short(c.p.m))}</b> faces ${esc(short(c.b.m))}.`}</p><div><button type="button" class="btn" id="bgCl0">${bat?'Let him hit':'Let him pitch'}</button><button type="button" class="btn primary" id="bgCl1">${bat?'Take the at-bat':'Pitch to him'}</button></div>`;
+  const resume=ev=>{box.hidden=true;box.innerHTML='';if(ev){paint(ev);call(ev)}timer=setTimeout(tick,ev?(ev.runs?1300:600):350)};
+  $('bgCl0').onclick=()=>resume(null);
+  $('bgCl1').onclick=()=>{
+   const o={kicker:bat?'Clutch at-bat':'Clutch pitch',title:`${short(c.b.m)} vs ${short(c.p.m)}`,sub,allowSim:true};
+   const run=bat?window.vrMini.bat({...o,batter:c.b.m,pitcher:c.p.m}):window.vrMini.pitch({...o,pitcher:c.p.m,batters:[c.b.m]});
+   run.then(r=>{
+    if(!S||S.game!==g)return;
+    if(!r?.type)return resume(null);
+    const ev=Ballgame.step(g,r.type);
+    const ok=bat?(['1B','2B','3B','HR','BB'].includes(r.type)||ev.runs>0):(r.type==='K'||r.type==='OUT')&&!ev.runs;
+    S.clutch=(S.clutch||[]).concat({id:who.id,ok,mode:c.mode,type:r.type});
+    resume(ev);
+   });
+  };
+  $('bgCl1').focus({preventScroll:true});
  }
 
  // ---------- after the game ----------
@@ -259,7 +295,7 @@
   stop();
   // Gym series (Victory Road) hand the result back instead of showing the rival screen.
   if(S.opts?.onEnd){const cb=S.opts.onEnd,m=S.mine.order.reduce((a,b)=>(b.ser.h+2*b.ser.hr+1.5*b.ser.rbi)>(a.ser.h+2*a.ser.hr+1.5*a.ser.rbi)?b:a);
-   const res={won:S.w>S.l,w:S.w,l:S.l,results:S.results.slice(),box:S.box||null,mvp:{m:m.m,name:short(m.m),line:`${m.ser.h} for ${m.ser.ab}${m.ser.hr?`, ${m.ser.hr} HR`:''}${m.ser.rbi?`, ${m.ser.rbi} RBI`:''}`}};leave();cb(res);return}
+   const res={won:S.w>S.l,w:S.w,l:S.l,results:S.results.slice(),box:S.box||null,clutch:S.clutch||[],bat:S.mine.order.map(b=>({id:b.m.id,ab:b.ser.ab,h:b.ser.h,hr:b.ser.hr,rbi:b.ser.rbi,r:b.ser.r,bb:b.ser.bb})),mvp:{m:m.m,name:short(m.m),line:`${m.ser.h} for ${m.ser.ab}${m.ser.hr?`, ${m.ser.hr} HR`:''}${m.ser.rbi?`, ${m.ser.rbi} RBI`:''}`}};leave();cb(res);return}
   strip();
   const won=S.w>S.l,key=S.rival.device+'|'+S.rival.team,all=book(),rec=all[key]||{team:S.rival.team,w:0,l:0};
   const fresh=!S.saved;
