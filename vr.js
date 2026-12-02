@@ -320,9 +320,9 @@ window.vrRendering=false;
  }
  window.openVR=open;window.closeVR=close;
  const go=v=>{ui.view=v;ui.sel=null;ui.keep=null;draw();page.scrollTop=0};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':'home')});
  document.addEventListener('ballclub-signed-in',()=>{S=load();if(!page.hidden)draw();chip()});
- document.addEventListener('pbc-vr-synced',()=>{S=load();if(!page.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
+ document.addEventListener('pbc-vr-synced',()=>{const was=JSON.stringify(S);S=load();if(JSON.stringify(S)!==was&&!page.hidden&&!revealEl&&!document.getElementById('series'))draw();chip()});
 
  const dash=(n,on)=>`<div class="vr-dash" style="--n:${n}" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join('')}</div>`;
  const stepHTML=(label,n,of)=>`<div class="vr-step"><b>${label}</b>${n!=null?`<strong>${n}</strong><span>/ ${of}</span>`:''}</div>`;
@@ -377,11 +377,11 @@ window.vrRendering=false;
   return `<div class="vr-open">
    <div class="vr-scene" aria-hidden="true"></div>
    <div class="vr-rail" role="radiogroup" aria-label="${REGIONS[ui.region]} starters">${list.map((n,i)=>`<button type="button" role="radio" aria-checked="${n===ui.pick}" aria-label="Poké Ball ${i+1}" class="vr-pball${n===ui.pick?' open':''}${n===ui.pick&&pop?' pop':''}" data-st="${n}" style="--x:${BALL_POS[i]};--d:${(i*.6).toFixed(1)}s"><span></span></button>`).join('')}</div>
-   <div class="vr-ocatch" id="vrRegCatch" hidden></div>
+   <div class="vr-ocatch" id="vrRegCatch"${ui.regOpen?'':' hidden'}></div>
    <button type="button" class="vr-obk" id="vrOpenBack" aria-label="Back to the draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
    <header class="vr-ohead"><img src="logo.webp" alt="Pokémon Ballclub" class="vr-ologo"><h1 class="vr-otitle">Victory Road</h1>
-    <div class="vr-oregwrap"><button type="button" class="vr-oreg" id="vrRegBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="vrRegMenu"><span>Change region</span><b>${REGIONS[ui.region]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
-     <div class="vr-oregmenu" id="vrRegMenu" role="listbox" aria-label="Region" hidden>${REGIONS.map((r,i)=>`<button type="button" role="option" aria-selected="${i===ui.region}" data-rg2="${i}"><b>${r}</b><small>Gen ${i+1}</small></button>`).join('')}</div></div></header>
+    <div class="vr-oregwrap"><button type="button" class="vr-oreg" id="vrRegBtn" aria-haspopup="listbox" aria-expanded="${!!ui.regOpen}" aria-controls="vrRegMenu"><span>Change region</span><b>${REGIONS[ui.region]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+     <div class="vr-oregmenu" id="vrRegMenu" role="listbox" aria-label="Region"${ui.regOpen?'':' hidden'}>${REGIONS.map((r,i)=>`<button type="button" role="option" aria-selected="${i===ui.region}" data-rg2="${i}"><b>${r}</b><small>Gen ${i+1}</small></button>`).join('')}</div></div></header>
    <div class="vr-obox"><b>Choose your first teammate</b><span>Tap a Poké Ball to see who's inside.</span></div>
    ${m?starterSheet(m,pop):''}</div>`;
  }
@@ -792,8 +792,8 @@ window.vrRendering=false;
   {const btn=$('vrRegBtn'),menu=$('vrRegMenu');
    if(btn&&menu){
     const opts=[...menu.querySelectorAll('[role=option]')];
-    const catcher=$('vrRegCatch'),shut=f=>{menu.hidden=true;catcher.hidden=true;btn.setAttribute('aria-expanded','false');if(f)btn.focus()};
-    const show=()=>{menu.hidden=false;catcher.hidden=false;btn.setAttribute('aria-expanded','true');opts[ui.region]?.focus()};catcher.onclick=()=>shut();
+    const catcher=$('vrRegCatch'),shut=f=>{ui.regOpen=false;menu.hidden=true;catcher.hidden=true;btn.setAttribute('aria-expanded','false');if(f)btn.focus()};
+    const show=()=>{ui.regOpen=true;menu.hidden=false;catcher.hidden=false;btn.setAttribute('aria-expanded','true');opts[ui.region]?.focus()};catcher.onclick=()=>shut();
     btn.onclick=()=>menu.hidden?show():shut();
     opts.forEach((o,i)=>o.onclick=e=>{const kb=!e.detail;shut(kb);if(i!==ui.region){ui.region=i;ui.pick=null;ui.pop=null;draw();if(kb)$('vrRegBtn')?.focus()}});
     menu.onkeydown=e=>{const i=opts.indexOf(document.activeElement);
@@ -802,7 +802,7 @@ window.vrRendering=false;
      else if(e.key==='Escape'){e.stopPropagation();shut(true)}
      else if(e.key==='Tab')shut()};
    }}
-  on('vrOpenBack',close);
+  on('vrOpenBack',()=>{ui.regOpen=false;close()});
   page.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const n=+b.dataset.st;ui.pick=n;ui.pop=n;draw();setTimeout(()=>{if(ui.pop===n)ui.pop=null},1500)});
   {const no=$('vrNotThis'),sh=page.querySelector('.vr-sheet');const back=e=>{const n=ui.pick;ui.pick=null;ui.pop=null;draw();if(e&&!e.detail)page.querySelector(`[data-st="${n}"]`)?.focus({preventScroll:true})};if(no)no.onclick=back;if(sh)sh.onclick=e=>{if(e.target===sh)back()}}
   fitStarter();
