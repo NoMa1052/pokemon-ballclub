@@ -341,6 +341,7 @@ window.vrRendering=false;
    else if(ui.field)body=parkHTML();
    else if(S.pending?.kind==='starter'||S.starterLeft>0){ui.field=parkIdle();body=parkHTML()}
    else{ready=true;
+    {const was=JSON.stringify(S.lineup);fillRotation();if(JSON.stringify(S.lineup)!==was)save()}
     if(S.pending&&ui.view!=='packs')ui.view='packs';
     body=ui.view==='club'?clubHTML():ui.view==='packs'?packsHTML():ui.view==='gyms'?gymsHTML():ui.view==='earn'?earnHTML():ui.view==='gym'?gymHTML(GYMS[ui.gym-1]):ui.view==='result'&&ui.result?resultHTML():ui.view==='candy'?candyHTML():ui.view==='tm'?tmHTML():ui.view==='practice'?practiceHTML():ui.view==='options'?optionsHTML():homeHTML();
    }
@@ -457,6 +458,7 @@ window.vrRendering=false;
   else if(a.slot){if(t.id)S.lineup[a.slot]=t.id;else if(S.lineup[a.slot]&&bench().length<BENCH_MAX)delete S.lineup[a.slot];else return false}
   else if(a.id&&t.slot)S.lineup[t.slot]=a.id;
   else return false;
+  fillRotation();
   if(ui.field){Object.assign(ui.field,{prev:before,settled:true});S.manual=true}else ui.hprev=before;
   save();return true;
  }
@@ -470,7 +472,9 @@ window.vrRendering=false;
   draw();
  }
  // The rotation always fills from SP1. A lineup the player arranged keeps its spots; new teammates only fill open ones.
- function fillRotation(L=S.lineup){const R=['SP1','SP2','SP3','SP4','SP5'],ids=R.map(x=>L[x]).filter(Boolean);R.forEach((x,i)=>{if(ids[i])L[x]=ids[i];else delete L[x]});return L}
+ function fillRotation(L=S.lineup){
+  const by=(k)=>(a,b)=>posOvr(mine(b),k)-posOvr(mine(a),k),put=(R,ids)=>R.forEach((x,i)=>{if(ids[i])L[x]=ids[i];else delete L[x]});
+  const R=['SP1','SP2','SP3','SP4','SP5'],P=['RP1','RP2'];put(R,R.map(x=>L[x]).filter(Boolean).sort(by('SP1')));put(P,P.map(x=>L[x]).filter(Boolean).sort(by('RP1')));return L}
  const parkBest=()=>{const L=fillRotation({...bestLineup().L});return {L,score:clubRating(effective(toSlots(L)))}};
  function fillHoles(){
   const used=new Set(Object.values(S.lineup));let pool=owned().filter(m=>!used.has(m.id));
@@ -639,7 +643,7 @@ window.vrRendering=false;
    <div class="pen vrp" style="grid-template-columns:4fr 2fr"><div class="pengrp rot"><div class="penhead"><b>Rotation</b></div><div class="staff vrs" style="grid-template-columns:repeat(4,minmax(0,1fr))">${['SP2','SP3','SP4','SP5'].map(s=>tagHTML(sl,eff,per,s)).join('')}</div></div><div class="pengrp bull"><div class="penhead"><b>Bullpen</b></div><div class="staff vrb" style="grid-template-columns:repeat(2,minmax(0,1fr))">${['RP1','RP2'].map(s=>tagHTML(sl,eff,per,s)).join('')}</div></div></div>`;
  }
  // Club: every card, swipe through them in lineup order (field, rotation, bullpen, bench), in the dugout.
- function clubList(){const sl=slots(),out=[];for(const x of [...FIELD_SLOTS,'SP1','SP2','SP3','SP4','SP5','RP2','RP1'])if(sl[x])out.push({m:sl[x],slot:x});for(const m of bench())out.push({m:mine(m.id),slot:null});return out}
+ function clubList(){const sl=slots(),out=[];for(const x of [...orderSlots(),'SP1','SP2','SP3','SP4','SP5','RP1','RP2'])if(sl[x])out.push({m:sl[x],slot:x});for(const m of bench())out.push({m:mine(m.id),slot:null});return out}
  function clubInfo(x){
   const m=x.m,p=pk(m),L=lvOf(p.xp),e=evoAt(m),t=tmNext(m),ready=p.tmReady||0,per=x.slot?chemistry(slots()).per[x.slot]||0:0;
   return `<p class="vr-cpos">${x.slot?`<b>${parkLbl(x.slot)}</b> ${SLOT_NAME[x.slot]}<strong>${posOvr(m,x.slot)}</strong>`:`<b>Bench</b> Best at ${m.hspot}<strong>${m.ovr}</strong>`}</p>
@@ -648,32 +652,38 @@ window.vrRendering=false;
    <p class="vr-cnote">${ready?'TM ready to learn':t?`TM at ${t.n} ${t.t}: ${t.v} / ${t.n}`:'Both TMs learned'}</p>
    <div class="vr-cbtns"><button type="button" class="vr-oyes" id="vrCMove">Move</button>${ready?`<button type="button" class="vr-ono" data-tm="${root(m.num)}">Learn TM</button>`:''}${x.slot?'':`<button type="button" class="vr-ono vr-crel" id="vrCRelease">Release · +${QUICK[tierOf(m)]}</button>`}</div>`;
  }
+ const autoOrder=()=>simTeam(effective(slots()),'',false).order.map(h=>h.pos);
+ function orderSlots(){
+  const auto=autoOrder();if(!S.order)return auto;
+  const sl=slots(),by={};for(const p of FIELD_SLOTS)if(sl[p])by[root(sl[p].num)]=p;
+  const out=[];for(const r of S.order){const p=by[r];if(p&&!out.includes(p))out.push(p)}
+  for(const p of auto)if(!out.includes(p))out.push(p);return out;
+ }
+ // What the game gets: the club with chemistry, plus your batting order when you set one.
+ function gameSlots(){const me=effective(slots());if(S.order)Object.defineProperty(me,'battingOrder',{value:orderSlots(),enumerable:false});return me}
  // Club: a grid of every card (sort and filter), tap one to open the close-up ring you can spin all the way round.
  const CLUB_SORT=[['line','Lineup'],['ovr','Rating'],['lv','Level'],['type','Type']];
  const clubRate=x=>x.slot?posOvr(x.m,x.slot):x.m.ovr;
- function clubView(){
-  const all=clubList(),f=ui.clubFilter||'all',srt=ui.clubSort||'line';
-  let list=all.filter(x=>f==='all'||(f==='bench'?!x.slot:f==='tm'?(pk(x.m).tmReady||0)>0:roleOf(x.m)===(f==='bat'?'bat':'pit')));
-  if(srt==='ovr')list.sort((a,b)=>clubRate(b)-clubRate(a));
-  else if(srt==='lv')list.sort((a,b)=>lvl(b.m)-lvl(a.m)||clubRate(b)-clubRate(a));
-  else if(srt==='type')list.sort((a,b)=>a.m.types[0].localeCompare(b.m.types[0])||clubRate(b)-clubRate(a));
-  return {all,list};
- }
+ function clubView(){const all=clubList();return {all,list:all}}
  function clubHTML(){
-  const {all,list}=clubView(),f=ui.clubFilter||'all',srt=ui.clubSort||'line',tms=all.some(x=>(pk(x.m).tmReady||0)>0),bn=all.filter(x=>!x.slot).length;
-  const back=`<button type="button" class="vr-obk" id="vrClubBack" aria-label="${ui.clubOpen!=null?'Back to all cards':'Back to Victory Road'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`;
+  const {all,list}=clubView(),bn=all.filter(x=>!x.slot).length;
+  const back=`<button type="button" class="vr-obk" id="vrClubBack" aria-label="${ui.clubOpen!=null?'Back to your club':'Back to Victory Road'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`;
   if(ui.clubOpen!=null&&list.length){
    let at=Math.max(0,list.findIndex(x=>x.m.id===ui.clubOpen));
    return `<div class="vr-cs"><header class="vr-chead">${back}<b>Your club</b><span id="vrCCount">${at+1} / ${list.length}</span></header>
     <div class="vr-cmid"><div class="vr-car vr-ring" id="vrCCar" tabindex="0" aria-label="Cards, swipe to spin">${list.map((x,i)=>`<div class="vr-ci" data-i="${i}">${cardHTML(x.m,false)}</div>`).join('')}</div></div>
     <section class="vr-cinfo" id="vrCInfo" aria-live="polite">${clubInfo(list[at])}</section></div>`;
   }
-  const tag=x=>x.slot?parkLbl(x.slot):'Bench';
-  const chips=[['all','All'],['bat','Hitters'],['pit','Pitchers'],['bench','Bench'],...(tms?[['tm','TM ready']]:[])];
+  const row=(x,n,drag)=>{const m=x.m,lab=x.slot?parkLbl(x.slot):m.hspot,r=x.slot?posOvr(m,x.slot):m.ovr;
+   return `<li class="vr-crow" data-id="${m.id}"><button type="button" class="vr-crow-main" data-ccard="${m.id}" aria-label="${esc(m.name)}, ${x.slot?SLOT_NAME[x.slot]:'bench, best at '+m.hspot}, ${r}. Open card">${n!=null?`<span class="vr-cn">${n}</span>`:''}<span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><span class="vr-cnm"><b>${esc(m.name)}</b><small>Lv ${lvl(m)} · ${types(m)}</small></span><i class="vr-cpos2${x.slot?'':' bn'}">${lab}</i><strong>${r}</strong></button>${drag?`<button type="button" class="vr-chandle" aria-label="Move ${esc(m.name)} in the batting order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></button>`:''}</li>`};
+  const bat=list.filter(x=>x.slot&&FIELD_SLOTS.includes(x.slot)),pit=list.filter(x=>x.slot&&!FIELD_SLOTS.includes(x.slot)),bnc=list.filter(x=>!x.slot);
   return `<div class="vr-cs"><header class="vr-chead">${back}<b>Your club</b><span>${all.length} cards · ${bn} bench</span></header>
-   <div class="vr-ctools"><div class="vr-csort" role="radiogroup" aria-label="Sort">${CLUB_SORT.map(([k,l])=>`<button type="button" role="radio" aria-checked="${k===srt}" data-csort="${k}">${l}</button>`).join('')}</div>
-    <div class="vr-cfilter" role="radiogroup" aria-label="Show">${chips.map(([k,l])=>`<button type="button" role="radio" aria-checked="${k===f}" data-cfilter="${k}">${l}</button>`).join('')}</div></div>
-   <div class="vr-cgrid">${list.length?list.map(x=>`<button type="button" class="vr-cg" data-ccard="${x.m.id}" aria-label="${esc(x.m.name)}, ${tag(x)}, ${clubRate(x)}, level ${lvl(x.m)}">${cardHTML(x.m,true)}<i class="vr-cgs${x.slot?'':' bn'}">${tag(x)}</i><i class="vr-cgl">Lv ${lvl(x.m)}</i></button>`).join(''):'<p class="vr-cempty">No cards here</p>'}</div></div>`;
+   <div class="vr-clist">
+    <section class="vr-csec"><div class="vr-csec-h"><h3>Batting order</h3>${S.order?'<button type="button" class="vr-fbest" id="vrOrderAuto">Auto order</button>':'<span>Auto · drag to change</span>'}</div>
+     <ol class="vr-crows" id="vrOrder">${bat.map((x,i)=>row(x,i+1,true)).join('')}</ol></section>
+    <section class="vr-csec"><div class="vr-csec-h"><h3>Pitching</h3><span>Sorted by rating</span></div><ol class="vr-crows">${pit.map(x=>row(x)).join('')}</ol></section>
+    <section class="vr-csec"><div class="vr-csec-h"><h3>Bench</h3><span>${bnc.length} / ${BENCH_MAX}</span></div>${bnc.length?`<ol class="vr-crows">${bnc.map(x=>row(x)).join('')}</ol>`:'<p class="vr-cempty">Nobody on the bench</p>'}</section>
+   </div></div>`;
  }
  // The close-up: cards stand on a ring and spin round it. It wraps, so after the last card comes the first.
  function ringCarousel(car,at,onPick){
@@ -705,8 +715,22 @@ window.vrRendering=false;
  function wireClub(){
   const cs=page.querySelector('.vr-cs');if(!cs)return;
   $('vrClubBack').onclick=()=>{if(ui.clubOpen!=null){ui.clubOpen=null;draw()}else go('home')};
-  cs.querySelectorAll('[data-csort]').forEach(b=>b.onclick=()=>{ui.clubSort=b.dataset.csort;draw()});
-  cs.querySelectorAll('[data-cfilter]').forEach(b=>b.onclick=()=>{ui.clubFilter=b.dataset.cfilter;draw()});
+  {const a=$('vrOrderAuto');if(a)a.onclick=()=>{S.order=null;save();draw()}}
+  const ol=$('vrOrder');
+  if(ol){
+   const keep=()=>{S.order=[...ol.children].map(r=>root(mine(+r.dataset.id).num));save()};
+   const renum=()=>[...ol.children].forEach((r,i)=>{const n=r.querySelector('.vr-cn');if(n)n.textContent=i+1});
+   ol.querySelectorAll('.vr-chandle').forEach(h=>{
+    const row=h.closest('li');
+    h.onclick=e=>e.stopPropagation();
+    h.onkeydown=e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();const sib=e.key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling?.nextElementSibling;if(e.key==='ArrowUp'&&!sib)return;ol.insertBefore(row,sib||null);renum();keep();h.focus()};
+    // Listen on the window: moving the row in the page drops pointer capture, so the handle alone would lose the drag.
+    h.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();const id=e.pointerId;row.classList.add('lift');
+     const move=ev=>{if(ev.pointerId!==id)return;ev.preventDefault();const y=ev.clientY,others=[...ol.children].filter(r=>r!==row),before=others.find(r=>{const b=r.getBoundingClientRect();return y<b.top+b.height/2});if((before||null)!==row.nextElementSibling){ol.insertBefore(row,before||null);renum()}};
+     const up=ev=>{if(ev.pointerId!==id)return;removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);row.classList.remove('lift');keep();draw()};
+     addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',up);addEventListener('pointercancel',up)};
+   });
+  }
   cs.querySelectorAll("[data-ccard]").forEach(b=>b.onclick=()=>{ui.clubOpen=+b.dataset.ccard;draw()});
   const el=$('vrCCar');if(!el)return;
   const {list}=clubView();let at=Math.max(0,list.findIndex(x=>x.m.id===ui.clubOpen));
@@ -1038,7 +1062,7 @@ window.vrRendering=false;
 
  // ---------- games ----------
  function playGym(g){
-  const me=effective(slots());if(!full(me))return;
+  const me=gameSlots();if(!full(me))return;
   window.playGymSeries?.({team:g.leader,slots:gymClub(g),mySlots:me,device:'gym'+g.n},{bestOf:5,home:HOME5,clutch:true,title:`${g.town} Gym · Best of 5`,onEnd:res=>finishSeries(g,res)});
  }
  function finishSeries(g,res){
@@ -1056,7 +1080,7 @@ window.vrRendering=false;
  function playExh(){
   if(exhLeft()<=0||!full(slots()))return;
   const o=exhClub();if(!o.slots)return;
-  window.playGymSeries?.({team:o.name,slots:o.slots,mySlots:effective(slots()),device:'exh'},{bestOf:1,home:[Math.random()<.5],clutch:true,title:`Exhibition · ${o.name}`,onEnd:res=>{
+  window.playGymSeries?.({team:o.name,slots:o.slots,mySlots:gameSlots(),device:'exh'},{bestOf:1,home:[Math.random()<.5],clutch:true,title:`Exhibition · ${o.name}`,onEnd:res=>{
    S=load()||S;const coins=res.won?EXH_WIN:EXH_LOSS;S.coins+=coins;bump('exh');if(res.won)bump('exhWon');
    S.exhDay={day:day(),n:(S.exhDay?.day===day()?S.exhDay.n:0)+1};const xp=awardGame(res,1);save();
    ui.result={exh:true,name:o.name,won:res.won,w:res.w,l:res.l,results:res.results,coins,box:res.box,mvp:res.mvp,xp};go('result');
@@ -1151,7 +1175,7 @@ window.vrRendering=false;
   return v;
  };
  // Tuning hook, only with ?vrdebug in the address.
- if(/vrdebug/.test(location.search))window.__vr={state:()=>S,giveXP:(id,x)=>{const r=giveXP(id,x);save();return r},lvl:id=>lvl(card(id)),reload:()=>{S=load();draw()},chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
+ if(/vrdebug/.test(location.search))window.__vr={state:()=>S,orderSlots:()=>orderSlots(),gameOrder:()=>gameSlots().battingOrder||null,spRatings:()=>['SP1','SP2','SP3','SP4','SP5','RP1','RP2'].map(x=>S.lineup[x]?posOvr(mine(S.lineup[x]),x.startsWith('SP')?'SP1':'RP1'):null),giveXP:(id,x)=>{const r=giveXP(id,x);save();return r},lvl:id=>lvl(card(id)),reload:()=>{S=load();draw()},chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
  chip();
  // Left the app on the Road tab: come back to it.
  if(store.get(TAB)==='road')setTimeout(open,0);

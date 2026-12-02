@@ -416,7 +416,7 @@ function simTeam(slots,name,track){
   // Shiny spark shows up in the box scores too: about the same runs the rating gives each linked player.
   const spk=sparkRuns(slots,Object.keys(slots)),spz=s=>spk.linked.includes(s)?spk.each*.05:0;
   hitters.forEach(h=>{const z=presence+spz(h.pos);h.zCon+=z;h.zPow+=z;h.zEye+=z});
-  const order=buildLineup(hitters);
+  const bo=slots.battingOrder,order=Array.isArray(bo)&&bo.length===9&&new Set(bo).size===9&&bo.every(p=>FIELD_SLOTS.includes(p))?bo.map(p=>hitters.find(h=>h.pos===p)):buildLineup(hitters);
   let dsum=0,dw=0;for(const pos of FIELD_SLOTS){if(pos==="DH")continue;dsum+=glove(slots[pos]||filler("",40),pos)*DEF_IMP[pos];dw+=DEF_IMP[pos]}
   // Relievers air it out for one inning, so velocity adds to their stuff in the game sim too.
   const mkP=(m,role)=>({m,role,zStf:(role.startsWith("SP")||role==="FILL"?zOf(m,"stf"):.75*zOf(m,"stf")+.35*zOf(m,"vel"))+spz(role),zCtl:zOf(m,"ctl")+presence+spz(role),zSta:zOf(m,"sta"),st:{g:0,gs:0,w:0,l:0,sv:0,outs:0,h:0,r:0,bb:0,k:0,hr:0}});
