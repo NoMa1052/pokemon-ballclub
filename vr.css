@@ -564,11 +564,10 @@ button.vr-mini{cursor:pointer}
 /* After a starter pack: the club on the field at sunset (same pixel grid as the dugout). */
 .vr-fs{position:fixed;top:0;bottom:0;left:50%;z-index:6;width:min(100%,480px);transform:translateX(-50%);display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#1b1830}
 .vr-fs:has(.vr-fpk){overflow:hidden}
-.vr-fscene{position:relative;flex:none;height:62vw;overflow:hidden}
-.vr-fstage{position:absolute;left:0;top:0;width:100%;aspect-ratio:341/512}
+.vr-fscene{position:relative;flex:none;aspect-ratio:341/512;overflow:hidden}
+.vr-fstage{position:absolute;inset:0}
 .vr-fbg{position:absolute;inset:0;background:url(vr-field.webp) center/100% 100% no-repeat;image-rendering:pixelated}
-.vr-fhead{position:absolute;top:max(14px,env(safe-area-inset-top));left:16px;right:16px;z-index:2;display:flex;justify-content:space-between;align-items:baseline;pointer-events:none}
-.vr-fs.tight .vr-fhead{display:none}
+.vr-fhead{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px;pointer-events:none}
 .vr-fhead b{font:400 22px/1 var(--f-display);color:var(--gold);letter-spacing:.02em;text-shadow:2px 2px 0 #14233a}
 .vr-fhead span{font:700 15px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#f4eedc;text-shadow:2px 2px 0 #14233a}
 .vr-pl{position:absolute;width:0;height:0;transition:left .7s cubic-bezier(.3,.1,.2,1),top .7s cubic-bezier(.3,.1,.2,1)}
@@ -584,7 +583,7 @@ button.vr-mini{cursor:pointer}
 @keyframes vrDrop{0%{transform:translateY(-110px);opacity:0}15%{opacity:1}70%{transform:translateY(4px)}85%{transform:translateY(-5px)}100%{transform:none;opacity:1}}
 @keyframes vrHop2{0%,100%{transform:none}40%{transform:translateY(-10px)}}
 @keyframes vrUp{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
-.vr-fpanel{position:relative;flex:none;margin:auto 12px max(12px,env(safe-area-inset-bottom));z-index:3;padding:12px 14px 14px;background:#14233a;color:#f4eedc;border:2px solid rgba(244,238,220,.8);border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6)}
+.vr-fpanel{position:relative;flex:none;margin:12px 12px max(16px,env(safe-area-inset-bottom));z-index:3;padding:12px 14px 14px;background:#14233a;color:#f4eedc;border:2px solid rgba(244,238,220,.8);border-radius:4px;box-shadow:4px 4px 0 rgba(11,27,51,.6)}
 .vr-fpanel h3{margin:0 0 6px;font:700 13px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .vr-fpen{display:flex;flex-direction:column;gap:10px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(244,238,220,.18)}
 .vr-fbull{padding-top:10px;border-top:1px dashed rgba(244,238,220,.22)}
@@ -602,11 +601,6 @@ button.vr-mini{cursor:pointer}
 .vr-fbn img{position:absolute;left:50%;bottom:-4px;width:52px;height:52px;max-width:none;margin-left:-26px;image-rendering:pixelated}
 .vr-fbn .vr-plup{bottom:auto;top:-12px;left:50%;font-size:11px}
 .vr-fslot.fresh img,.vr-fbn.fresh img{animation:vrDrop .55s cubic-bezier(.3,0,.5,1) var(--d) both}
-.vr-ffoot{display:flex;align-items:center;gap:12px;margin-top:12px}
-.vr-ffoot p{flex:1;min-height:2.6em;margin:0;display:flex;align-items:center;font:500 14px/1.3 "Barlow",sans-serif;color:rgba(244,238,220,.85)}
-.vr-ffoot p>span{display:block}
-.vr-ffoot p b{font-weight:800;color:#f4eedc}
-.vr-ffoot .vr-oyes{flex:none;min-height:46px;padding:0 16px;border:2px solid #f4eedc;border-radius:4px;background:#f4eedc;color:#14233a;font:800 16px/1 "Barlow",sans-serif;box-shadow:3px 3px 0 #0b1b33;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.vr-pl{transition:none}.vr-pl *,.vr-fslot img,.vr-fbn img,.vr-plup{animation:none!important}.vr-plup{opacity:0}}
 
 /* Moving players: tap to pick, tap a spot, or drag. */
@@ -656,7 +650,7 @@ button.vr-mini{cursor:pointer}
 @keyframes vrPackUp{from{opacity:0;transform:translateY(70px)}to{opacity:1;transform:none}}
 @media (max-height:640px){.vr-fpk-h{font-size:26px}.vr-fpk .vr-tearwrap{padding-top:8px}}
 @media (prefers-reduced-motion:reduce){.vr-fpk,.vr-fpk .vr-tearwrap{animation:none}}
-.vr-fs:has(.vr-fpk) .vr-fhead{visibility:hidden}
+.vr-fs:has(.vr-fpk) .vr-ftop{visibility:hidden}
 
 /* Home: your ballpark at sunset. The header sits on the sky; scoreboard, gym and menu follow the pixel look. */
 .vr-in:has(.vr-home){position:relative}
@@ -1418,5 +1412,13 @@ button.vr-mini{cursor:pointer}
 .vr-fpen.one .vr-fbull .vr-frow{grid-auto-columns:1fr}
 /* Hold the pack still while it tears, the same as the draft's pack. */
 .vr-tear.pack:is(.dragging,.rip-complete){animation:none!important;transform:none!important;rotate:none!important;transition:none!important}
-/* The Open pack / Start button stays in view while the screen scrolls. */
-.vr-fs .vr-ffoot{position:sticky;bottom:0;z-index:2;margin:12px -14px -14px;padding:10px 14px 14px;background:#14233a;border-radius:0 0 3px 3px}
+
+/* Starter field screen: the status and the next step in a game text box on the sky. */
+.vr-ftop{position:absolute;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));z-index:4;display:flex;flex-direction:column;gap:8px}
+.vr-fbox{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 2px #f4eedc,inset 0 0 0 4px #14233a,3px 3px 0 rgba(11,27,51,.55)}
+.vr-fbox p{flex:1;min-width:0;margin:0;font:600 14px/1.3 "Barlow",sans-serif;color:#3a4558}
+.vr-fbox p b{font-weight:800;color:#14233a}
+.vr-fbox p .vr-plprev,.vr-fbox p i{font-style:normal}
+.vr-fgo,.vr-fcancel{flex:none;min-height:44px;padding:0 14px;border:2px solid #14233a;border-radius:3px;background:#14233a;color:#f4eedc;font:800 15px/1 "Barlow",sans-serif;box-shadow:2px 2px 0 rgba(11,27,51,.45);cursor:pointer}
+.vr-fcancel{background:#fff8e6;color:#14233a}
+.vr-fgo:active,.vr-fcancel:active{transform:translate(2px,2px);box-shadow:none}

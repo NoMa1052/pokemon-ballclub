@@ -500,11 +500,9 @@ window.vrRendering=false;
   const next=f.done?'Start Victory Road':S.bonus>0?'Open bonus pack':`Open pack ${STARTER_PACKS-S.starterLeft+1}`;
   return `<div class="vr-fs${sel?' picking':''}">
    <div class="vr-fscene"><div class="vr-fstage"><div class="vr-fbg" aria-hidden="true"></div>${L.field}</div>
-    <header class="vr-fhead"><b>Victory Road</b><span>Club ${L.cur}</span></header></div>
-   <section class="vr-fpanel" aria-label="Your club">
-    ${L.pen}
-    <div class="vr-ffoot"><p role="status"><span>${line}</span></p><button type="button" class="vr-oyes" id="vrParkGo">${next}</button></div>
-   </section>
+    <div class="vr-ftop"><header class="vr-fhead"><b>Victory Road</b><span>Club ${L.cur}</span></header>
+     <div class="vr-fbox"><p role="status"><span>${line}</span></p>${L.hint?'<button type="button" class="vr-fcancel" id="vrMoveCancel">Cancel</button>':`<button type="button" class="vr-fgo" id="vrParkGo">${next}</button>`}</div></div></div>
+   <section class="vr-fpanel" aria-label="Your club">${L.pen}</section>
    ${ui.packUp&&!f.done?`<div class="vr-fpk" role="dialog" aria-modal="true" aria-label="${packLbl()}"><button type="button" class="vr-obk" id="vrPackBack" aria-label="Back to your club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><p class="vr-fpk-h">${packLbl()}</p>${tearHTML('vr-starter-pack.webp')}</div>`:''}</div>`;
  }
  // Moving players on the field: tap one then a spot, or drag him there. Field, rotation, bullpen and bench all trade places.
@@ -609,18 +607,10 @@ window.vrRendering=false;
    img.addEventListener('load',()=>fitSprite(img,true),{once:true});img.addEventListener('error',()=>fitSprite(img,true),{once:true});
   }
  }
- // The field is always as wide as the screen. Home plate sits on the panel; the sky gives way first, and when
- // there still isn't room the screen scrolls. The panel's height is read while nobody is being moved, so tapping
- // a player (which swaps the footer for a longer hint) never moves the field.
+ // The whole park, sky to dugout, as wide as the screen (like a leader's park); the club panel scrolls up under it.
  function fitPark(){
   const scr=page?.querySelector('.vr-fs');if(!scr)return;
-  const sc=scr.querySelector('.vr-fscene'),st=scr.querySelector('.vr-fstage'),pn=scr.querySelector('.vr-fpanel');if(!sc||!pn)return;
-  const W=scr.clientWidth,SH=W*512/341,BOT=.82,TOP=.27,mb=parseFloat(getComputedStyle(pn).marginBottom)||12;
-  if(!ui.psel||!ui.fsPanel)ui.fsPanel=pn.offsetHeight;
-  const room=scr.clientHeight-ui.fsPanel-mb,h=Math.round(Math.max((BOT-TOP)*SH,Math.min(room,BOT*SH)));
-  sc.style.height=h+'px';st.style.transform=`translateY(${Math.round(h-BOT*SH)}px)`;
-  scr.classList.toggle('tight',h-BOT*SH<-.17*SH);
-  const L=scr.getBoundingClientRect().left;
+  const W=scr.clientWidth,L=scr.getBoundingClientRect().left;
   for(const t of scr.querySelectorAll('.vr-pltag')){t.style.marginLeft='';const r=t.getBoundingClientRect(),a=r.left-L,z=r.right-L;if(a<6)t.style.marginLeft=(6-a)+'px';else if(z>W-6)t.style.marginLeft=(W-6-z)+'px'}
  }
  addEventListener('resize',()=>fitPark());
@@ -1345,6 +1335,7 @@ window.vrRendering=false;
    wirePark();
    on('vrParkGo',()=>{ui.psel=null;if(ui.field.done){if(!full(slots())){fillHoles();fillRotation();save()}ui.field=null;ui.packUp=false;draw();page.scrollTop=0;return}ui.field.settled=true;ui.packUp=true;draw()});
    on('vrPackBack',()=>{ui.packUp=false;draw()});
+   on('vrMoveCancel',()=>{ui.psel=null;draw()});
   }
   on('vrChoose',()=>{const u=user();if(!u||!ui.pick)return;S=blank(u.id);S.region=ui.region;S.starter=ui.pick;addCard(ui.pick);S.lineup=parkBest().L;const m=card(ui.pick);ui.field={...parkIdle(),idle:false,settled:false,fresh:[root(m.num)],joined:m.name};ui.packUp=false;save();draw();page.scrollTop=0});
   page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='club')ui.clubOpen=null;go(b.dataset.go)});
