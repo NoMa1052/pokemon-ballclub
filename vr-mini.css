@@ -28,15 +28,15 @@
 .mg-zone i:nth-child(1){left:33.3%}.mg-zone i:nth-child(2){left:66.6%}
 .mg-zone i:nth-child(3),.mg-zone i:nth-child(4){left:0;right:0;height:1px}
 .mg-zone i:nth-child(3){top:33.3%}.mg-zone i:nth-child(4){top:66.6%}
-.mg-stage.swing .mg-zone::after{content:"";position:absolute;inset:-30% -60%;border-radius:50%;border-top:6px solid rgba(255,236,170,.75);animation:mgSwing .28s ease-out forwards}
-@keyframes mgSwing{from{transform:rotate(-40deg);opacity:1}to{transform:rotate(30deg);opacity:0}}
 .mg-ball{position:absolute;left:0;top:0;z-index:4;width:28px;height:28px;border-radius:50%;pointer-events:none;will-change:transform,opacity;
  background:radial-gradient(circle at 35% 30%,#fff 0 40%,#e9e4d6 75%,#cfc8b4 100%);box-shadow:0 3px 8px rgba(0,0,0,.45)}
 .mg-ball::before,.mg-ball::after{content:"";position:absolute;top:12%;bottom:12%;width:30%;border:2px solid #d8312a;border-radius:50%}
 .mg-ball::before{left:-8%;border-left-color:transparent;border-top-color:transparent;border-bottom-color:transparent}
 .mg-ball::after{right:-8%;border-right-color:transparent;border-top-color:transparent;border-bottom-color:transparent}
-.mg-aim{position:absolute;z-index:3;width:30px;height:30px;transform:translate(-50%,-50%);border:3px solid var(--gold,#ffcb05);border-radius:50%;box-shadow:0 0 0 2px rgba(11,27,51,.6);pointer-events:none}
-.mg-aim::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--gold,#ffcb05)}
+/* Pitching aim: a small pixel crosshair on the exact spot. */
+.mg-aim{position:absolute;z-index:3;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;
+ background:linear-gradient(var(--gold,#ffcb05),var(--gold,#ffcb05)) center/2px 100% no-repeat,linear-gradient(var(--gold,#ffcb05),var(--gold,#ffcb05)) center/100% 2px no-repeat;filter:drop-shadow(1px 1px 0 #0b1b33)}
+.mg-aim::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-6px;border:2px solid var(--gold,#ffcb05);background:transparent}
 .mg-bat{position:absolute;left:4%;bottom:3%;display:flex;flex-direction:column;align-items:center;gap:2px;z-index:3}
 .mg-pitching .mg-bat{left:auto;right:3%}
 .mg-b{width:min(28vw,118px);height:auto;filter:drop-shadow(0 8px 8px rgba(0,0,0,.5))}
@@ -52,8 +52,52 @@
 .mg-pitches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mg-pitches button{min-height:50px;border-radius:12px;border:1px solid rgba(244,238,220,.25);background:#10254a;color:var(--chalk,#f4eedc);font:600 15px/1 "Barlow",sans-serif;cursor:pointer}
 .mg-pitches button.on{border-color:var(--gold,#ffcb05);box-shadow:0 0 0 2px var(--gold,#ffcb05);background:#183568}
-.mg-meter{position:relative;height:26px;border-radius:13px;background:#24406b;overflow:visible;margin:4px 2px}
-.mg-meter[hidden]{display:none}
-.mg-green{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);border-radius:13px;background:var(--gold,#ffcb05);opacity:.9}
-.mg-meter i{position:absolute;top:-5px;bottom:-5px;width:5px;margin-left:-2.5px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #0b1b33}
-@media (prefers-reduced-motion:reduce){.mg,.mg-call.show,.mg-p.wind,.mg-stage.swing .mg-zone::after{animation:none!important}.mg-call.show{opacity:1}}
+/* Pitching meter: Off (red) · Good · Great · Perfect (gold) in the middle. */
+.mg-meter{position:relative;height:28px;margin:4px 2px;background:#c4402c;border:3px solid #f4eedc;box-shadow:0 0 0 2px #0b1b33,3px 3px 0 #0b1b33;overflow:visible}
+.mg-meter[hidden],.mg-mkey[hidden]{display:none}
+.mg-meter .mz{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%)}
+.mg-meter .mz.d{background:#f4eedc}.mg-meter .mz.g{background:#3fbf6f}.mg-meter .mz.p{background:var(--gold,#ffcb05);box-shadow:inset 2px 0 0 #0b1b33,inset -2px 0 0 #0b1b33}
+.mg-meter i{position:absolute;top:-8px;bottom:-8px;width:6px;margin-left:-3px;background:#0b1b33;box-shadow:0 0 0 2px #fff}
+.mg-meter[class*=hit-] i{animation:mgNeedle .5s steps(2) 2}
+@keyframes mgNeedle{50%{box-shadow:0 0 0 4px #fff}}
+.mg-mkey{display:flex;justify-content:center;gap:12px;font:700 11px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase;color:#a3b2c8}
+.mg-mkey span{display:flex;align-items:center;gap:5px}
+.mg-mkey span::before{content:"";width:10px;height:10px;border:1px solid #0b1b33}
+.mg-mkey .p::before{background:var(--gold,#ffcb05)}.mg-mkey .g::before{background:#3fbf6f}.mg-mkey .d::before{background:#f4eedc}.mg-mkey .o::before{background:#c4402c}
+
+
+/* Batting: the gold contact zone. Its size comes from the batter's Contact. */
+.mg-pci{position:absolute;z-index:3;transform:translate(-50%,-50%);pointer-events:none;box-sizing:border-box;border:2px solid rgba(255,203,5,.25);background:rgba(255,203,5,.12);
+ --c:var(--gold,#ffcb05)}
+.mg-pci::before{content:"";position:absolute;inset:-3px;background:
+ linear-gradient(var(--c),var(--c)) left top/12px 3px no-repeat,linear-gradient(var(--c),var(--c)) left top/3px 12px no-repeat,
+ linear-gradient(var(--c),var(--c)) right top/12px 3px no-repeat,linear-gradient(var(--c),var(--c)) right top/3px 12px no-repeat,
+ linear-gradient(var(--c),var(--c)) left bottom/12px 3px no-repeat,linear-gradient(var(--c),var(--c)) left bottom/3px 12px no-repeat,
+ linear-gradient(var(--c),var(--c)) right bottom/12px 3px no-repeat,linear-gradient(var(--c),var(--c)) right bottom/3px 12px no-repeat;filter:drop-shadow(1px 1px 0 #0b1b33)}
+.mg-pci i{position:absolute;left:50%;top:50%;width:30%;height:30%;transform:translate(-50%,-50%);border:2px dashed rgba(255,203,5,.7)}
+.mg-pci.swing{animation:mgPciSwing .22s steps(2)}
+@keyframes mgPciSwing{50%{background:rgba(255,255,255,.45);transform:translate(-50%,-50%) scale(1.06)}}
+.mg-pci.hit{--c:#8ee6a8;background:rgba(142,230,168,.2)}
+.mg-pci.miss{--c:#ff8a7a;background:rgba(255,138,122,.14)}
+/* Where the pitch crossed: a pixel ball outline. */
+.mg-spot{position:absolute;z-index:4;width:14px;height:14px;transform:translate(-50%,-50%);border:3px solid #fff;background:rgba(255,255,255,.25);box-shadow:0 0 0 2px #0b1b33;pointer-events:none}
+/* Where you tapped: a small ring that grows and fades. */
+.mg-tap{position:absolute;z-index:6;width:10px;height:10px;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 0 0 1px #0b1b33;pointer-events:none;animation:mgTap .4s steps(4) forwards}
+@keyframes mgTap{to{width:30px;height:30px;opacity:0}}
+/* Early / late strip under the zone after a swing. */
+.mg-timing{position:absolute;left:50%;top:calc(57% + min(24vw,94px) + 10px);z-index:5;width:min(38vw,150px);height:12px;transform:translateX(-50%);background:#24406b;border:2px solid #f4eedc;box-shadow:0 0 0 2px #0b1b33}
+.mg-timing .mg-tg,.mg-timing .mg-tp{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);background:#3fbf6f}
+.mg-timing .mg-tp{background:var(--gold,#ffcb05)}
+.mg-timing b{position:absolute;top:-7px;bottom:-7px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 2px #0b1b33}
+.mg-timing small{position:absolute;top:16px;font:700 10px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;color:#f4eedc;text-shadow:1px 1px 0 #0b1b33}
+.mg-timing small:first-of-type{left:0}.mg-timing small:last-of-type{right:0}
+.mg-stat{font:600 12px/1 var(--f-data);letter-spacing:.08em;color:#a3b2c8}
+.mg-stat b{color:var(--gold,#ffcb05)}
+@media (prefers-reduced-motion:reduce){.mg,.mg-call.show,.mg-p.wind,.mg-pci.swing,.mg-tap{animation:none!important}.mg-call.show{opacity:1}}
+.mg-count{flex-wrap:wrap;row-gap:6px}
+.mg-stat{flex-basis:100%;text-align:center}
+.mg-batting .mg-hint{left:30%;right:8px}
+.mg-pitching .mg-hint{left:8px;right:30%}
+/* The grade pops up over the needle where it stopped. */
+.mg-mg{position:absolute;bottom:calc(100% + 12px);transform:translateX(-50%);padding:5px 8px;background:#f4eedc;color:#0b1b33;border:2px solid #0b1b33;font:800 14px/1 "Barlow",sans-serif;white-space:nowrap;box-shadow:2px 2px 0 #0b1b33;animation:mgPop .3s steps(3) both}
+.mg-mg.perfect{background:var(--gold,#ffcb05)}.mg-mg.great{background:#3fbf6f;color:#fff;text-shadow:1px 1px 0 #0b1b33}.mg-mg.off{background:#c4402c;color:#fff}
