@@ -463,7 +463,8 @@ window.vrRendering=false;
  const tearHTML=src=>`<div class="vr-tearwrap"><button type="button" class="pack vr-tear" id="vrPack" data-src="${src}" aria-label="Open the pack"></button></div><p class="vr-cue">Swipe across the seam · or tap</p>`;
  // After each starter pack: the club on the field at sunset. New teammates drop into their spots,
  // players the lineup moved glide over, repeats show the XP they got.
- const PARK_XY={C:[50,74.9],SP1:[50,56.2],'1B':[80.5,55],'2B':[63.5,45.6],SS:[36.5,45.6],'3B':[19.5,55],LF:[23,37.6],CF:[50,33.8],RF:[77,37.6],DH:[10.7,75]};
+ // Rows are spaced so each name tag clears the head of the player below it (field sprites are at most 38px tall).
+ const PARK_XY={C:[50,74.9],SP1:[50,57.6],'1B':[80.5,57.8],'2B':[63.5,46.6],SS:[36.5,46.6],'3B':[19.5,57.8],LF:[23,35.4],CF:[50,31.8],RF:[77,35.4],DH:[10.7,75]};
  const PARK_PEN=['SP2','SP3','SP4','SP5','RP2','RP1'];
  const parkIdle=()=>({no:STARTER_PACKS-S.starterLeft+1,bonus:S.bonus>0,prev:{},fresh:[],ups:{},evos:[],reps:[],coins:0,done:false,settled:true,idle:true});
  const packLbl=()=>S.bonus>0?'Bonus pack':`Pack ${STARTER_PACKS-S.starterLeft+1} / ${STARTER_PACKS}`;
@@ -599,7 +600,7 @@ window.vrRendering=false;
  function fitSprite(img,fallback){
   const b=spriteBox(img)||(fallback?[24,24,48,48,96]:null);if(!b)return false;
   const [x,y,w,h,N]=b,m=Math.max(w,h),k=img.dataset.fit;
-  let sc=k==='field'?Math.min(.75,44/m):k==='lead'?+img.dataset.sc:k==='ace'?Math.min(1.5,+img.dataset.max/m):Math.min(1.1,30/m);if(k==='field'&&m*sc<30)sc=Math.min(1.1,30/m);
+  let sc=k==='field'?Math.min(.75,48/w,38/h):k==='lead'?+img.dataset.sc:k==='ace'?Math.min(1.5,+img.dataset.max/m):Math.min(1.1,30/m);if(k==='field'&&m*sc<30)sc=Math.min(1.1,30/m);
   const st=img.style;st.width=st.height=(N*sc).toFixed(1)+'px';st.bottom='auto';st.marginLeft=st.marginTop='';
   if(k==='field'||k==='lead'||k==='ace'){st.left=(-(x+w/2)*sc).toFixed(1)+'px';st.top=((k==='field'?3:0)-(y+h)*sc).toFixed(1)+'px'}
   else{st.left=st.top='50%';st.marginLeft=(-(x+w/2)*sc).toFixed(1)+'px';st.marginTop=(-(y+h/2)*sc).toFixed(1)+'px'}
