@@ -1422,3 +1422,8 @@ button.vr-mini{cursor:pointer}
 .vr-fgo,.vr-fcancel{flex:none;min-height:44px;padding:0 14px;border:2px solid #14233a;border-radius:3px;background:#14233a;color:#f4eedc;font:800 15px/1 "Barlow",sans-serif;box-shadow:2px 2px 0 rgba(11,27,51,.45);cursor:pointer}
 .vr-fcancel{background:#fff8e6;color:#14233a}
 .vr-fgo:active,.vr-fcancel:active{transform:translate(2px,2px);box-shadow:none}
+.vr-ftop>.vr-fgo{align-self:stretch;min-height:52px;border:3px solid #14233a;border-radius:4px;background:#f4eedc;color:#14233a;font:800 18px/1 "Barlow",sans-serif;box-shadow:inset 0 0 0 2px #f4eedc,inset 0 0 0 4px #14233a,3px 3px 0 rgba(11,27,51,.55)}
+.vr-ftop>.vr-fgo span{margin-left:6px;font-size:13px}
+.vr-ftop>.vr-fgo:active{transform:translate(2px,2px);box-shadow:inset 0 0 0 2px #f4eedc,inset 0 0 0 4px #14233a}
+/* Home shows the whole park, sky to dugout, like the starter screen and the leaders' parks. */
+.vr-home .vr-hscene{height:auto;aspect-ratio:341/512}

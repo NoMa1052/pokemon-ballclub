@@ -501,7 +501,7 @@ window.vrRendering=false;
   return `<div class="vr-fs${sel?' picking':''}">
    <div class="vr-fscene"><div class="vr-fstage"><div class="vr-fbg" aria-hidden="true"></div>${L.field}</div>
     <div class="vr-ftop"><header class="vr-fhead"><b>Victory Road</b><span>Club ${L.cur}</span></header>
-     <div class="vr-fbox"><p role="status"><span>${line}</span></p>${L.hint?'<button type="button" class="vr-fcancel" id="vrMoveCancel">Cancel</button>':`<button type="button" class="vr-fgo" id="vrParkGo">${next}</button>`}</div></div></div>
+     ${L.hint?`<div class="vr-fbox"><p role="status"><span>${L.hint}</span></p><button type="button" class="vr-fcancel" id="vrMoveCancel">Cancel</button></div>`:`<p class="vr-sr" role="status">${line}</p><button type="button" class="vr-fgo" id="vrParkGo">${next} <span aria-hidden="true">▶</span></button>`}</div></div>
    <section class="vr-fpanel" aria-label="Your club">${L.pen}</section>
    ${ui.packUp&&!f.done?`<div class="vr-fpk" role="dialog" aria-modal="true" aria-label="${packLbl()}"><button type="button" class="vr-obk" id="vrPackBack" aria-label="Back to your club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><p class="vr-fpk-h">${packLbl()}</p>${tearHTML('vr-starter-pack.webp')}</div>`:''}</div>`;
  }
@@ -632,7 +632,7 @@ window.vrRendering=false;
  // Home: your ballpark at sunset with the lineup standing in it, a stadium scoreboard, the next gym, and a battle-style menu.
  function homeHTML(){
   const sl=slots(),eff=effective(sl),c=chemistry(sl),g=nextGym(),b=bench(),claims=claimable().length,daily=dailyReady(),due=claims+(daily?1:0),tms=tmReady().length;
-  const L=lineupParts({settled:true,prev:ui.hprev||{},fresh:[],ups:{}},false);
+  const L=lineupParts({settled:true,prev:ui.hprev||{},fresh:[],ups:{}},false,true);
   const item=(v,name,sub,note)=>`<button type="button" data-go="${v}"><b>${name}</b><small>${sub}</small>${note?`<i class="vr-hnote">${note}</i>`:''}</button>`;
   const gym=g?`<button type="button" class="vr-hgym" data-gym="${g.n}">
     <span class="vr-hgym-in"><small>Gym ${g.n} / 8</small><b>${g.town} Gym</b><span>${esc(g.leader)} · ${types(g)}</span>
@@ -676,8 +676,8 @@ window.vrRendering=false;
  function fitHome(){
   const sc=page?.querySelector('.vr-hscene');if(!sc)return;
   const W=sc.clientWidth,H=sc.clientHeight,sh=W*512/341;
-  // A leader's park is shown whole (sky to dugout); home crops to the field.
-  sc.querySelector('.vr-hstage').style.transform=sc.classList.contains('vr-gfield')?'':`translateY(${Math.round(Math.min(0,Math.max(H-.835*sh,-.3*sh)))}px)`;
+  // Home and a leader's park are both shown whole, sky to dugout.
+  sc.querySelector('.vr-hstage').style.transform='';
   const L=sc.getBoundingClientRect().left;
   for(const t of sc.querySelectorAll('.vr-pltag')){t.style.marginLeft='';const r=t.getBoundingClientRect(),a=r.left-L,z=r.right-L;if(a<6)t.style.marginLeft=(6-a)+'px';else if(z>W-6)t.style.marginLeft=(W-6-z)+'px'}
  }
