@@ -121,7 +121,7 @@
    if(tier===3){if(r<.12+.42*pow)return 'HR';if(r<.55+.25*pow)return rnd()<.08+.12*spd?'3B':'2B';return r<.9?'1B':'OUT'}
    if(r<.03+.12*pow)return 'HR';if(r<.14+.16*pow)return '2B';if(r<.5+.08*con)return '1B';return 'OUT';
   }
-  // Early or late: a strip under the zone with the perfect window in gold.
+  // Early or late: a strip under the zone, the perfect window green in the middle, good timing yellow around it.
   function timing(dt){
    const t=q('mgTiming'),x=clamp(dt/SPAN,-1,1);t.hidden=false;
    t.querySelector('.mg-tg').style.width=(GOOD/SPAN*100)+'%';t.querySelector('.mg-tp').style.width=(PERFECT/SPAN*100)+'%';
@@ -196,7 +196,7 @@
   const {el,q}=shell({kind:'mg-pitching',kicker:o.kicker||'Pitching',title:o.title||'Your pitch',sub:o.sub,pitcher:P,batter:L[0]});
   let balls=0,strikes=0,pt='FB',last=null,phase='pick',aim=null,meter=null,raf=0;const results=[];
   const B=()=>L[bi],con=()=>g01(tool(B(),'spd','con')),pow=()=>g01(tool(B(),'atk','pow')),eye=()=>clamp(((B().z?.eye??0)+2)/4,0,1);
-  // Meter bands, as a share of the bar centered on the middle. Control widens all of them.
+  // Meter bands, as a share of the bar centered on the middle (Perfect green, Great yellow, Good cream, Off red). Control widens all of them.
   const ZP=.05+.07*ctl,ZG=ZP+.1+.06*ctl,ZD=ZG+.14;
   const GRADE={perfect:'Perfect!',great:'Great',good:'Good',off:'Off the mark'};
   const count=()=>{q('mgCount').innerHTML=`<span class="mg-bs"><b>B</b>${dots(balls,4,'b')}</span><span class="mg-bs"><b>S</b>${dots(strikes,3,'s')}</span>${L.length>1?`<span class="mg-ab">Batter ${Math.min(bi+1,L.length)} of ${L.length}</span>`:''}`};

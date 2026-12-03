@@ -56,14 +56,14 @@
 .mg-meter{position:relative;height:28px;margin:4px 2px;background:#c4402c;border:3px solid #f4eedc;box-shadow:0 0 0 2px #0b1b33,3px 3px 0 #0b1b33;overflow:visible}
 .mg-meter[hidden],.mg-mkey[hidden]{display:none}
 .mg-meter .mz{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%)}
-.mg-meter .mz.d{background:#f4eedc}.mg-meter .mz.g{background:#3fbf6f}.mg-meter .mz.p{background:var(--gold,#ffcb05);box-shadow:inset 2px 0 0 #0b1b33,inset -2px 0 0 #0b1b33}
+.mg-meter .mz.d{background:#f4eedc}.mg-meter .mz.g{background:var(--gold,#ffcb05)}.mg-meter .mz.p{background:#3fbf6f;box-shadow:inset 2px 0 0 #0b1b33,inset -2px 0 0 #0b1b33}
 .mg-meter i{position:absolute;top:-8px;bottom:-8px;width:6px;margin-left:-3px;background:#0b1b33;box-shadow:0 0 0 2px #fff}
 .mg-meter[class*=hit-] i{animation:mgNeedle .5s steps(2) 2}
 @keyframes mgNeedle{50%{box-shadow:0 0 0 4px #fff}}
 .mg-mkey{display:flex;justify-content:center;gap:12px;font:700 11px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase;color:#a3b2c8}
 .mg-mkey span{display:flex;align-items:center;gap:5px}
 .mg-mkey span::before{content:"";width:10px;height:10px;border:1px solid #0b1b33}
-.mg-mkey .p::before{background:var(--gold,#ffcb05)}.mg-mkey .g::before{background:#3fbf6f}.mg-mkey .d::before{background:#f4eedc}.mg-mkey .o::before{background:#c4402c}
+.mg-mkey .p::before{background:#3fbf6f}.mg-mkey .g::before{background:var(--gold,#ffcb05)}.mg-mkey .d::before{background:#f4eedc}.mg-mkey .o::before{background:#c4402c}
 
 
 /* Batting: the gold contact zone. Its size comes from the batter's Contact. */
@@ -86,8 +86,8 @@
 @keyframes mgTap{to{width:30px;height:30px;opacity:0}}
 /* Early / late strip under the zone after a swing. */
 .mg-timing{position:absolute;left:50%;top:calc(57% + min(24vw,94px) + 10px);z-index:5;width:min(38vw,150px);height:12px;transform:translateX(-50%);background:#24406b;border:2px solid #f4eedc;box-shadow:0 0 0 2px #0b1b33}
-.mg-timing .mg-tg,.mg-timing .mg-tp{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);background:#3fbf6f}
-.mg-timing .mg-tp{background:var(--gold,#ffcb05)}
+.mg-timing .mg-tg,.mg-timing .mg-tp{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);background:var(--gold,#ffcb05)}
+.mg-timing .mg-tp{background:#3fbf6f}
 .mg-timing b{position:absolute;top:-7px;bottom:-7px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 2px #0b1b33}
 .mg-timing small{position:absolute;top:16px;font:700 10px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;color:#f4eedc;text-shadow:1px 1px 0 #0b1b33}
 .mg-timing small:first-of-type{left:0}.mg-timing small:last-of-type{right:0}
@@ -100,4 +100,4 @@
 .mg-pitching .mg-hint{left:8px;right:30%}
 /* The grade pops up over the needle where it stopped. */
 .mg-mg{position:absolute;bottom:calc(100% + 12px);transform:translateX(-50%);padding:5px 8px;background:#f4eedc;color:#0b1b33;border:2px solid #0b1b33;font:800 14px/1 "Barlow",sans-serif;white-space:nowrap;box-shadow:2px 2px 0 #0b1b33;animation:mgPop .3s steps(3) both}
-.mg-mg.perfect{background:var(--gold,#ffcb05)}.mg-mg.great{background:#3fbf6f;color:#fff;text-shadow:1px 1px 0 #0b1b33}.mg-mg.off{background:#c4402c;color:#fff}
+.mg-mg.perfect{background:#3fbf6f;color:#fff;text-shadow:1px 1px 0 #0b1b33}.mg-mg.great{background:var(--gold,#ffcb05)}.mg-mg.off{background:#c4402c;color:#fff}
