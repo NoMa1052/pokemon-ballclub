@@ -1434,3 +1434,67 @@ button.vr-mini{cursor:pointer}
 .gv-take:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0b1b33}
 .gv-take:disabled{opacity:.45;cursor:default}
 .gv-live:has(#bgPrompt:not([hidden])) .gv-take{display:none}
+/* Signed-out Victory Road: the dugout with a sign-in box. */
+.vr-obox .vr-ogo{align-self:stretch;margin-top:8px;min-height:50px;font-size:17px}
+.vr-obox .vr-ogo span{margin-left:6px;font-size:12px}
+/* Player card: Release tucked under More options, with a confirm that says exactly what happens. */
+.vr-cmore{margin-top:10px}
+.vr-cmore summary{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 4px;font:700 13px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;color:#a3b2c8;cursor:pointer;list-style:none}
+.vr-cmore summary::-webkit-details-marker{display:none}
+.vr-cmore summary::before{content:"▶";font-size:9px;transition:transform .15s}
+.vr-cmore[open] summary::before{transform:rotate(90deg)}
+.vr-cmore-in{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+.vr-cmore-in .vr-crel{align-self:flex-start}
+.vr-cconfirm{padding:12px 14px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 2px #f4eedc,inset 0 0 0 4px #14233a,3px 3px 0 rgba(11,27,51,.5)}
+.vr-cconfirm p{margin:0 0 10px;font:500 15px/1.35 "Barlow",sans-serif}
+.vr-cconfirm div{display:flex;gap:8px;flex-wrap:wrap}
+.vr-cconfirm button{flex:1;min-height:44px}
+.vr-cconfirm .vr-ono{background:#fff8e6;color:#14233a;border-color:#14233a}
+.vr-cdanger{background:#c4402c!important;border-color:#14233a!important;color:#fff!important}
+/* Leader roster: every player opens his card. */
+.vr-gteam button.vr-pl,.vr-gteam button.vr-fslot,button.vr-gtop-p{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-gteam button.vr-pl:focus-visible .vr-pltag,.vr-gteam button.vr-fslot:focus-visible .vr-fcirc,button.vr-gtop-p:focus-visible .vr-gtop-i{outline:3px solid var(--gold);outline-offset:2px}
+.vr-ghint{margin:0 0 10px;font:700 11px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#a3b2c8}
+.vr-gtop{flex-direction:column;align-items:stretch;gap:6px}
+.vr-gtop-h{max-width:none}
+.vr-gtop-row{display:flex;align-items:center;gap:8px}
+.vr-gtop-row .vr-fbest{margin-left:auto}
+.vr-rhead{display:flex;align-items:baseline;gap:10px;margin:0;padding-right:56px;align-self:stretch}
+.vr-rhead b{font:400 24px/1 var(--f-display);color:var(--gold);text-shadow:2px 2px 0 #0b1b33}
+.vr-rhead span{font:700 13px/1 var(--f-data);letter-spacing:.1em;color:#a3b2c8}
+.vr-rrow{display:flex;align-items:center;gap:8px;max-width:100%}
+.vr-rarrow{flex:none;display:grid;place-items:center;width:40px;height:56px;padding:0;border:2px solid #f4eedc;border-radius:3px;background:#14233a;color:#f4eedc;box-shadow:3px 3px 0 #0b1b33;cursor:pointer}
+.vr-rarrow svg{width:20px;height:20px}
+.vr-rarrow:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0b1b33}
+.vr-rsheet .vr-csheet-card{touch-action:pan-y}
+.vr-rsheet .vr-csheet-card.from-r{animation:vrSlideR .22s ease-out both}
+.vr-rsheet .vr-csheet-card.from-l{animation:vrSlideL .22s ease-out both}
+@keyframes vrSlideR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes vrSlideL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+/* Result screen: a starter fainted. */
+.vr-fntbox{display:flex;flex-direction:column;gap:10px;padding:14px 16px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 3px #f4eedc,inset 0 0 0 5px #14233a,3px 3px 0 rgba(11,27,51,.55)}
+.vr-fntbox p{margin:0;display:flex;flex-direction:column;gap:4px}
+.vr-fntbox strong{font:800 17px/1.2 "Barlow",sans-serif;color:#a32718}
+.vr-fntbox span{font:500 15px/1.3 "Barlow",sans-serif}
+.vr-fntbtns{display:flex;flex-direction:column;gap:8px}
+.vr-fntbtns button{min-height:46px}
+.vr-fntbox .vr-ono{background:#fff8e6;color:#14233a;border-color:#14233a}
+.vr-fntsub{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font:500 14px/1.3 "Barlow",sans-serif;color:#3a4558}
+.vr-fntsub b{display:inline-block;min-width:30px;font:700 12px/1 var(--f-data);letter-spacing:.06em;color:#14233a}
+.vr-fntsub em{font-style:normal;font-weight:800;color:#14233a}
+/* Prize: the leader's five best as full cards. */
+.vr-pzrow{display:flex;align-items:center;justify-content:center;gap:10px}
+.vr-pzc{touch-action:pan-y}
+.vr-pzc.from-r{animation:vrSlideR .22s ease-out both}.vr-pzc.from-l{animation:vrSlideL .22s ease-out both}
+.vr-pzdots{display:flex;justify-content:center;gap:10px}
+.vr-pzdots button{width:14px;height:14px;padding:0;border:2px solid #f4eedc;border-radius:0;background:transparent;cursor:pointer}
+.vr-pzdots button.on{background:var(--gold);border-color:var(--gold)}
+.vr-pzdots button.no{opacity:.4}
+.vr-pzwhat{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font:600 14px/1.3 "Barlow",sans-serif;color:#a3b2c8}
+.vr-pzwhat b{font:800 18px/1.1 "Barlow",sans-serif;color:#f4eedc}
+.vr-pzwhat span{font:700 16px/1.3 "Barlow",sans-serif;color:var(--gold)}
+.vr-pzwhat.no span{color:#ff8a7a}
+.vr-rsheet{background:rgba(10,12,30,.94)}
+.vr-fntbtns button:disabled{opacity:.5;cursor:default}
+.vr-toast{position:fixed;top:calc(60px + env(safe-area-inset-top));bottom:auto;left:50%;z-index:500;white-space:normal;text-align:center;width:min(calc(100% - 28px),440px);box-sizing:border-box;transform:translateX(-50%);padding:12px 16px;border-radius:4px;background:#f4eedc;color:#14233a;border:3px solid #14233a;box-shadow:3px 3px 0 rgba(11,27,51,.55);font:700 15px/1.3 "Barlow",sans-serif;pointer-events:none;animation:vrToast 3.6s steps(1,end) both}
+@keyframes vrToast{0%{opacity:1}92%{opacity:1}100%{opacity:0;visibility:hidden}}

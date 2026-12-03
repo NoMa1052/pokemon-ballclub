@@ -371,7 +371,7 @@ window.vrRendering=false;
  // Redraw without losing your place in a full-screen list.
  const keepScroll=f=>{const y=$('vrEList')?.scrollTop||0;f();const el=$('vrEList');if(el)el.scrollTop=y};
  let earnTimer=0;
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.cardPop){ui.cardPop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='club'&&ui.clubOpen!=null){ui.clubOpen=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='gym'&&ui.gymTeam){ui.gymTeam=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':ui.view==='tm'?(ui.tmFrom||'home'):ui.view==='practice'?'earn':'home')});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden&&ui.cardPop){ui.cardPop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='club'&&ui.clubOpen!=null){ui.clubOpen=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='gym'&&ui.gymTeam&&ui.gymCard){ui.gymCard=null;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.view==='gym'&&ui.gymTeam){ui.gymTeam=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.regOpen){ui.regOpen=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.field&&ui.packUp&&!revealEl){ui.packUp=false;draw();return}if(e.key==='Escape'&&!page.hidden&&ui.psel){ui.psel=null;draw();return}if(e.key==='Escape'&&!page.hidden&&page.querySelector('.vr-sheet')){ui.pick=null;ui.pop=null;draw();return}if(e.key==='Escape'&&!page.hidden&&!revealEl&&!document.getElementById('series')&&ui.view!=='home')go(ui.view==='gym'?'gyms':ui.view==='tm'?(ui.tmFrom||'home'):ui.view==='practice'?'earn':'home')});
  document.addEventListener('ballclub-signed-in',()=>{S=load();if(!page.hidden)draw();chip()});
  document.addEventListener('pbc-vr-synced',()=>{const was=JSON.stringify(S);S=load();if(JSON.stringify(S)!==was&&!page.hidden&&!revealEl&&!ui.packUp&&!document.getElementById('series'))draw();chip()});
 
@@ -398,7 +398,8 @@ window.vrRendering=false;
    }
   }
   const back=ready&&BACK[ui.view],s=live(),msg=ui.msg;ui.msg='';
-  if(msg)body=`<p class="vr-msg" role="status">${msg}</p>`+body;
+  // Full-screen screens would hide an inline message, so there it shows as a toast over the screen.
+  if(msg)body=(/class="vr-(gp|ep|cs|fs|open)[\s"]/.test(body)?`<p class="vr-msg vr-toast" role="status">${msg}</p>`:`<p class="vr-msg" role="status">${msg}</p>`)+body;
   const fsY=ui.packUp?0:box.querySelector('.vr-fs')?.scrollTop||0;
   box.innerHTML=`<header class="vr-top">${back?`<button type="button" class="vr-backbtn" id="vrBack"><span aria-hidden="true">‹</span> ${back[1]}</button>`:'<span class="vr-brand">Victory Road</span>'}<span class="vr-topr">${s?`<span class="vr-coins" aria-label="${s.coins} coins">${COIN}${fmt(s.coins)}</span>`:''}<button type="button" class="btn vr-exit" id="vrClose">Back to draft</button></span></header><div class="vr-body">${body}</div>`;
   wire();chip();
@@ -406,10 +407,15 @@ window.vrRendering=false;
  }
 
  // ---------- screens ----------
+ // Signed out: the same dugout as the starter pick, without the Poké Balls until you sign in.
  function introHTML(){
-  return `<section class="panel vr-intro"><img src="vr-starter-pack.webp" alt="" class="vr-intro-pack"><div><h2 class="vr-title">Victory Road</h2><p class="vr-sub">Build a club that lasts. Beat the 8 Kanto gyms.</p></div></section>
-   <button type="button" class="btn primary vr-cta" id="vrSignIn">Sign in to play</button>
-   <p class="vr-note">Your club saves to your account</p>`;
+  return `<div class="vr-open vr-gate">
+   <div class="vr-scene" aria-hidden="true"></div>
+   <button type="button" class="vr-obk" id="vrOpenBack" aria-label="Back to the draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
+   <header class="vr-ohead"><img src="logo.webp" alt="Pokémon Ballclub" class="vr-ologo"><h1 class="vr-otitle">Victory Road</h1></header>
+   <div class="vr-obox"><b>Build a club that lasts</b><span>Pick a starter, open packs and beat the 8 Kanto gyms. Your club saves to your account.</span>
+    <button type="button" class="vr-fgo vr-ogo" id="vrSignIn">Sign in to play <span aria-hidden="true">▶</span></button></div>
+  </div>`;
  }
  function line(n){
   const out=[card(n)];for(let i=0;i<2;i++){const k=evoTarget(out[i],EVO_LV[depth(out[i].num)]||99);if(!k)break;out.push(card(k))}
@@ -660,7 +666,7 @@ window.vrRendering=false;
   const sh=page?.querySelector('.vr-csheet');if(!sh)return;
   const box=sh.querySelector('.vr-csheet-card'),inner=sh.querySelector('.vr-csheet-in'),t=box?.querySelector('.tcard');if(!t)return;
   box.style.zoom=1;const h=t.offsetHeight,w=t.offsetWidth,rest=inner.offsetHeight-box.offsetHeight;
-  box.style.zoom=Math.max(.45,Math.min(1,(sh.clientHeight-rest-12)/h,sh.clientWidth*.72/w)).toFixed(3);
+  box.style.zoom=Math.max(.45,Math.min(1,(sh.clientHeight-rest-12)/h,(sh.classList.contains('vr-rsheet')?Math.min(sh.clientWidth,480)-130:sh.clientWidth*.72)/w)).toFixed(3);
  }
  addEventListener('resize',()=>fitPop());
  function wirePop(){
@@ -668,7 +674,7 @@ window.vrRendering=false;
   const m=mine(c.id),shut=()=>{ui.cardPop=null;draw()};
   sh.onclick=e=>{if(e.target===sh)shut()};$('vrPopClose').onclick=shut;
   $('vrCMove').onclick=()=>{ui.cardPop=null;ui.psel=c.slot?{slot:c.slot}:{id:c.id};draw()};
-  twoTap($('vrCRelease'),()=>{if(!releaseCard(c.id))return;ui.cardPop=null;save();draw()});
+  wireRelease({m,slot:c.slot},()=>{ui.cardPop=null;draw()});
   sh.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{ui.cardPop=null;openTM(+b.dataset.tm)});
   fitPop();
  }
@@ -700,14 +706,27 @@ window.vrRendering=false;
    <div class="vr-clv"><b>Lv ${L}</b><span class="vr-bar" aria-hidden="true"><i style="width:${xpBar(p.xp,L)}%"></i></span></div>
    <p class="vr-cnote">${L>=MAX_LV?'Max level':`${LV_XP[L+1]-p.xp} XP to Lv ${L+1}`}${e?` · evolves at Lv ${e}`:''}${per?` · chemistry +${per}`:''}</p>
    <p class="vr-cnote">${ready?'TM ready to learn':t?`TM at ${t.n} ${t.t}: ${t.v} / ${t.n}`:'Both TMs learned'}</p>
-   <div class="vr-cbtns"><button type="button" class="vr-oyes" id="vrCMove">Move</button>${ready?`<button type="button" class="vr-ono" data-tm="${root(m.num)}">Learn TM</button>`:''}${!x.slot||bench().length?`<button type="button" class="vr-ono vr-crel" id="vrCRelease" data-two="${x.slot?1:''}">Release · +${QUICK[tierOf(m)]}</button>`:''}</div>
-   ${x.slot&&!bench().length?'<p class="vr-cnote">Release needs a bench player to take his spot.</p>':''}`;
+   <div class="vr-cbtns"><button type="button" class="vr-oyes" id="vrCMove">Move</button>${ready?`<button type="button" class="vr-ono" data-tm="${root(m.num)}">Learn TM</button>`:''}</div>
+   <details class="vr-cmore"><summary>More options</summary><div class="vr-cmore-in" id="vrCMoreIn">${relBtn(x)}</div></details>`;
  }
  // Release anyone. A lineup player's spot goes to the bench player who rates best there.
  function releaseCard(id){const m=card(id);if(!m)return false;const slot=Object.keys(S.lineup).find(k=>S.lineup[k]===id);if(slot&&!bench().length)return false;
   S.coins+=QUICK[tierOf(m)];removeCard(id);if(slot){const b=bench();if(b.length)S.lineup[slot]=b.reduce((a,y)=>posOvr(y,slot)>posOvr(a,slot)?y:a).id;fillRotation()}return true}
- // A field player's Release asks for a second tap.
- const twoTap=(b,f)=>{if(!b)return;b.onclick=()=>{if(b.dataset.two&&!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to release';return}f()}};
+ // Release lives under More options and always asks first, with the name, the coins and who takes his spot.
+ const relBtn=x=>x.slot&&!bench().length?'<p class="vr-cnote">Release needs a bench player to take his spot.</p>':`<button type="button" class="vr-ono vr-crel" id="vrCRelease">Release ${esc(x.m.name)}</button>`;
+ function wireRelease(x,done){
+  const b=$('vrCRelease');if(!b)return;
+  b.onclick=()=>{
+   const m=x.m,coins=QUICK[tierOf(m)],bn=bench().filter(y=>y.id!==m.id),sub=x.slot&&bn.length?bn.reduce((a,y)=>posOvr(y,x.slot)>posOvr(a,x.slot)?y:a):null;
+   const box=$('vrCMoreIn');
+   box.innerHTML=`<div class="vr-cconfirm" role="alertdialog" aria-label="Release ${esc(m.name)}"><p>Release <b>${esc(m.name)}</b>? You get <b>${coins} coins</b>${sub?`, and ${esc(sub.name)} takes ${parkLbl(x.slot)}`:''}. This can't be undone.</p>
+    <div><button type="button" class="vr-ono" id="vrCRelNo">Keep ${esc(m.name)}</button><button type="button" class="vr-oyes vr-cdanger" id="vrCRelYes">Release · +${coins}</button></div></div>`;
+   $('vrCRelNo').onclick=()=>{box.innerHTML=relBtn(x);wireRelease(x,done);$('vrCRelease')?.focus({preventScroll:true})};
+   $('vrCRelYes').onclick=()=>{if(!releaseCard(m.id))return;save();done()};
+   $('vrCRelNo').focus({preventScroll:true});fitPop();
+  };
+  const d=b.closest('details');if(d)d.ontoggle=()=>fitPop();
+ }
  const autoOrder=()=>simTeam(effective(slots()),'',false).order.map(h=>h.pos);
  function orderSlots(){
   const auto=autoOrder();if(!S.order)return auto;
@@ -799,7 +818,7 @@ window.vrRendering=false;
   const {list}=clubView();let at=Math.max(0,list.findIndex(x=>x.m.id===ui.clubOpen));
   const show=i=>{const x=list[i];if(!x)return;ui.clubOpen=x.m.id;$('vrCInfo').innerHTML=clubInfo(x);$('vrCCount').textContent=`${i+1} / ${list.length}`;
    $('vrCMove').onclick=()=>{ui.psel=x.slot?{slot:x.slot}:{id:x.m.id};ui.clubOpen=null;go('home')};
-   twoTap($('vrCRelease'),()=>{const nx=(list[i+1]||list[i-1])?.m.id??null;if(!releaseCard(x.m.id))return;ui.clubOpen=nx;save();draw()});
+   wireRelease(x,()=>{ui.clubOpen=(list[i+1]||list[i-1])?.m.id??null;draw()});
    page.querySelectorAll('#vrCInfo [data-tm]').forEach(b=>b.onclick=()=>{openTM(+b.dataset.tm)})};
   ringCarousel(el,at,show);show(at);
  }
@@ -920,9 +939,36 @@ window.vrRendering=false;
  const typesOf=list=>[...new Set(list.flatMap(m=>m.types))];
  const GYM_LINE=['','Rock and Ground. Hit through this wall if you can.','My club plays like the tide. Try to keep up.','Electric pitching. Hope your bats are quick.','Grass grows on you. So does my rotation.','Poison works slowly. So does losing.','I already know how this series ends.','My lineup runs hot. Bring water.','The last badge is mine to give. Earn it.'];
  function teamParts(sl){
-  const player=x=>{const [px,py]=PARK_XY[x],m=sl[x];return m?`<span class="vr-pl" style="left:${px}%;top:${py}%"><img class="vr-plimg" data-fit="field" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""><span class="vr-pltag"><b>${parkLbl(x)}</b> · ${esc(m.name)}<em>${posOvr(m,x)}</em></span></span>`:''};
-  const pen=x=>{const m=sl[x];return m?`<span class="vr-fslot on"><span class="vr-fcirc"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><small>${parkLbl(x)} · <em>${posOvr(m,x)}</em></small><b>${esc(m.name)}</b></span>`:''};
-  return {field:[...FIELD_SLOTS,'SP1'].map(player).join(''),pen:`<div class="vr-fpen"><div><h3>Rotation</h3><div class="vr-frow">${PARK_PEN.slice(0,4).map(pen).join('')}</div></div><div><h3>Bullpen</h3><div class="vr-frow">${PARK_PEN.slice(4).map(pen).join('')}</div></div></div>`};
+  const player=x=>{const [px,py]=PARK_XY[x],m=sl[x];return m?`<button type="button" class="vr-pl" data-gcard="${x}" style="left:${px}%;top:${py}%" aria-label="${parkLbl(x)}, ${esc(m.name)} ${posOvr(m,x)}. Open card"><img class="vr-plimg" data-fit="field" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""><span class="vr-pltag"><b>${parkLbl(x)}</b> · ${esc(m.name)}<em>${posOvr(m,x)}</em></span></button>`:''};
+  const pen=x=>{const m=sl[x];return m?`<button type="button" class="vr-fslot on" data-gcard="${x}" aria-label="${parkLbl(x)}, ${esc(m.name)} ${posOvr(m,x)}. Open card"><span class="vr-fcirc"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><small>${parkLbl(x)} · <em>${posOvr(m,x)}</em></small><b>${esc(m.name)}</b></button>`:''};
+  return {field:[...FIELD_SLOTS,'SP1'].map(player).join(''),pen:`<div class="vr-fpen one"><div class="vr-frot"><h3>Rotation</h3><div class="vr-frow">${PARK_PEN.slice(0,4).map(pen).join('')}</div></div><div class="vr-fbull"><h3>Bullpen</h3><div class="vr-frow">${PARK_PEN.slice(4).map(pen).join('')}</div></div></div>`};
+ }
+ // A leader's roster, one card at a time: swipe or use the arrows to scout the rest; close goes back to his field.
+ const ROSTER=[...FIELD_SLOTS,'SP1','SP2','SP3','SP4','SP5','RP1','RP2'];
+ function rosterCardHTML(g,them){
+  const list=ROSTER.filter(x=>them[x]),i=Math.max(0,list.indexOf(ui.gymCard)),x=list[i],m=them[x];if(!m)return '';
+  const me=effective(slots()),e=x.startsWith('SP')||x.startsWith('RP')?pitEdge(m,me):hitEdge(m,me);
+  const arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>`;
+  return `<div class="vr-csheet vr-rsheet" role="dialog" aria-modal="true" aria-label="${esc(g.leader)}'s roster: ${esc(m.name)}"><div class="vr-csheet-in">
+   <button type="button" class="vr-cclose" id="vrRosterClose" aria-label="Back to ${esc(g.leader)}'s field">${arrow('M6 6l12 12M18 6L6 18')}</button>
+   <p class="vr-rhead"><b>${esc(g.leader)}'s roster</b><span>${i+1} / ${list.length}</span></p>
+   <div class="vr-rrow"><button type="button" class="vr-rarrow" id="vrRPrev" aria-label="Previous player">${arrow('M15 5l-7 7 7 7')}</button>
+    <div class="vr-csheet-card" id="vrRCard">${cardHTML(m,false)}</div>
+    <button type="button" class="vr-rarrow" id="vrRNext" aria-label="Next player">${arrow('M9 5l7 7-7 7')}</button></div>
+   <section class="vr-cinfo"><p class="vr-cpos"><b>${parkLbl(x)}</b> ${SLOT_NAME[x]}<strong>${posOvr(m,x)}</strong></p>
+    <p class="vr-cnote">${e>=.4?(x.startsWith('S')||x.startsWith('R')?'▲ Has the edge on your hitters':'▲ Has the edge on your pitchers'):e<=-.4?(x.startsWith('S')||x.startsWith('R')?'▼ Your hitters have the edge on him':'▼ Your pitchers have the edge on him'):'No type edge either way'}</p></section></div></div>`;
+ }
+ function wireRoster(g){
+  const sh=page.querySelector('.vr-rsheet');if(!sh)return;
+  const list=ROSTER.filter(x=>gymClub(g)[x]),i=Math.max(0,list.indexOf(ui.gymCard));
+  const go2=d=>{ui.gymCard=list[(i+d+list.length)%list.length];draw();page.querySelector('.vr-rsheet .vr-csheet-card')?.classList.add(d>0?'from-r':'from-l')};
+  const shut=()=>{const at=ui.gymCard;ui.gymCard=null;draw();page.querySelector(`[data-gcard="${at}"]`)?.focus({preventScroll:true})};
+  $('vrRosterClose').onclick=shut;sh.onclick=e=>{if(e.target===sh)shut()};$('vrRPrev').onclick=()=>go2(-1);$('vrRNext').onclick=()=>go2(1);
+  const c=$('vrRCard');let sx=null;
+  c.addEventListener('pointerdown',e=>{sx=e.clientX});
+  c.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)go2(dx<0?1:-1)});
+  sh.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();go2(-1)}else if(e.key==='ArrowRight'){e.preventDefault();go2(1)}});
+  fitPop();$('vrRNext').focus({preventScroll:true});
  }
  // The road to a gym: three trainers, each one game. Beaten ones can be replayed for a few coins.
  function routeHTML(g){
@@ -940,8 +986,8 @@ window.vrRendering=false;
   const mine=clubRating(me),his=clubRating(them),back=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>`;
   if(ui.gymTeam){const T=teamParts(them);
    return `<div class="vr-gp vr-gteam">${navHTML()}<div class="vr-hscene vr-gfield"><div class="vr-hstage"><div class="vr-fbg" style="background-image:url(vr-gym-field-${g.n}.webp)" aria-hidden="true"></div>${T.field}</div></div>
-    <header class="vr-gphead"><button type="button" class="vr-obk" id="vrGymTeamBack" aria-label="Back to ${g.town} Gym">${back}</button><b>${esc(g.leader)}'s club</b><span>Club ${his}</span></header>
-    <section class="vr-hpanel vr-gpen">${T.pen}</section></div>`;
+    <header class="vr-gphead"><button type="button" class="vr-obk" id="vrGymTeamBack" aria-label="Back to ${g.town} Gym">${back}</button><b>${esc(g.leader)}'s roster</b><span>Club ${his}</span></header>
+    <section class="vr-hpanel vr-gpen"><p class="vr-ghint">Tap a player to see his card</p>${T.pen}</section>${ui.gymCard?rosterCardHTML(g,them):''}</div>`;
   }
   return `<div class="vr-gp">${navHTML()}
    <div class="vr-gscene">${arenaHTML(g,true)}
@@ -952,7 +998,7 @@ window.vrRendering=false;
     <section class="vr-gvs" aria-label="Matchup">
      <div class="vr-gvs-row"><span><small>You</small><b>${mine}</b></span><i>vs</i><span><small>${esc(g.leader)}</small><b>${his}</b></span></div>
      <p class="vr-gvs-odds">${ok?`<b>${odds2}%</b> chance to win · best of 5`:'Fill all 16 spots to play'}</p>
-     <div class="vr-gtop"><span class="vr-gtop-h">His best</span>${top.map(([x,m])=>`<span class="vr-gtop-p"><span class="vr-gtop-i"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><b>${posOvr(m,x)}</b></span>`).join('')}<button type="button" class="vr-fbest" id="vrGymTeam">See his club</button></div>
+     <div class="vr-gtop"><span class="vr-gtop-h">Top players</span><div class="vr-gtop-row">${top.map(([x,m])=>`<button type="button" class="vr-gtop-p" data-gtop="${x}" aria-label="${esc(m.name)}, ${parkLbl(x)} ${posOvr(m,x)}. Open card"><span class="vr-gtop-i"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><b>${posOvr(m,x)}</b></button>`).join('')}<button type="button" class="vr-fbest" id="vrGymTeam">See ${esc(g.leader)}'s roster</button></div></div>
     </section>
     <section class="vr-gmatch" aria-label="Type matchups"><div class="vr-gmatch-h"><h3>Type matchups</h3><span>His club ${typeChips({types:g.types})}</span></div>
      <div class="vr-gmx">${myBats.map((o,i)=>`<span class="vr-gmh${hE[i]>=.4?' up':hE[i]<=-.4?' dn':''}"><span class="vr-gtop-i"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(o.m.num,o.m.shiny)}" alt="${esc(o.m.name)}"></span>${edgeMark(hE[i])||'<i class="vr-edge">–</i>'}</span>`).join('')}</div>
@@ -1063,22 +1109,22 @@ window.vrRendering=false;
  }
  function resultHTML(){const R=ui.result;return frame({cls:'vr-rp',back:R.tr?'gym':R.exh?'earn':'gyms',title:R.tr?'Route':R.exh?'Exhibition':'Gym result',body:resultBody()})}
  function resultBody(){
-  const R=ui.result,fntBox=R.fnt?.length?`<p class="vr-gsay vr-ksaid vr-fntsay"><strong>▶ ${R.fnt.map(esc).join(', ')} fainted.</strong><span>Heal at the Pokémon Center on Home, or swap in a bench player.</span></p>`:'';
+  const R=ui.result,fntBox=recoveryHTML(),down=lineupFnt().length>0;
   if(R.tr){const g=R.results[0],G=GYMS[R.tr.n-1],clear=routeClear(G),nt=ROUTES[R.tr.n].t.findIndex((x,i)=>!routeBeat(R.tr.n).includes(i));
    return `<p class="vr-banner ${R.won?'w':'l'}"><small>${ROUTES[R.tr.n].at} · ${esc(R.name)}</small><b>${R.won?'You win':'You lose'} ${g.me}–${g.opp}</b></p>${fntBox}
    ${inningsHTML(R,R.name)}${starHTML(R.mvp)}
    <div class="vr-tiles"><span class="vr-tile">${COIN}<b class="vr-cnt wide">+${R.coins}</b><small>COINS</small></span><span class="vr-tile"><b class="vr-big">${routeBeat(R.tr.n).length}/3</b><small>TRAINERS</small></span></div>
    ${xpHTML(R.xp)}
-   ${!R.won?`<button type="button" class="btn primary vr-cta" data-tr="${R.tr.n}-${R.tr.i}">Try again</button>`:clear?`<button type="button" class="btn primary vr-cta" data-gym="${G.n}">Challenge ${esc(G.leader)}</button>`:nt>=0?`<button type="button" class="btn primary vr-cta" data-tr="${R.tr.n}-${nt}">Next: ${esc(ROUTES[R.tr.n].t[nt][1])}</button>`:''}
+   ${down?'':!R.won?`<button type="button" class="btn primary vr-cta" data-tr="${R.tr.n}-${R.tr.i}">Try again</button>`:clear?`<button type="button" class="btn primary vr-cta" data-gym="${G.n}">Challenge ${esc(G.leader)}</button>`:nt>=0?`<button type="button" class="btn primary vr-cta" data-tr="${R.tr.n}-${nt}">Next: ${esc(ROUTES[R.tr.n].t[nt][1])}</button>`:''}
    <button type="button" class="btn quiet vr-back" data-gym="${G.n}">Back to ${G.town} Gym</button>`}
   if(R.exh){const g=R.results[0];return `<p class="vr-banner ${R.won?'w':'l'}"><small>Exhibition · ${esc(R.name)}</small><b>${R.won?'You win':'You lose'} ${g.me}–${g.opp}</b></p>${fntBox}
    ${inningsHTML(R,R.name)}${starHTML(R.mvp)}
    <div class="vr-tiles"><span class="vr-tile">${COIN}<b class="vr-cnt wide">+${R.coins}</b><small>COINS</small></span><span class="vr-tile"><b class="vr-big">${exhLeft()}</b><small>LEFT TODAY</small></span></div>
    ${xpHTML(R.xp)}
-   <button type="button" class="btn primary vr-cta" id="vrExh"${exhLeft()>0?'':' disabled'}>Play another</button><button type="button" class="btn quiet vr-back" data-go="earn">Back to Earn</button>`}
+   ${down?'':`<button type="button" class="btn primary vr-cta" id="vrExh"${exhLeft()>0?'':' disabled'}>Play another</button>`}<button type="button" class="btn quiet vr-back" data-go="earn">Back to Earn</button>`}
   const g=GYMS[R.n-1],nx=nextGym(),table=lineScore(R,g.leader);
   if(!R.won)return `<p class="vr-banner l"><small>${g.town} Gym · lost ${R.l}–${R.w}</small><b>${esc(g.leader)} wins this one</b></p>${fntBox}<p class="vr-gsay vr-ksaid"><strong>▶ ${esc(g.leader)} keeps your ${R.fee} coin fee.</strong><span>Level up, fix the matchups and come back.</span></p>${table}${starHTML(R.mvp)}${xpHTML(R.xp)}
-   <button type="button" class="btn primary vr-cta" id="vrRetry">Try again</button><button type="button" class="btn quiet vr-back" data-go="club">Edit your club</button>`;
+   ${down?'':'<button type="button" class="btn primary vr-cta" id="vrRetry">Try again</button>'}<button type="button" class="btn quiet vr-back" data-go="club">Edit your club</button>`;
   const rew=[`<span class="vr-tile">${COIN}<b class="vr-cnt wide">+${fmt(R.coins)}</b><small>COINS</small></span>`];
   if(R.item)rew.push(`<span class="vr-tile">${ITEM_ICON[R.item]?itemImg(ITEM_ICON[R.item]):`<img class="pk" src="${PACK_ART(S.region)}" alt="">`}<b class="vr-cnt">${R.item==='candy2'?2:1}</b><small>${R.item==='candy2'?'RARE CANDY':ITEM_NAME[R.item].toUpperCase()}</small></span>`);
   return `<p class="vr-victory">Victory!</p><p class="vr-label vr-center">${g.town} Gym · won ${R.w}–${R.l}</p>
@@ -1090,19 +1136,54 @@ window.vrRendering=false;
    ${nx&&R.first?`<button type="button" class="panel vr-next sm" data-gym="${nx.n}" style="--gc:${TYPE_COLORS[nx.types[0]]}"><span class="vr-next-in"><span class="vr-label">NEXT · GYM ${nx.n} / 8</span><b class="vr-title">${nx.town} Gym</b><span class="vr-sub">${esc(nx.leader)} · ${types(nx)}</span></span></button>`:''}
    <button type="button" class="btn primary vr-cta" data-go="home">Back to Victory Road</button>`;
  }
+ // A starter fainted: name him, offer the Pokémon Center and, when a bench player can step in, a substitution.
+ // Either one sends you back to the next matchup, ready to play.
+ function subPlan(){
+  const used=new Set(),plan=[];
+  for(const s of FULL){const id=S.lineup[s];if(id==null||!isFnt(id))continue;
+   const c=bench().filter(m=>!isFnt(m.id)&&!used.has(m.id));if(!c.length)continue;
+   const b=c.reduce((a,y)=>posOvr(y,s)>posOvr(a,s)?y:a);used.add(b.id);plan.push({s,out:card(id),in:b})}
+  return plan;
+ }
+ function recoveryHTML(){
+  const f=lineupFnt();if(!f.length)return '';
+  const cost=healCost(),plan=subPlan(),names=f.map(m=>esc(m.name)),who=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0];
+  return `<section class="vr-fntbox" aria-label="Fainted players"><p><strong>▶ ${who} fainted.</strong><span>${f.length>1?'They':'He'} can't play until ${f.length>1?'they heal':'he heals'} or you put someone in.</span></p>
+   <div class="vr-fntbtns"><button type="button" class="vr-oyes" id="vrRecHeal"${S.coins<cost?' disabled':''}>${S.coins<cost?`Need ${COIN}${cost} to heal`:`Visit Pokémon Center · ${COIN}${cost}`}</button>
+   ${plan.length?`<button type="button" class="vr-ono" id="vrRecSub">Make a substitution</button>`:''}</div>
+   ${plan.length?`<ul class="vr-fntsub">${plan.map(p=>`<li><b>${parkLbl(p.s)}</b> ${esc(p.in.name)} <em>${posOvr(p.in,p.s)}</em> in for ${esc(p.out.name)}</li>`).join('')}</ul>`:''}</section>`;
+ }
+ // Where "ready to play" is after recovering: the gym page for routes and gyms, Earn for exhibitions.
+ function nextMatchup(){const R=ui.result;if(!R)return go('home');if(R.exh&&!R.tr)return go('earn');ui.gym=R.tr?R.tr.n:(R.won&&nextGym()?nextGym().n:R.n);ui.gymTeam=false;go('gym')}
  // The prize for a first gym win: one of the leader's five best joins your club (a repeat trains or evolves yours).
  function spoilHTML(){
   const sp=S.spoil,g=sp&&GYMS[sp.n-1];
   if(!g)return frame({back:'home',title:'Prize',body:'<p class="vr-gsay vr-ksaid"><strong>▶ Nothing to take right now.</strong><span>Win a gym for the first time to take one of the leader\'s Pokémon.</span></p>'});
-  const list=owned(),opts=sp.ids.map(id=>card(id)).filter(Boolean).map(m=>({m,x:outcome(m,list)})),pick=opts.find(o=>o.m.id===ui.spoil),room=bench().length<BENCH_MAX||Object.keys(S.lineup).length<16;
-  const lab=x=>x.kind==='new'?'Joins your bench':x.kind==='evolve'?`${esc(x.o.name)} evolves`:x.kind==='train'||x.kind==='family'?`+${x.xp} XP for ${esc(x.o.name)}`:x.kind==='maxed'?`${esc(x.o.name)} is maxed`:`You have ${esc(x.o.name)}`;
-  const row=o=>{const on=pick&&pick.m.id===o.m.id,ok=keepable(o.x);return `<li><button type="button" role="radio" aria-checked="${!!on}" class="vr-cdr${on?' on':''}" data-spk="${o.m.id}"${ok?'':' disabled'}><span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(o.m.num,o.m.shiny)}" alt=""></span><span class="vr-ejob"><b>${esc(o.m.name)} ${typeChips(o.m)}</b><small>Best at ${o.m.hspot} · ${lab(o.x)}</small></span><em class="vr-prr">${o.m.ovr}</em><i class="vr-ebox" aria-hidden="true">${on?CHECK:''}</i></button></li>`};
-  const needRel=pick&&pick.x.kind==='new'&&!room;
+  // His five best as full cards: swipe or use the arrows; the button says exactly what taking the one in view does.
+  const list=owned(),opts=sp.ids.map(id=>card(id)).filter(Boolean).map(m=>({m,x:outcome(m,list)})),room=bench().length<BENCH_MAX||Object.keys(S.lineup).length<16;
+  if(!opts.some(o=>o.m.id===ui.spoil))ui.spoil=(opts.find(o=>keepable(o.x))||opts[0])?.m.id;
+  const i=Math.max(0,opts.findIndex(o=>o.m.id===ui.spoil)),pick=opts[i],x=pick.x,nm=esc(pick.m.name);
+  const what=x.kind==='new'?`Joins your bench`:x.kind==='evolve'?`${esc(x.o.name)} evolves into ${esc(x.next.name)}`:x.kind==='train'||x.kind==='family'?`${esc(x.o.name)} gets +${x.xp} XP${x.to>x.from?` · Lv ${x.from} → ${x.to}`:''}${x.evo?` · evolves into ${esc(x.evo.name)}`:''}`:x.kind==='maxed'?`${esc(x.o.name)} is already max level`:`You already have ${esc(x.o.name)} from this family`;
+  const needRel=x.kind==='new'&&!room,ok=keepable(x)&&!needRel;
+  const btn=x.kind==='new'?(needRel?'Bench full · release someone first':`Add ${nm} to bench`):x.kind==='evolve'?`Evolve ${esc(x.o.name)} into ${esc(x.next.name)}`:x.kind==='train'||x.kind==='family'?`Give ${esc(x.o.name)} +${x.xp} XP`:x.kind==='maxed'?`${esc(x.o.name)} is maxed`:`Can't take ${nm}`;
+  const arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>`;
   return frame({cls:'vr-spoil',back:'home',title:'Prize',right:`<span>Gym ${g.n}</span>`,
-   body:`<p class="vr-gsay vr-ksaid"><strong>▶ Take one of ${esc(g.leader)}'s Pokémon.</strong><span>His five best. Pick one to join your club.</span></p>
-    <ol class="vr-emlist vr-cdl" role="radiogroup" aria-label="${esc(g.leader)}'s Pokémon">${opts.map(row).join('')}</ol>
-    ${needRel?`<section class="vr-emiss"><div class="vr-ehead"><h3>Bench full</h3><span>Release one for ${esc(pick.m.name)}</span></div><ol class="vr-emlist">${bench().map(m=>`<li><span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><span class="vr-ejob"><b>${esc(m.name)}</b><small>${m.hspot} ${m.ovr}</small></span><button type="button" class="vr-eclaim" data-sprel="${m.id}">Release · +${QUICK[tierOf(m)]}</button></li>`).join('')}</ol></section>`:''}`,
-   foot:`<div class="vr-cpbar"><button type="button" class="vr-ebig" id="vrTake"${pick&&!needRel?'':' disabled'}>${pick?(needRel?'Release someone first':`Take ${esc(pick.m.name)}`):'Pick one'}</button></div>`});
+   body:`<p class="vr-gsay vr-ksaid"><strong>▶ Take one of ${esc(g.leader)}'s Pokémon.</strong><span>His five best. Swipe through them, then pick one.</span></p>
+    <div class="vr-pzrow"><button type="button" class="vr-rarrow" id="vrPzPrev" aria-label="Previous Pokémon">${arrow('M15 5l-7 7 7 7')}</button>
+     <div class="vr-pzc" id="vrPzCard" aria-live="polite">${cardHTML(pick.m,false)}</div>
+     <button type="button" class="vr-rarrow" id="vrPzNext" aria-label="Next Pokémon">${arrow('M9 5l7 7-7 7')}</button></div>
+    <div class="vr-pzdots" role="tablist" aria-label="${esc(g.leader)}'s Pokémon">${opts.map((o,j)=>`<button type="button" role="tab" aria-selected="${j===i}" aria-label="${esc(o.m.name)}" data-spk="${o.m.id}" class="${j===i?'on':''}${keepable(o.x)?'':' no'}"></button>`).join('')}</div>
+    <p class="vr-pzwhat${keepable(x)?'':' no'}"><b>${nm}</b><small>Best at ${pick.m.hspot} · ${pick.m.ovr}</small><span>${what}</span></p>
+    ${needRel?`<section class="vr-emiss"><div class="vr-ehead"><h3>Bench full</h3><span>Release one for ${nm}</span></div><ol class="vr-emlist">${bench().map(m=>`<li><span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><span class="vr-ejob"><b>${esc(m.name)}</b><small>${m.hspot} ${m.ovr}</small></span><button type="button" class="vr-eclaim" data-sprel="${m.id}">Release · +${QUICK[tierOf(m)]}</button></li>`).join('')}</ol></section>`:''}`,
+   foot:`<div class="vr-cpbar"><button type="button" class="vr-ebig" id="vrTake"${ok?'':' disabled'}>${btn}</button></div>`});
+ }
+ // Prize card: fit it between the arrows; swipe to move through the five.
+ function wireSpoil(){
+  const c=$('vrPzCard');if(!c)return;const sp=S.spoil;if(!sp)return;const ids=sp.ids.filter(id=>card(id)),i=Math.max(0,ids.indexOf(ui.spoil));
+  const t=c.querySelector('.tcard');if(t){c.style.zoom=1;const w=t.offsetWidth,h=t.offsetHeight,room=c.parentElement.clientWidth-112;c.style.zoom=Math.max(.5,Math.min(1,room/w,(innerHeight*.4)/h)).toFixed(3)}
+  const go2=d=>{ui.spoil=ids[(i+d+ids.length)%ids.length];keepScroll(draw);page.querySelector('#vrPzCard')?.classList.add(d>0?'from-r':'from-l')};
+  $('vrPzPrev').onclick=()=>go2(-1);$('vrPzNext').onclick=()=>go2(1);
+  let sx=null;c.addEventListener('pointerdown',e=>{sx=e.clientX});c.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)go2(dx<0?1:-1)});
  }
  function takeSpoil(){
   const sp=S.spoil,m=sp&&sp.ids.includes(ui.spoil)&&card(ui.spoil);if(!m)return;const x=outcome(m);if(!keepable(x))return;
@@ -1355,7 +1436,9 @@ window.vrRendering=false;
   page.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{const [n,i]=b.dataset.tr.split('-').map(Number);playTrainer(n,i)});
   page.querySelectorAll('[data-spk]').forEach(b=>b.onclick=()=>{ui.spoil=+b.dataset.spk;keepScroll(draw)});
   page.querySelectorAll('[data-sprel]').forEach(b=>b.onclick=()=>{if(releaseCard(+b.dataset.sprel)){save();keepScroll(draw)}});
-  on('vrTake',takeSpoil);
+  on('vrTake',takeSpoil);wireSpoil();
+  on('vrRecHeal',()=>{const c=healCost();if(!c||S.coins<c)return;S.coins-=c;S.hp={};ui.msg=`Your club is back to full HP · -${c} coins`;save();nextMatchup()});
+  on('vrRecSub',()=>{const plan=subPlan();if(!plan.length)return;for(const p of plan)S.lineup[p.s]=p.in.id;fillRotation();ui.msg=plan.map(p=>`${p.in.name} in for ${p.out.name}`).join(' · ');save();nextMatchup()});
   on('vrHeal',()=>{const c=healCost();if(!c||S.coins<c)return;S.coins-=c;S.hp={};ui.msg=`Your club is back to full HP · -${c} coins`;save();draw()});
   page.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{const k=b.dataset.use;S[k]=!S[k];save();keepScroll(draw)});
   page.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const it=MART.find(x=>x[0]===b.dataset.buy);if(!it||S.coins<it[3])return;S.coins-=it[3];S[it[0]]=(S[it[0]]||0)+1;ui.kSay=`Bought a ${it[1]} · -${it[3]} coins`;save();keepScroll(draw)});
@@ -1371,8 +1454,11 @@ window.vrRendering=false;
   on('vrUseCandy',useCandy);
   on('vrPlay',()=>playGym(GYMS[ui.gym-1]));
   on('vrGymBack',()=>{ui.gymTeam=false;go('gyms')});
-  on('vrGymTeam',()=>{ui.gymTeam=true;draw();page.scrollTop=0});
-  on('vrGymTeamBack',()=>{ui.gymTeam=false;draw()});
+  on('vrGymTeam',()=>{ui.gymTeam=true;ui.gymCard=null;draw();page.scrollTop=0});
+  on('vrGymTeamBack',()=>{ui.gymTeam=false;ui.gymCard=null;draw()});
+  page.querySelectorAll('[data-gcard]').forEach(b=>b.onclick=()=>{ui.gymCard=b.dataset.gcard;draw()});
+  page.querySelectorAll('[data-gtop]').forEach(b=>b.onclick=()=>{ui.gymTeam=true;ui.gymCard=b.dataset.gtop;draw();page.scrollTop=0});
+  if(ui.view==='gym'&&ui.gymTeam&&ui.gymCard)wireRoster(GYMS[ui.gym-1]);
   if(page.querySelector('.vr-gfield'))fitHome();
   on('vrRetry',()=>go('gym'));
   page.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{openTM(+b.dataset.tm)});
