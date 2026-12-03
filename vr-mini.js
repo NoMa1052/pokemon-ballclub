@@ -227,7 +227,7 @@
    const off=Math.abs(meter-.5)*2,grade=off<=ZP?'perfect':off<=ZG?'great':off<=ZD?'good':'off';
    const miss=grade==='perfect'?.05*rnd():grade==='great'?.1+.12*rnd():grade==='good'?.28+.22*rnd():(.6+.5*rnd())*(1.2-.5*ctl),ang=rnd()*Math.PI*2;
    const nx=aim.nx+Math.cos(ang)*miss,ny=aim.ny+Math.sin(ang)*miss*1.1;
-   q('mgMeter').classList.add('hit-'+grade);q('mgMeter').insertAdjacentHTML('beforeend',`<span class="mg-mg ${grade}" style="left:${Math.min(88,Math.max(12,meter*100)).toFixed(1)}%">${GRADE[grade]}</span>`);
+   q('mgMeter').classList.add('hit-'+grade);q('mgMeter').insertAdjacentHTML('beforeend',`<span class="mg-mg ${grade}" style="left:${Math.min(90,Math.max(10,meter*100)).toFixed(1)}%">${{perfect:'Perfect!',great:'Great',good:'Good',off:'Off'}[grade]}</span>`);
    say(q,GRADE[grade],grade==='off'?'bad':grade==='good'?'':'good');
    q('mgHint').textContent=`${PITCH[pt].name} · ${grade==='perfect'?'right on the spot':grade==='great'?'just off the spot':grade==='good'?'missed the spot a little':'way off the spot'}`;
    const T=(700-200*stf)*PITCH[pt].t,cur={k:pt,nx,ny,dir:rnd()<.5?-1:1,t0:performance.now()+(reduce()?0:350)};
