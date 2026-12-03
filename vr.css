@@ -1427,3 +1427,5 @@ button.vr-mini{cursor:pointer}
 .vr-ftop>.vr-fgo:active{transform:translate(2px,2px);box-shadow:inset 0 0 0 2px #f4eedc,inset 0 0 0 4px #14233a}
 /* Home shows the whole park, sky to dugout, like the starter screen and the leaders' parks. */
 .vr-home .vr-hscene{height:auto;aspect-ratio:341/512}
+/* Nothing in a scrolling screen squashes to fit (the Practice tabs had shrunk to a thin line). */
+.vr-elist>*{flex-shrink:0}
