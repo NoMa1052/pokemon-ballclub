@@ -1429,3 +1429,8 @@ button.vr-mini{cursor:pointer}
 .vr-home .vr-hscene{height:auto;aspect-ratio:341/512}
 /* Nothing in a scrolling screen squashes to fit (the Practice tabs had shrunk to a thin line). */
 .vr-elist>*{flex-shrink:0}
+/* Take over: play the current at-bat or pitch to the batter. */
+.gv-take{min-height:46px;padding:0 14px;border:3px solid #14233a;border-radius:4px;background:var(--gold);color:#14233a;font:800 16px/1 "Barlow",sans-serif;box-shadow:3px 3px 0 #0b1b33;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gv-take:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0b1b33}
+.gv-take:disabled{opacity:.45;cursor:default}
+.gv-live:has(#bgPrompt:not([hidden])) .gv-take{display:none}

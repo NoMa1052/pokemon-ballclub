@@ -55,7 +55,7 @@
    '<b>Type matchups</b>: in Victory Road games, a hitter whose type beats the pitcher\'s hits him better, and one the pitcher\'s type beats hits worse. Each gym throws its own types, so bat your ▲ hitters higher. Your batting order is set in Club.',
    '<b>Route trainers</b>: beat the three trainers on the road to a gym before you can challenge it. Gyms charge a fee that a loss keeps; your first win lets you take one of the leader\'s five best.',
    '<b>HP and the Pokémon Center</b>: games wear players down and sitting out or time heals them. A Pokémon at 0 HP faints and the club can\'t play until he\'s healed (Pokémon Center on Home) or swapped out.',
-   '<b>Play it out</b>: late in close games you get clutch at-bats and manager calls (steal, bunt, walk him on purpose). Games where you make a call earn 50% more XP than simmed ones.',
+   '<b>Play it out</b>: every game gives you at least 2 at-bats and a pitching turn, plus manager calls late in close games (steal, bunt, walk him on purpose). Tap Take over to play any at-bat or pitch yourself. Games you play out earn 50% more XP than simmed ones.',
    '<b>Poké Mart</b>: in Packs. Luck Incense triples the gold odds on one pack, a Big Nugget makes one card gold, and a Master Ball lets you keep 2 cards from a pack. Gold cards also get likelier as you earn badges.',
    'Beat the 8 Kanto gyms in best-of-5 series. Earn coins with daily missions, the daily pack, exhibitions, missions and draft seasons.']))}
   ${topic('Legendaries and shinies',`<div class="help-duo">${leg?`<figure>${tok(leg)}<figcaption>Legendary</figcaption></figure>`:''}${shiny?`<figure class="sh">${tok(shiny)}<figcaption>Shiny</figcaption></figure>`:''}</div>`+list([
