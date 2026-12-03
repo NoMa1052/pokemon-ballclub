@@ -189,36 +189,34 @@
   const P=o.pitcher,L=o.batters;let bi=0;
   const stf=g01(tool(P,'spa','stf')),ctl=g01(tool(P,'ctl','ctl'));
   const {el,q}=shell({kind:'mg-pitching',kicker:o.kicker||'Pitching',title:o.title||'Your pitch',sub:o.sub,pitcher:P,batter:L[0]});
-  let balls=0,strikes=0,pt='FB',last=null,phase='pick',aim=null,meter=null,raf=0;const results=[];
+  let balls=0,strikes=0,pt='FB',last=null,phase='aim',meter=.5,raf=0,mT0=0,drag=null;const aim={nx:0,ny:0};const results=[];
+  const per=reduce()?1600:1050-250*stf,meterAt=t=>{const x=(((t-mT0)/per)%2+2)%2;return x<1?x:2-x};
   const B=()=>L[bi],con=()=>g01(tool(B(),'spd','con')),pow=()=>g01(tool(B(),'atk','pow')),eye=()=>clamp(((B().z?.eye??0)+2)/4,0,1);
   // Meter bands, as a share of the bar centered on the middle (Perfect green, Great yellow, Good cream, Off red). Control widens all of them.
   const ZP=.05+.07*ctl,ZG=ZP+.1+.06*ctl,ZD=ZG+.14;
   const GRADE={perfect:'Perfect!',great:'Great',good:'Good',off:'Off the mark'};
   const count=()=>{q('mgCount').innerHTML=`<span class="mg-bs"><b>B</b>${dots(balls,4,'b')}</span><span class="mg-bs"><b>S</b>${dots(strikes,3,'s')}</span>${L.length>1?`<span class="mg-ab">Batter ${Math.min(bi+1,L.length)} of ${L.length}</span>`:''}`};
+  // Each pitch: the meter is already running. Drag anywhere on the field to move the aim; tap to throw.
   function pickUI(){
-   phase='pick';say(q,'');q('mgAim').hidden=true;q('mgSpot').hidden=true;
-   q('mgHint').textContent='Pick a pitch, then tap where to throw it';
+   say(q,'');q('mgSpot').hidden=true;
+   q('mgHint').textContent='Drag to aim · tap to throw when the needle is in the green';
    q('mgCtl').innerHTML=`<div class="mg-pitches" role="radiogroup" aria-label="Pitch">${Object.entries(PITCH).map(([k,v])=>`<button type="button" role="radio" aria-checked="${k===pt}" data-pt="${k}" class="${k===pt?'on':''}">${v.name}</button>`).join('')}</div>
-    <div class="mg-meter" id="mgMeter" hidden><span class="mz d" style="width:${ZD*100}%"></span><span class="mz g" style="width:${ZG*100}%"></span><span class="mz p" style="width:${ZP*100}%"></span><i id="mgNeedle"></i></div>
-    <div class="mg-mkey" id="mgMKey" hidden><span class="p">Perfect</span><span class="g">Great</span><span class="d">Good</span><span class="o">Off</span></div>
+    <div class="mg-meter" id="mgMeter"><span class="mz d" style="width:${ZD*100}%"></span><span class="mz g" style="width:${ZG*100}%"></span><span class="mz p" style="width:${ZP*100}%"></span><i id="mgNeedle"></i></div>
+    <div class="mg-mkey" id="mgMKey"><span class="p">Perfect</span><span class="g">Great</span><span class="d">Good</span><span class="o">Off</span></div>
     ${o.allowSim?'<button type="button" class="btn quiet mg-sim" id="mgSim">Let him pitch</button>':''}`;
    q('mgCtl').querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{pt=b.dataset.pt;q('mgCtl').querySelectorAll('[data-pt]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)})});
    if(q('mgSim'))q('mgSim').onclick=()=>{cancelAnimationFrame(raf);close(el,res,{type:null,sim:true})};
    q('mgCtl').querySelector('[data-pt].on').focus({preventScroll:true});
+   placeAim();startMeter();
   }
-  // Aim: tap the zone or just off it. Keyboard: arrow keys move, Enter throws.
-  function setAim(nx,ny){
-   if(phase!=='pick'&&phase!=='meter')return;aim={nx:clamp(nx,-1.7,1.7),ny:clamp(ny,-1.7,1.7)};
-   const G=geo(q),a=q('mgAim');a.hidden=false;a.style.left=(G.zx+aim.nx*G.zw/2)+'px';a.style.top=(G.zy+aim.ny*G.zh/2)+'px';
-   if(phase==='pick')startMeter();
-  }
+  const placeAim=()=>{if(!el.isConnected)return;const G=geo(q),a=q('mgAim');a.hidden=false;a.style.transform=`translate3d(${(G.zx+aim.nx*G.zw/2).toFixed(1)}px,${(G.zy+aim.ny*G.zh/2).toFixed(1)}px,0) translate(-50%,-50%)`};
   function startMeter(){
-   phase='meter';q('mgHint').textContent='Stop the needle as close to the middle as you can';
-   const m=q('mgMeter');m.hidden=false;m.className='mg-meter';q('mgMKey').hidden=false;const nd=q('mgNeedle'),t0=performance.now(),per=reduce()?1600:1050-250*stf;
-   const f=now=>{const x=((now-t0)/per)%2,p=x<1?x:2-x;meter=p;nd.style.left=(p*100)+'%';raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);
+   phase='aim';cancelAnimationFrame(raf);mT0=performance.now();const nd=q('mgNeedle');
+   const f=now=>{meter=meterAt(now);nd.style.left=(meter*100)+'%';raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);
   }
-  function release(){
-   if(phase!=='meter')return;cancelAnimationFrame(raf);phase='flight';
+  // The needle is read at the moment your finger went down.
+  function release(t){
+   if(phase!=='aim')return;cancelAnimationFrame(raf);phase='flight';meter=meterAt(t||performance.now());q('mgNeedle').style.left=(meter*100)+'%';
    const off=Math.abs(meter-.5)*2,grade=off<=ZP?'perfect':off<=ZG?'great':off<=ZD?'good':'off';
    const miss=grade==='perfect'?.05*rnd():grade==='great'?.1+.12*rnd():grade==='good'?.28+.22*rnd():(.6+.5*rnd())*(1.2-.5*ctl),ang=rnd()*Math.PI*2;
    const nx=aim.nx+Math.cos(ang)*miss,ny=aim.ny+Math.sin(ang)*miss*1.1;
@@ -264,19 +262,28 @@
    q('mgCtl').innerHTML='<button type="button" class="btn primary mg-go" id="mgDone" data-autofocus>Continue</button>';
    q('mgDone').onclick=()=>close(el,res,{type:lastR,results});q('mgDone').focus({preventScroll:true});
   }
-  q('mgStage').addEventListener('pointerdown',e=>{
-   if(phase==='meter'&&aim&&!e.target.closest('.mg-zone,.mg-aim')){release();return}
-   if(phase!=='pick'&&phase!=='meter')return;
-   const G=geo(q),x=e.clientX-G.st.left,y=e.clientY-G.st.top;tapAt(q,x,y);
-   if(phase==='meter'){release();return}
-   setAim((x-G.zx)/(G.zw/2),(y-G.zy)/(G.zh/2));
+  const stg=q('mgStage');
+  stg.addEventListener('pointerdown',e=>{
+   if(e.button>0||phase!=='aim')return;
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,ax:aim.nx,ay:aim.ny,t:performance.now(),moved:false};
+   try{stg.setPointerCapture(e.pointerId)}catch(_){}
   });
-  q('mgCtl').addEventListener('pointerdown',e=>{if(phase==='meter'&&!e.target.closest('[data-pt],#mgSim'))release()});
+  stg.addEventListener('pointermove',e=>{
+   if(!drag||e.pointerId!==drag.id||phase!=='aim')return;const G=geo(q),dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+   if(!drag.moved&&Math.hypot(dx,dy)>8)drag.moved=true;
+   if(drag.moved){aim.nx=clamp(drag.ax+dx*1.25/(G.zw/2),-1.7,1.7);aim.ny=clamp(drag.ay+dy*1.25/(G.zh/2),-1.7,1.7);placeAim()}
+  });
+  const up=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
+   if(e.type==='pointerup'&&!d.moved&&performance.now()-d.t<320&&phase==='aim'){const st=stg.getBoundingClientRect();tapAt(q,d.x-st.left,d.y-st.top);release(d.t)}};
+  stg.addEventListener('pointerup',up);stg.addEventListener('pointercancel',up);
+  // Tapping the meter (or anywhere below the field that isn't a button) throws too.
+  q('mgCtl').addEventListener('pointerdown',e=>{if(phase==='aim'&&!e.target.closest('button'))release(performance.now())});
   el.addEventListener('keydown',e=>{
    if(e.target.id==='mgDone'||e.target.id==='mgSim')return;
-   if(phase==='pick'&&e.key.startsWith('Arrow')){e.preventDefault();const a=aim||{nx:0,ny:0},d=.25;const nx=a.nx+(e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0),ny=a.ny+(e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0);aim={nx,ny};const G=geo(q),m=q('mgAim');m.hidden=false;m.style.left=(G.zx+nx*G.zw/2)+'px';m.style.top=(G.zy+ny*G.zh/2)+'px';return}
-   if(e.key===' '||e.key==='Enter'){if(phase==='pick'&&e.target.closest('[data-pt]')&&!aim)return;e.preventDefault();if(phase==='pick'){setAim(aim?.nx??0,aim?.ny??0)}else if(phase==='meter')release()}
+   if(phase==='aim'&&e.key.startsWith('Arrow')){e.preventDefault();const d=.2;aim.nx=clamp(aim.nx+(e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0),-1.7,1.7);aim.ny=clamp(aim.ny+(e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0),-1.7,1.7);placeAim();return}
+   if(e.key===' '||e.key==='Enter'&&!e.target.closest('[data-pt]')){e.preventDefault();release()}
   });
+  addEventListener('resize',placeAim);
   count();pickUI();
  })}
  window.vrMini={bat,pitch};

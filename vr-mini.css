@@ -34,7 +34,7 @@
 .mg-ball::before{left:-8%;border-left-color:transparent;border-top-color:transparent;border-bottom-color:transparent}
 .mg-ball::after{right:-8%;border-right-color:transparent;border-top-color:transparent;border-bottom-color:transparent}
 /* Pitching aim: a small pixel crosshair on the exact spot. */
-.mg-aim{position:absolute;z-index:3;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;
+.mg-aim{position:absolute;left:0;top:0;z-index:3;width:26px;height:26px;transform:translate(-50%,-50%);pointer-events:none;will-change:transform;
  background:linear-gradient(var(--gold,#ffcb05),var(--gold,#ffcb05)) center/2px 100% no-repeat,linear-gradient(var(--gold,#ffcb05),var(--gold,#ffcb05)) center/100% 2px no-repeat}
 .mg-aim::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-6px;border:2px solid var(--gold,#ffcb05);background:transparent}
 .mg-bat{position:absolute;left:4%;bottom:3%;display:flex;flex-direction:column;align-items:center;gap:2px;z-index:3}
