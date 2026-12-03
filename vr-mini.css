@@ -35,7 +35,7 @@
 .mg-ball::after{right:-8%;border-right-color:transparent;border-top-color:transparent;border-bottom-color:transparent}
 /* Pitching aim: a small pixel crosshair on the exact spot. */
 .mg-aim{position:absolute;z-index:3;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;
- background:linear-gradient(var(--gold,#ffcb05),var(--gold,#ffcb05)) center/2px 100% no-repeat,linear-gradient(var(--gold,#ffcb05),var(--gold,#ffcb05)) center/100% 2px no-repeat;filter:drop-shadow(1px 1px 0 #0b1b33)}
+ background:linear-gradient(var(--gold,#ffcb05),var(--gold,#ffcb05)) center/2px 100% no-repeat,linear-gradient(var(--gold,#ffcb05),var(--gold,#ffcb05)) center/100% 2px no-repeat}
 .mg-aim::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-6px;border:2px solid var(--gold,#ffcb05);background:transparent}
 .mg-bat{position:absolute;left:4%;bottom:3%;display:flex;flex-direction:column;align-items:center;gap:2px;z-index:3}
 .mg-pitching .mg-bat{left:auto;right:3%}
@@ -67,16 +67,16 @@
 
 
 /* Batting: the gold contact zone. Its size comes from the batter's Contact. */
-.mg-pci{position:absolute;z-index:3;transform:translate(-50%,-50%);pointer-events:none;box-sizing:border-box;border:2px solid rgba(255,203,5,.25);background:rgba(255,203,5,.12);
+.mg-pci{position:absolute;left:0;top:0;z-index:3;transform:translate(-50%,-50%);pointer-events:none;will-change:transform;box-sizing:border-box;border:2px solid rgba(255,203,5,.25);background:rgba(255,203,5,.12);
  --c:var(--gold,#ffcb05)}
 .mg-pci::before{content:"";position:absolute;inset:-3px;background:
  linear-gradient(var(--c),var(--c)) left top/12px 3px no-repeat,linear-gradient(var(--c),var(--c)) left top/3px 12px no-repeat,
  linear-gradient(var(--c),var(--c)) right top/12px 3px no-repeat,linear-gradient(var(--c),var(--c)) right top/3px 12px no-repeat,
  linear-gradient(var(--c),var(--c)) left bottom/12px 3px no-repeat,linear-gradient(var(--c),var(--c)) left bottom/3px 12px no-repeat,
- linear-gradient(var(--c),var(--c)) right bottom/12px 3px no-repeat,linear-gradient(var(--c),var(--c)) right bottom/3px 12px no-repeat;filter:drop-shadow(1px 1px 0 #0b1b33)}
+ linear-gradient(var(--c),var(--c)) right bottom/12px 3px no-repeat,linear-gradient(var(--c),var(--c)) right bottom/3px 12px no-repeat}
 .mg-pci i{position:absolute;left:50%;top:50%;width:30%;height:30%;transform:translate(-50%,-50%);border:2px dashed rgba(255,203,5,.7)}
 .mg-pci.swing{animation:mgPciSwing .22s steps(2)}
-@keyframes mgPciSwing{50%{background:rgba(255,255,255,.45);transform:translate(-50%,-50%) scale(1.06)}}
+@keyframes mgPciSwing{50%{background:rgba(255,255,255,.45)}}
 .mg-pci.hit{--c:#8ee6a8;background:rgba(142,230,168,.2)}
 .mg-pci.miss{--c:#ff8a7a;background:rgba(255,138,122,.14)}
 /* Where the pitch crossed: a pixel ball outline. */

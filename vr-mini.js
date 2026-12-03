@@ -75,8 +75,9 @@
 
  // ---------- batting ----------
  // o: {batter, pitcher, kicker, title, sub, abs (at-bats, default 1), allowSim}
- // The gold box is your contact zone: drag anywhere on the field to move it over where the pitch is going.
- // Contact hitters get a bigger box. Tap (or Swing) to swing: the timing and whether the ball is in your box decide the hit.
+ // The gold box is your contact zone. Tap where the pitch is going as it gets there: the box jumps to your tap and you
+ // swing. Contact hitters get a bigger box, so a tap that's a little off still connects. Taps before the pitch just
+ // place the box; the Swing button swings wherever the box is. Timing and whether the ball is in the box decide the hit.
  function bat(o){return new Promise(res=>{
   const B=o.batter,P=o.pitcher,abs=o.abs||1;
   const con=g01(tool(B,'spd','con')),pow=g01(tool(B,'atk','pow')),spd=g01(tool(B,'spe','run'));
@@ -84,10 +85,10 @@
   const PERFECT=34+36*con,GOOD=PERFECT*2.3,FOUL=GOOD+75,SPAN=FOUL+140;
   const HW=.3+.3*con,HH=HW*.9;
   const {el,q}=shell({kind:'mg-batting',kicker:o.kicker||'Batting',title:o.title||'Your at-bat',sub:o.sub,pitcher:P,batter:B});
-  let balls=0,strikes=0,ab=0,cur=null,stop=null,locked=true,perfects=0,drag=null;const results=[];const pci={x:0,y:0};
+  let balls=0,strikes=0,ab=0,cur=null,stop=null,locked=true,perfects=0;const results=[];const pci={x:0,y:0};
   const stat=`<span class="mg-stat">CON <b>${Math.round(tool(B,'spd','con'))}</b> · POW <b>${Math.round(tool(B,'atk','pow'))}</b></span>`;
   const count=()=>{q('mgCount').innerHTML=`<span class="mg-bs"><b>B</b>${dots(balls,4,'b')}</span><span class="mg-bs"><b>S</b>${dots(strikes,3,'s')}</span>${abs>1?`<span class="mg-ab">At-bat ${Math.min(ab+1,abs)} of ${abs}</span>`:''}${stat}`};
-  const placePci=()=>{if(!el.isConnected)return;const G=geo(q),p=q('mgPci');p.hidden=false;p.style.left=(G.zx+pci.x*G.zw/2)+'px';p.style.top=(G.zy+pci.y*G.zh/2)+'px';p.style.width=(HW*G.zw)+'px';p.style.height=(HH*G.zh)+'px'};
+  const placePci=()=>{if(!el.isConnected)return;const G=geo(q),p=q('mgPci');p.hidden=false;p.style.width=(HW*G.zw)+'px';p.style.height=(HH*G.zh)+'px';p.style.transform=`translate3d(${(G.zx+pci.x*G.zw/2).toFixed(1)}px,${(G.zy+pci.y*G.zh/2).toFixed(1)}px,0) translate(-50%,-50%)`};
   const ctl0=()=>{q('mgCtl').innerHTML=`<button type="button" class="btn primary mg-go" id="mgSwing" data-autofocus>Swing</button>${o.allowSim?'<button type="button" class="btn quiet mg-sim" id="mgSim">Let him hit</button>':''}`;
    q('mgSwing').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();swing(performance.now())});
    q('mgSwing').onclick=e=>{e.stopPropagation();swing()};if(q('mgSim'))q('mgSim').onclick=()=>{stop?.();close(el,res,{type:null,sim:true})}};
@@ -102,11 +103,11 @@
   function next(){
    if(ab>=abs)return finish();
    count();say(q,'');q('mgSpot').hidden=true;q('mgTiming').hidden=true;q('mgPci').classList.remove('swing','hit','miss');
-   q('mgHint').textContent=ab===0&&!balls&&!strikes?'Drag to move your zone · tap to swing':'';
+   q('mgHint').textContent=ab===0&&!balls&&!strikes?'Tap where the pitch is going, as it gets there':'';
    cur=choose();cur.t0=performance.now()+(reduce()?250:650);cur.swung=null;locked=false;
    q('mgP').classList.remove('wind');void q('mgP').offsetWidth;q('mgP').classList.add('wind');
    stop=fly(q,cur,cur.T,t=>{
-    if(cur.swung==null&&t>1.22&&(!cur.pressing||t>1.7)){take();return false}
+    if(cur.swung==null&&t>1.22){take();return false}
     if(cur.swung!=null&&t>1.05)return false;
    });
   }
@@ -165,20 +166,14 @@
    q('mgCtl').innerHTML='<button type="button" class="btn primary mg-go" id="mgDone" data-autofocus>Continue</button>';
    q('mgDone').onclick=()=>close(el,res,{type:last,results,perfects});q('mgDone').focus({preventScroll:true});
   }
-  // Drag moves the zone (it follows your finger's movement, so your finger never covers it). A quick tap swings.
+  // A tap puts the box where you tapped and swings (taps before the pitch only place it).
   const stg=q('mgStage');
   stg.addEventListener('pointerdown',e=>{
-   if(e.button>0)return;const st=stg.getBoundingClientRect();tapAt(q,e.clientX-st.left,e.clientY-st.top);
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,px:pci.x,py:pci.y,t:performance.now(),moved:false};if(cur)cur.pressing=true;
-   try{stg.setPointerCapture(e.pointerId)}catch(_){}
+   if(e.button>0)return;const now=performance.now(),G=geo(q),x=e.clientX-G.st.left,y=e.clientY-G.st.top;tapAt(q,x,y);
+   if(locked&&cur)return;
+   pci.x=clamp((x-G.zx)/(G.zw/2),-1.3,1.3);pci.y=clamp((y-G.zy)/(G.zh/2),-1.3,1.3);placePci();
+   swing(now);
   });
-  stg.addEventListener('pointermove',e=>{
-   if(!drag||e.pointerId!==drag.id)return;const G=geo(q),dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-   if(!drag.moved&&Math.hypot(dx,dy)>9)drag.moved=true;
-   if(drag.moved){pci.x=clamp(drag.px+dx*1.2/(G.zw/2),-1.3,1.3);pci.y=clamp(drag.py+dy*1.2/(G.zh/2),-1.3,1.3);placePci()}
-  });
-  const up=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(cur)cur.pressing=false;if(e.type==='pointerup'&&!d.moved&&performance.now()-d.t<320)swing(d.t)};
-  stg.addEventListener('pointerup',up);stg.addEventListener('pointercancel',up);
   el.addEventListener('keydown',e=>{
    if(e.target.id==='mgDone'||e.target.id==='mgSim')return;
    if(e.key.startsWith('Arrow')){e.preventDefault();const k=.15;pci.x=clamp(pci.x+(e.key==='ArrowLeft'?-k:e.key==='ArrowRight'?k:0),-1.3,1.3);pci.y=clamp(pci.y+(e.key==='ArrowUp'?-k:e.key==='ArrowDown'?k:0),-1.3,1.3);placePci();return}
