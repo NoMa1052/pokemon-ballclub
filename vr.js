@@ -1383,13 +1383,11 @@ window.vrRendering=false;
   wireTear();
  }
 
- // ---------- coins outside the screen ----------
+ // ---------- outside the screen ----------
+ // Coins only show inside Victory Road (the draft screen used to carry a coin chip; the Road tab replaced it).
  function chip(){
-  const s=live();let c=$('vrChip');
-  const btn=$('vrBtn');if(btn)btn.textContent=s?`Victory Road · ${fmt(s.coins)}`:'Victory Road';
-  if(!s){c?.remove();return}
-  if(!c){c=document.createElement('button');c.type='button';c.id='vrChip';c.className='vr-chip';c.onclick=open;document.querySelector('header.top')?.appendChild(c)}
-  c.innerHTML=`${COIN}<b>${fmt(s.coins)}</b>`;c.setAttribute('aria-label',`Victory Road, ${s.coins} coins`);
+  $('vrChip')?.remove();
+  const btn=$('vrBtn');if(btn)btn.textContent='Victory Road';
  }
  // Desktop header: a button beside League and Records.
  {const b=document.createElement('button');b.className='btn lbbtn';b.id='vrBtn';b.type='button';b.textContent='Victory Road';b.onclick=open;document.getElementById('settings')?.appendChild(b)}
