@@ -1156,34 +1156,32 @@ window.vrRendering=false;
   const u=user(),v=$('vrResetIn')?.value.trim().toUpperCase();if(!u||v!==RESET_WORD)return;
   S=blank(u.id);save();ui.view='home';ui.result=null;ui.sel=null;ui.packRegion=null;ui.msg='';ui.field=null;ui.packUp=false;ui.psel=null;draw();page.scrollTop=0;
  }
- function resultHTML(){const R=ui.result;return frame({cls:'vr-rp',back:R.tr?'gym':R.exh?'earn':'gyms',title:R.tr?'Route':R.exh?'Exhibition':'Gym result',body:resultBody()})}
+ // The next step stays pinned at the bottom, so you never scroll past the XP list to find it.
+ function resultHTML(){const R=ui.result,[body,ft]=resultBody();return frame({cls:'vr-rp',back:R.tr?'gym':R.exh?'earn':'gyms',title:R.tr?'Route':R.exh?'Exhibition':'Gym result',body,foot:ft.trim()?`<div class="vr-cpbar vr-rfoot">${ft}</div>`:''})}
  function resultBody(){
   const R=ui.result,fntBox=recoveryHTML(),down=lineupFnt().length>0;
   if(R.tr){const g=R.results[0],G=GYMS[R.tr.n-1],clear=routeClear(G),nt=ROUTES[R.tr.n].t.findIndex((x,i)=>!routeBeat(R.tr.n).includes(i));
-   return `<p class="vr-banner ${R.won?'w':'l'}"><small>${ROUTES[R.tr.n].at} · ${esc(R.name)}</small><b>${R.won?'You win':'You lose'} ${g.me}–${g.opp}</b></p>${fntBox}
+   return [`<p class="vr-banner ${R.won?'w':'l'}"><small>${ROUTES[R.tr.n].at} · ${esc(R.name)}</small><b>${R.won?'You win':'You lose'} ${g.me}–${g.opp}</b></p>${fntBox}
    ${inningsHTML(R,R.name)}${starHTML(R.mvp)}
    <div class="vr-tiles"><span class="vr-tile">${COIN}<b class="vr-cnt wide">+${R.coins}</b><small>COINS</small></span><span class="vr-tile"><b class="vr-big">${routeBeat(R.tr.n).length}/3</b><small>TRAINERS</small></span></div>
-   ${xpHTML(R.xp)}
-   ${down?'':!R.won?`<button type="button" class="btn primary vr-cta" data-tr="${R.tr.n}-${R.tr.i}">Try again</button>`:clear?`<button type="button" class="btn primary vr-cta" data-gym="${G.n}">Challenge ${esc(G.leader)}</button>`:nt>=0?`<button type="button" class="btn primary vr-cta" data-tr="${R.tr.n}-${nt}">Next: ${esc(ROUTES[R.tr.n].t[nt][1])}</button>`:''}
-   <button type="button" class="btn quiet vr-back" data-gym="${G.n}">Back to ${G.town} Gym</button>`}
-  if(R.exh){const g=R.results[0];return `<p class="vr-banner ${R.won?'w':'l'}"><small>Exhibition · ${esc(R.name)}</small><b>${R.won?'You win':'You lose'} ${g.me}–${g.opp}</b></p>${fntBox}
+   ${xpHTML(R.xp)}`,`${down?'':!R.won?`<button type="button" class="btn primary vr-cta" data-tr="${R.tr.n}-${R.tr.i}">Try again</button>`:clear?`<button type="button" class="btn primary vr-cta" data-gym="${G.n}">Challenge ${esc(G.leader)}</button>`:nt>=0?`<button type="button" class="btn primary vr-cta" data-tr="${R.tr.n}-${nt}">Next: ${esc(ROUTES[R.tr.n].t[nt][1])}</button>`:''}
+   <button type="button" class="btn quiet vr-back" data-gym="${G.n}">Back to ${G.town} Gym</button>`]}
+  if(R.exh){const g=R.results[0];return [`<p class="vr-banner ${R.won?'w':'l'}"><small>Exhibition · ${esc(R.name)}</small><b>${R.won?'You win':'You lose'} ${g.me}–${g.opp}</b></p>${fntBox}
    ${inningsHTML(R,R.name)}${starHTML(R.mvp)}
    <div class="vr-tiles"><span class="vr-tile">${COIN}<b class="vr-cnt wide">+${R.coins}</b><small>COINS</small></span><span class="vr-tile"><b class="vr-big">${exhLeft()}</b><small>LEFT TODAY</small></span></div>
-   ${xpHTML(R.xp)}
-   ${down?'':`<button type="button" class="btn primary vr-cta" id="vrExh"${exhLeft()>0?'':' disabled'}>Play another</button>`}<button type="button" class="btn quiet vr-back" data-go="earn">Back to Earn</button>`}
+   ${xpHTML(R.xp)}`,`${down?'':`<button type="button" class="btn primary vr-cta" id="vrExh"${exhLeft()>0?'':' disabled'}>Play another</button>`}<button type="button" class="btn quiet vr-back" data-go="earn">Back to Earn</button>`]}
   const g=GYMS[R.n-1],nx=nextGym(),table=lineScore(R,g.leader);
-  if(!R.won)return `<p class="vr-banner l"><small>${g.town} Gym · lost ${R.l}–${R.w}</small><b>${esc(g.leader)} wins this one</b></p>${fntBox}<p class="vr-gsay vr-ksaid"><strong>${esc(g.leader)} keeps your ${R.fee} coin fee.</strong><span>Level up, fix the matchups and come back.</span></p>${table}${starHTML(R.mvp)}${xpHTML(R.xp)}
-   ${down?'':'<button type="button" class="btn primary vr-cta" id="vrRetry">Try again</button>'}<button type="button" class="btn quiet vr-back" data-go="club">Edit your club</button>`;
+  if(!R.won)return [`<p class="vr-banner l"><small>${g.town} Gym · lost ${R.l}–${R.w}</small><b>${esc(g.leader)} wins this one</b></p>${fntBox}<p class="vr-gsay vr-ksaid"><strong>${esc(g.leader)} keeps your ${R.fee} coin fee.</strong><span>Level up, fix the matchups and come back.</span></p>${table}${starHTML(R.mvp)}${xpHTML(R.xp)}`,`${down?'':'<button type="button" class="btn primary vr-cta" id="vrRetry">Try again</button>'}<button type="button" class="btn quiet vr-back" data-go="club">Edit your club</button>`];
   const rew=[`<span class="vr-tile">${COIN}<b class="vr-cnt wide">+${fmt(R.coins)}</b><small>COINS</small></span>`];
   if(R.item)rew.push(`<span class="vr-tile">${ITEM_ICON[R.item]?itemImg(ITEM_ICON[R.item]):`<img class="pk" src="${PACK_ART(S.region)}" alt="">`}<b class="vr-cnt">${R.item==='candy2'?2:1}</b><small>${R.item==='candy2'?'RARE CANDY':ITEM_NAME[R.item].toUpperCase()}</small></span>`);
-  return `<p class="vr-victory">Victory!</p><p class="vr-label vr-center">${g.town} Gym · won ${R.w}–${R.l}</p>
+  return [`<p class="vr-victory">Victory!</p><p class="vr-label vr-center">${g.town} Gym · won ${R.w}–${R.l}</p>
    ${fntBox}${S.spoil?.n===g.n?`<button type="button" class="vr-ebig vr-spoilbtn" data-go="spoil">Take one of ${esc(g.leader)}'s Pokémon</button>`:''}
    ${R.first?`<div class="vr-badgewrap">${badgeSVG(g)}<b class="vr-title">${g.badge} Badge</b></div>`:''}
    ${table}${starHTML(R.mvp)}
    <div class="vr-tiles">${rew.join('')}</div>
    ${xpHTML(R.xp)}
    ${nx&&R.first?`<button type="button" class="panel vr-next sm" data-gym="${nx.n}" style="--gc:${TYPE_COLORS[nx.types[0]]}"><span class="vr-next-in"><span class="vr-label">NEXT · GYM ${nx.n} / 8</span><b class="vr-title">${nx.town} Gym</b><span class="vr-sub">${esc(nx.leader)} · ${types(nx)}</span></span></button>`:''}
-   <button type="button" class="btn primary vr-cta" data-go="home">Back to Victory Road</button>`;
+`,`<button type="button" class="btn primary vr-cta" data-go="home">Back to Victory Road</button>`];
  }
  // A starter fainted: name him, offer the Pokémon Center and, when a bench player can step in, a substitution.
  // Either one sends you back to the next matchup, ready to play.

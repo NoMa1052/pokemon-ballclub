@@ -153,7 +153,22 @@
    S.box.g.push({s:sides.map(i=>g.score[i]),h:sides.map(i=>g.hits[i]),sp:sides.map(sp),ln:sides.map(i=>g.line[i].slice(0,15))});
    sides.forEach((i,k)=>g.pit[i].used.forEach((p,n)=>{const id=p.m?.id||0,t=S.box.pit[k][id]=S.box.pit[k][id]||[0,0,0,0,0,0];t[0]+=p.g.outs;t[1]+=p.g.h;t[2]+=p.g.r;t[3]+=p.g.bb;t[4]+=p.g.k;if(!n)t[5]++}));
   }catch(e){}
-  if(!silent)post();
+  if(!silent){if(S.vr&&$('gvBoard'))gvFinal();else post()}
+ }
+ // Victory Road: the game ends on the park. A FINAL banner stays up, the text box says who starred, and one gold
+ // button finishes (or starts the next game of a gym series). Box score is still one tap away.
+ function gvFinal(){
+  stop();const g=S.game,res=S.results[S.results.length-1],over=S.w===S.need||S.l===S.need,star=Ballgame.star(g,S.side);
+  gvBoard(null);$('bgPrompt').hidden=true;$('bgPrompt').innerHTML='';$('gvSheet').hidden=true;$('gvRun').innerHTML='';$('gvBatter').innerHTML='';
+  const b=$('gvBanner');b.innerHTML=`<small>Final</small>${res.won?'You win!':'You lose'}<em>${res.me}–${res.opp}</em>`;b.classList.remove('on');b.classList.add('end',res.won?'w':'l');
+  const hi=Math.max(S.w,S.l),lo=Math.min(S.w,S.l),them=short2(S.rival.team);
+  const ser=S.opts.bestOf>1?(over?(S.w>S.l?` You take the series ${hi}–${lo}.`:` ${them} takes the series ${hi}–${lo}.`):S.w>S.l?` You lead the series ${hi}–${lo}.`:S.w<S.l?` You trail the series ${lo}–${hi}.`:` Series tied ${hi}–${lo}.`):'';
+  $('bgCall').textContent=`${short(star.m)} went ${star.g.h} for ${star.g.ab}${star.g.hr?` with ${star.g.hr} HR`:''}${star.g.rbi?`, ${star.g.rbi} RBI`:''}.${ser}`;
+  const t=$('gvTake'),nx=document.createElement('button');nx.type='button';nx.className='gv-take gv-next';nx.id='bgNext';
+  nx.textContent=over?'Continue':`Next game · Game ${S.no+2}`;t.replaceWith(nx);
+  $('series').classList.add('gv-over');
+  nx.onclick=()=>{$('series').classList.remove('gv-over');if(over)end();else{S.vr=false;S.gvRO?.disconnect();strip();S.no++;pre()}};
+  nx.focus({preventScroll:true});
  }
 
  // Box score: every hitter and pitcher in this game, for either club.
@@ -457,9 +472,9 @@
   $('bgStage').innerHTML=`<div class="bg-post"><p class="bg-final ${res.won?'w':'l'}"><small>Game ${S.no+1} final${g.inning>9?' · '+g.inning+' innings':''}</small><b>${res.won?'You win':'You lose'} ${res.me}–${res.opp}</b></p>
    <div class="bg-board"><table class="bg-line" id="bgLine" aria-label="Line score"></table></div>
    <ul class="bg-notes"><li>${tok(star.m)}<span><b>${esc(short(star.m))}</b> ${star.g.h} for ${star.g.ab}${star.g.hr?', '+star.g.hr+' HR':''}${star.g.rbi?', '+star.g.rbi+' RBI':''}</span></li><li>${tok(sp.m)}<span><b>${esc(short(sp.m))}</b> ${ip(sp.g.outs)} innings, ${sp.g.r} run${sp.g.r===1?'':'s'}, ${sp.g.k} strikeout${sp.g.k===1?'':'s'}</span></li></ul>
-   ${boxBlock(true)}
-   ${S.feed&&S.feed.length?`<details class="bg-plays"><summary>Scoring plays</summary><ol class="bg-feed">${[...S.feed].reverse().join('')}</ol></details>`:''}
-   <button type="button" class="btn primary bg-go" id="bgNext">${over?'See the series result':'Next game'}</button></div>`;
+   <button type="button" class="btn primary bg-go" id="bgNext">${over?'See the series result':'Next game'}</button>
+   ${boxBlock(S.boxOpen)}
+   ${S.feed&&S.feed.length?`<details class="bg-plays"><summary>Scoring plays</summary><ol class="bg-feed">${[...S.feed].reverse().join('')}</ol></details>`:''}</div>`;
   line();wireBox();
   $('bgNext').onclick=()=>{if(over)end();else{S.no++;pre()}};$('bgNext').focus({preventScroll:true});
  }
