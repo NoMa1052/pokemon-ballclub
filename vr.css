@@ -1434,3 +1434,6 @@ button.vr-mini{cursor:pointer}
 .gv-take:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0b1b33}
 .gv-take:disabled{opacity:.45;cursor:default}
 .gv-live:has(#bgPrompt:not([hidden])) .gv-take{display:none}
+/* Name tags on every park: one compact size so rows don't collide. */
+.vr-pltag{font-size:11px;padding:3px 6px}
+.vr-pltag em{margin-left:5px;padding:2px 3px;font-size:10px}
