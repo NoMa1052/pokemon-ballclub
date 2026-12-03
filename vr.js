@@ -855,7 +855,7 @@ window.vrRendering=false;
   ringCarousel(el,at,show);show(at);
  }
  // Victory Road sections, the same strip on every screen. The lit one is where you are.
- const NAV=[['home','Home'],['club','Club'],['packs','Packs'],['gyms','Gyms'],['earn','Earn']];
+ const NAV=[['home','Home'],['club','Club'],['packs','Shop'],['gyms','Gyms'],['earn','Earn']];
  const navAt=()=>{const v=ui.view;return v==='tm'?'club':v==='candy'?'packs':v==='gym'?'gyms':v==='practice'?'earn':v==='result'?(ui.result?.exh&&!ui.result?.tr?'earn':'gyms'):v==='spoil'?'gyms':v==='options'?'home':NAV.some(([k])=>k===v)?v:'home'};
  function navHTML(){
   const at=navAt(),tms=tmReady().length,due=claimable().length+(dailyReady()?1:0),n={club:tms,packs:S.free,earn:due};
@@ -863,7 +863,7 @@ window.vrRendering=false;
  }
  // One frame for the list screens: the strip, a header (back only on screens one level down), then the page.
  const frame=o=>`<div class="vr-ep ${o.cls||''}">${navHTML()}<header class="vr-chead">${o.back?`<button type="button" class="vr-obk" data-back="${o.back}" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`:''}<b>${o.title}</b>${o.right||''}</header><div class="vr-elist" id="vrEList">${o.body}</div>${o.foot||''}</div>`;
- // Packs: full screen in the dugout. Swipe the shelf to pick a region, then buy or open a free pack.
+ // Shop (packs, bag, Poké Mart): full screen in the dugout. Swipe the shelf to pick a region, then buy or open a free pack.
  const BACKBTN=id=>`<button type="button" class="vr-obk" id="${id}" aria-label="Back to Victory Road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`;
  // A result in a cream text box: the headline, then coins and anything else on a smaller line.
  const sayHTML=say=>{const a=String(say).split(' · ');let k=a.findIndex(x=>/^\+[\d,]+ coins$/.test(x)||/^Daily done/.test(x)||/^Next:/.test(x));if(k<1)k=a.length;return `<p class="vr-gsay vr-ksaid" role="status"><strong>${a.slice(0,k).join(' · ')}</strong>${k<a.length?`<span>${a.slice(k).join(' · ')}</span>`:''}</p>`};
@@ -872,7 +872,7 @@ window.vrRendering=false;
  const TIERS=[['bronze','Bronze',55],['silver','Silver',40],['gold','Gold',5]];
  function packsHTML(){
   const p=S.pending,coins=`<span class="vr-ecoins" aria-label="${S.coins} coins">${COIN}${fmt(S.coins)}</span>`;
-  if(p){const r=p.region??S.region;return `<div class="vr-ep vr-kp opening"><header class="vr-chead"><i class="vr-kph" aria-hidden="true"></i><b>Packs</b>${coins}</header>
+  if(p){const r=p.region??S.region;return `<div class="vr-ep vr-kp opening"><header class="vr-chead"><i class="vr-kph" aria-hidden="true"></i><b>Shop</b>${coins}</header>
    <div class="vr-kopen"><p class="vr-fpk-h">${p.kind==='free'?'Free ':''}${REGIONS[r]} pack</p>${tearHTML(PACK_ART(r))}</div></div>`}
   const r=ui.packRegion??S.region,N=REGIONS.length,off=i=>((i-r+N+2)%N)-2,canBuy=S.coins>=PACK_PRICE;
   const say=ui.kSay;ui.kSay=null;
@@ -899,7 +899,7 @@ window.vrRendering=false;
    ${item(itemImg('master-ball'),S.master||0,'Master Ball','Keep 2 cards from a pack. Use it after opening')}</ol></section>`;
   const mart=`<section class="vr-emiss vr-kmart" aria-labelledby="vrKMartH"><div class="vr-ehead"><h3 id="vrKMartH">Poké Mart</h3><span>${COIN}${fmt(S.coins)}</span></div><ol class="vr-emlist">
    ${MART.map(([k,name,what,price,art])=>`<li><span class="vr-ebonus-ic">${itemImg(art)}</span><span class="vr-ejob"><b>${name}</b><small>${what}</small></span><button type="button" class="vr-eclaim" data-buy="${k}"${S.coins>=price?'':' disabled'}>${COIN}${price}</button></li>`).join('')}</ol></section>`;
-  return frame({cls:'vr-kp',title:'Packs',right:coins,body:`${say?sayHTML(say):''}${shelf}${odds}${bag}${mart}`});
+  return frame({cls:'vr-kp',title:'Shop',right:coins,body:`${say?sayHTML(say):''}${shelf}${odds}${bag}${mart}`});
  }
  function wireShop(){
   const st=$('vrKStage');if(!st)return;
