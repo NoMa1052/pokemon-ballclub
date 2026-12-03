@@ -514,7 +514,7 @@ button.vr-mini{cursor:pointer}
 .vr-oreg svg{width:18px;height:18px;color:var(--gold)}
 .vr-oreg[aria-expanded=true] svg{transform:rotate(180deg)}
 .vr-oreg:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-/* Region menu: the classic game menu, cream box with a double ink border and a ▶ cursor. */
+/* Region menu: the classic game menu, cream box with a double ink border and a drawn triangle cursor. */
 .vr-oregmenu{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max(100%,240px);box-sizing:border-box;padding:8px 6px;background:#f4eedc;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 3px #f4eedc,inset 0 0 0 5px #14233a,4px 4px 0 rgba(11,27,51,.6)}
 .vr-oregmenu[hidden]{display:none}
 .vr-ocatch{position:absolute;inset:0;z-index:3}.vr-ocatch[hidden]{display:none}
@@ -1378,10 +1378,8 @@ button.vr-mini{cursor:pointer}
 #series.gv .bg-prompt h4{font:700 12px/1 var(--f-data);letter-spacing:.14em;color:#5d6b80}
 #series.gv .bg-prompt p{font:600 15px/1.35 "Barlow",sans-serif;color:#14233a}
 #series.gv .bg-prompt div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#series.gv .bg-prompt .btn{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:48px;padding:6px 10px 6px 22px;background:#fff8e6;color:#14233a;border:2px solid #14233a;border-radius:3px;box-shadow:2px 2px 0 rgba(11,27,51,.45);font:800 15px/1.1 "Barlow",sans-serif;text-align:left}
-#series.gv .bg-prompt .btn small{font:600 11px/1 var(--f-data);letter-spacing:.03em;color:#5d6b80;opacity:1}
-#series.gv .bg-prompt .btn::before{content:"▶";position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:10px;opacity:.25}
-#series.gv .bg-prompt .btn:hover::before,#series.gv .bg-prompt .btn:focus-visible::before{opacity:1}
+#series.gv .bg-prompt .btn{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:48px;padding:6px 10px 6px 12px;background:#fff8e6;color:#14233a;border:2px solid #14233a;border-radius:3px;box-shadow:2px 2px 0 rgba(11,27,51,.45);font:800 15px/1.1 "Barlow",sans-serif;text-align:left}
+#series.gv .bg-prompt .btn small{font:600 11px/1.25 var(--f-data);letter-spacing:.03em;color:#5d6b80;opacity:1;white-space:normal}
 #series.gv .bg-prompt .btn:active{transform:translate(2px,2px);box-shadow:none}
 
 .gv-ctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
@@ -1402,8 +1400,7 @@ button.vr-mini{cursor:pointer}
 @keyframes gvPitch{0%{left:50%;top:55%;opacity:1}100%{left:50%;top:72%;opacity:1}}
 .gv-pl.swing img{animation:gvSwing .22s steps(2)}
 @keyframes gvSwing{50%{transform:rotate(-14deg) translateX(-4px)}}
-#series.gv .bg-prompt div .btn.primary{background:var(--gold);color:#14233a;border:2px solid #14233a;box-shadow:2px 2px 0 rgba(11,27,51,.45)!important;border-radius:3px!important;padding:6px 10px 6px 22px!important;font:800 15px/1.1 "Barlow",sans-serif!important}
-#series.gv .bg-prompt div .btn.primary::before{opacity:1}
+#series.gv .bg-prompt div .btn.primary{background:var(--gold);color:#14233a;border:2px solid #14233a;box-shadow:2px 2px 0 rgba(11,27,51,.45)!important;border-radius:3px!important;padding:6px 10px 6px 12px!important;font:800 15px/1.1 "Barlow",sans-serif!important}
 
 /* Starter field screen: rotation and bullpen share one row so the field keeps its room. */
 .vr-fpen.one{flex-direction:row;gap:10px}
@@ -1441,7 +1438,7 @@ button.vr-mini{cursor:pointer}
 .vr-cmore{margin-top:10px}
 .vr-cmore summary{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 4px;font:700 13px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;color:#a3b2c8;cursor:pointer;list-style:none}
 .vr-cmore summary::-webkit-details-marker{display:none}
-.vr-cmore summary::before{content:"▶";font-size:9px;transition:transform .15s}
+.vr-cmore summary::before{content:"";width:0;height:0;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}
 .vr-cmore[open] summary::before{transform:rotate(90deg)}
 .vr-cmore-in{display:flex;flex-direction:column;gap:8px;padding-top:6px}
 .vr-cmore-in .vr-crel{align-self:flex-start}
@@ -1501,3 +1498,56 @@ button.vr-mini{cursor:pointer}
 /* Name tags on every park: one compact size so rows don't collide. */
 .vr-pltag{font-size:11px;padding:3px 6px}
 .vr-pltag em{margin-left:5px;padding:2px 3px;font-size:10px}
+/* Packs: tapping the front pack asks first. */
+.vr-kask{position:fixed;inset:0;z-index:450;display:flex;align-items:center;justify-content:center;padding:16px 16px calc(16px + var(--vr-tb,0px));box-sizing:border-box;background:rgba(11,27,51,.62)}
+.vr-kask-box{display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:center;width:min(100%,380px);box-sizing:border-box;padding:16px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 3px #f4eedc,inset 0 0 0 5px #14233a,4px 4px 0 rgba(11,27,51,.6)}
+.vr-kask-pk{width:64px;height:auto;aspect-ratio:288/504;border-radius:2px;filter:drop-shadow(3px 3px 0 rgba(11,27,51,.6))}
+.vr-kask-t{display:flex;flex-direction:column;gap:5px}
+.vr-kask-t b{font:800 20px/1.15 "Barlow",sans-serif}
+.vr-kask-t span{font:500 14px/1.35 "Barlow",sans-serif;color:#3d4a5e}
+.vr-kask-t .vr-coin{width:15px;height:15px;vertical-align:-2px}
+.vr-kask-b{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+.vr-kask-b .vr-ebig{display:flex;align-items:center;justify-content:center;gap:8px;border-color:#14233a;background:#14233a;color:#f4eedc}
+.vr-kask-b .vr-ebig.alt,.vr-kask-b .vr-kask-no{background:#fff8e6;color:#14233a;box-shadow:none}
+.vr-kask-b .vr-ebig .vr-coin{width:20px;height:20px}
+/* Live game calls: three choices wrap to a full-width third; the gold one's small line stays readable. */
+#series.gv .bg-prompt div.bg-calls .btn:nth-child(3):last-child{grid-column:1/-1}
+#series.gv .bg-prompt div .btn.primary small{color:#3d3416}
+/* Club: what the type arrows do. */
+.vr-csub.vr-ckey{display:block;padding-top:0;font:500 12.5px/1.4 "Barlow",sans-serif;letter-spacing:0}
+.vr-ckey b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:2px;font:700 9px/1 var(--f-data);color:#f4eedc;vertical-align:1px}
+.vr-ckey b.up{background:#2f8f4e}.vr-ckey b.dn{background:#b23a2a}
+.vr-csub:has(+ .vr-ckey){border-bottom:0;padding-bottom:4px}
+/* Evolution scene: navy stage, the sprite turns white and flickers between forms, a flash, then the new form. */
+.vr-evs{position:fixed;inset:0;z-index:700;display:flex;flex-direction:column;background:#0b1b33;color:#14233a;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:vrEvsIn .2s ease-out;outline:none}
+.vr-evs.out{opacity:0;transition:opacity .2s}
+.vr-evs-stage{position:relative;flex:1;display:grid;place-items:center;overflow:hidden}
+.vr-evs-mon{position:relative;width:min(72vw,320px);aspect-ratio:1}
+.vr-evs-mon::after{content:"";position:absolute;left:22%;right:22%;bottom:10%;height:9%;border-radius:50%;background:rgba(0,0,0,.4);z-index:0}
+.vr-evs-mon img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;-webkit-user-drag:none;transition:transform .05s linear,opacity .02s linear}
+.vr-evs-b{opacity:0;transform:scale(.7)}
+.vr-evs.white .vr-evs-mon img{filter:brightness(0) invert(1)}
+.vr-evs.show-b .vr-evs-a{opacity:0;transform:scale(.7)}
+.vr-evs.show-b .vr-evs-b{opacity:1;transform:scale(1)}
+.vr-evs.done .vr-evs-a{opacity:0}
+.vr-evs.done .vr-evs-b{opacity:1;transform:none;filter:none;animation:vrEvsHop .5s steps(4) .45s}
+.vr-evs-dots{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
+.vr-evs.white:not(.done) .vr-evs-dots{opacity:1}
+.vr-evs-dots i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;background:#f4eedc;transform:rotate(var(--a)) translateY(-46vmin);animation:vrEvsDot 1.1s steps(8) infinite;animation-delay:var(--d)}
+.vr-evs-dots i:nth-child(1){--a:0deg;--d:0s}.vr-evs-dots i:nth-child(2){--a:30deg;--d:-.55s}.vr-evs-dots i:nth-child(3){--a:60deg;--d:-.2s}.vr-evs-dots i:nth-child(4){--a:90deg;--d:-.75s}.vr-evs-dots i:nth-child(5){--a:120deg;--d:-.35s}.vr-evs-dots i:nth-child(6){--a:150deg;--d:-.9s}.vr-evs-dots i:nth-child(7){--a:180deg;--d:-.1s}.vr-evs-dots i:nth-child(8){--a:210deg;--d:-.65s}.vr-evs-dots i:nth-child(9){--a:240deg;--d:-.45s}.vr-evs-dots i:nth-child(10){--a:270deg;--d:-1s}.vr-evs-dots i:nth-child(11){--a:300deg;--d:-.3s}.vr-evs-dots i:nth-child(12){--a:330deg;--d:-.8s}
+.vr-evs-box{position:relative;margin:0 14px calc(18px + env(safe-area-inset-bottom));min-height:92px;box-sizing:border-box;padding:16px 40px 16px 18px;background:#f4eedc;border:3px solid #14233a;border-radius:4px;box-shadow:inset 0 0 0 3px #f4eedc,inset 0 0 0 5px #14233a,4px 4px 0 rgba(0,0,0,.45)}
+.vr-evs-box p{margin:0;font:600 19px/1.35 "Barlow",sans-serif}
+.vr-evs-box b{font-weight:800}
+.vr-evs-box small{display:block;margin-top:6px;font:700 13px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase;color:#2f8f4e}
+.vr-evs-box small:empty{display:none}
+.vr-evs-more{position:absolute;right:16px;bottom:12px;font-size:13px;font-style:normal;opacity:0}
+.vr-evs.done .vr-evs-more{animation:vrEvsBlink .8s steps(1) infinite .6s}
+.vr-evs-flash{position:fixed;inset:0;z-index:2;background:#fff;opacity:0;pointer-events:none}
+.vr-evs-flash.go{animation:vrEvsFlash .7s ease-out}
+@media (min-width:1000px){.vr-evs-box{width:min(560px,calc(100% - 28px));margin-left:auto;margin-right:auto}}
+@keyframes vrEvsIn{from{opacity:0}}
+@keyframes vrEvsDot{from{transform:rotate(var(--a)) translateY(-46vmin);opacity:0}25%{opacity:1}to{transform:rotate(var(--a)) translateY(-6vmin);opacity:0}}
+@keyframes vrEvsFlash{0%{opacity:1}100%{opacity:0}}
+@keyframes vrEvsHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6%)}}
+@keyframes vrEvsBlink{0%{opacity:1}50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.vr-evs,.vr-evs.done .vr-evs-b,.vr-evs-flash.go,.vr-evs-dots i{animation:none}}

@@ -279,8 +279,9 @@
  }
  function askClutch(c){
   const g=S.game,box=$('bgPrompt'),bat=c.mode==='bat',who=bat?c.b.m:c.p.m,sub=spotText(g,c.diff);
+  if($('gvBoard'))gvPaint(null); // a new half-inning: show who's actually up before asking
   box.hidden=false;
-  box.innerHTML=`<h4>${bat?'Your at-bat':'Your pitch'}</h4><p>${esc(sub)}. ${bat?`<b>${esc(short(c.b.m))}</b> is up against ${esc(short(c.p.m))}.`:`<b>${esc(short(c.p.m))}</b> faces ${esc(short(c.b.m))}.`}</p><div><button type="button" class="btn" id="bgCl0">${bat?'Let him hit':'Let him pitch'}</button><button type="button" class="btn primary" id="bgCl1">${bat?'Take the at-bat':'Pitch to him'}</button></div>`;
+  box.innerHTML=`<h4>${bat?'Your at-bat':'Your pitch'}</h4><p>${esc(sub)}. ${bat?`<b>${esc(short(c.b.m))}</b> is up against ${esc(short(c.p.m))}.`:`<b>${esc(short(c.p.m))}</b> faces ${esc(short(c.b.m))}.`}</p><div><button type="button" class="btn" id="bgCl0">Sim it<small>The game plays it</small></button><button type="button" class="btn primary" id="bgCl1">${bat?'Bat yourself':'Pitch it yourself'}<small>${bat?'Tap to swing':'Aim and throw'} · more XP</small></button></div>`;
   $('bgCl0').onclick=()=>{box.hidden=true;box.innerHTML='';timer=setTimeout(tick,350)};
   $('bgCl1').onclick=()=>{box.hidden=true;box.innerHTML='';playTurn(c,bat?'Your at-bat':'Your pitch')};
   $('bgCl1').focus({preventScroll:true});
@@ -325,9 +326,11 @@
  function askCall(c){
   const g=S.game,box=$('bgPrompt'),bs=g.half,b=g.teams[bs].order[g.idx[bs]%9],sub=spotText(g,c.diff);
   const runner=c.st>=0?g.bases[c.st]:null;
+  if($('gvBoard'))gvPaint(null);
   box.hidden=false;
-  box.innerHTML=c.mode==='off'?`<h4>Your call, skipper</h4><p>${esc(sub)}. <b>${esc(short(b.m))}</b> is up.</p><div class="bg-calls"><button type="button" class="btn" id="bgCallGo">Swing away</button>${c.st>=0?`<button type="button" class="btn" id="bgCallSt">Steal ${c.st?'3rd':'2nd'}<small>${esc(short(runner.m))} runs</small></button>`:''}${c.bu?`<button type="button" class="btn" id="bgCallBu">Bunt<small>Runners move up</small></button>`:''}</div>`
-   :`<h4>Your call, skipper</h4><p>${esc(sub)}. <b>${esc(short(b.m))}</b> is up and first base is open.</p><div class="bg-calls"><button type="button" class="btn" id="bgCallGo">Pitch to him</button><button type="button" class="btn" id="bgCallBB">Walk him<small>Set up the force</small></button></div>`;
+  const pct=v=>Math.round(v*100)+'%',rt=(m,k)=>m?.r?.[k]!=null?` · ${k==='spe'?'SPD':'CON'} ${m.r[k]}`:'';
+  box.innerHTML=c.mode==='off'?`<h4>Your call, skipper</h4><p>${esc(sub)}. <b>${esc(short(b.m))}</b> is up.</p><div class="bg-calls"><button type="button" class="btn" id="bgCallGo">Swing away<small>Normal at-bat</small></button>${c.st>=0?`<button type="button" class="btn" id="bgCallSt">Steal ${c.st?'3rd':'2nd'} · ${pct(Ballgame.stealOdds(g))}<small>${esc(short(runner.m))} runs${rt(runner.m,'spe')}. Caught = out</small></button>`:''}${c.bu?`<button type="button" class="btn" id="bgCallBu">Bunt · ${pct(Ballgame.buntOdds(g))}<small>${esc(short(b.m))}${rt(b.m,'spd')}. Runners move up, he's out</small></button>`:''}</div>`
+   :`<h4>Your call, skipper</h4><p>${esc(sub)}. <b>${esc(short(b.m))}</b> is up and first base is open.</p><div class="bg-calls"><button type="button" class="btn" id="bgCallGo">Face him<small>Normal at-bat</small></button><button type="button" class="btn" id="bgCallBB">Walk him on purpose<small>He takes 1st. Sets up a force or double play</small></button></div>`;
   const done=ev=>{box.hidden=true;box.innerHTML='';if(ev){S.engaged=S.engaged||{};S.engaged[S.no]=1;paint(ev);call(ev)}timer=setTimeout(tick,ev?(ev.runs?1300:800):350)};
   $('bgCallGo').onclick=()=>done(null);
   if($('bgCallSt'))$('bgCallSt').onclick=()=>done(Ballgame.steal(g));
@@ -358,11 +361,11 @@
     <p class="gv-banner" id="gvBanner" aria-hidden="true"></p></div>
    <div class="gv-text"><p id="bgCall" aria-live="polite">Play ball!</p><i aria-hidden="true">▼</i></div>
    <div class="bg-prompt" id="bgPrompt" hidden></div>
-   <button type="button" class="gv-take" id="gvTake">▶ Take over</button>
-   <div class="gv-ctl"><button type="button" id="bgSpeed" aria-pressed="${S.fast}">${S.fast?'▶▶ Fast':'▶ Normal'}</button><button type="button" id="gvBoxBtn">Box score</button><button type="button" id="bgSkip">Skip ▶▶</button></div>
+   <button type="button" class="gv-take" id="gvTake">Take over</button>
+   <div class="gv-ctl"><button type="button" id="bgSpeed" aria-pressed="${S.fast}">${S.fast?'Fast':'Normal'}</button><button type="button" id="gvBoxBtn">Box score</button><button type="button" id="bgSkip">Skip</button></div>
    <div class="gv-sheet" id="gvSheet" hidden><div class="gv-sheet-in"><div class="gv-sheet-h"><b>Box score</b><button type="button" id="gvSheetX">Close</button></div><div class="bg-board"><table class="bg-line" id="bgLine" aria-label="Line score"></table></div><ol class="bg-feed" id="bgFeed" aria-label="Scoring plays"></ol><div id="gvBoxIn"></div></div></div>
   </div>`;
-  $('bgSpeed').onclick=()=>{S.fast=!S.fast;$('bgSpeed').textContent=S.fast?'▶▶ Fast':'▶ Normal';$('bgSpeed').setAttribute('aria-pressed',S.fast);st.style.setProperty('--gvs',gvDur())};
+  $('bgSpeed').onclick=()=>{S.fast=!S.fast;$('bgSpeed').textContent=S.fast?'Fast':'Normal';$('bgSpeed').setAttribute('aria-pressed',S.fast);st.style.setProperty('--gvs',gvDur())};
   $('bgSkip').onclick=()=>{stop();finishGame()};
   $('gvTake').onclick=takeOver;
   $('gvBoxBtn').onclick=()=>{line();$('gvBoxIn').innerHTML=boxHTML();$('bgFeed').innerHTML=(S.feed||[]).join('');$('gvSheet').hidden=false;$('gvSheetX').focus({preventScroll:true})};
@@ -385,7 +388,7 @@
   const side=i=>i===S.side?'<em class="gv-mine">Yours</em>':'<em>Theirs</em>';
   const types=m=>m?.types?`<span class="gv-types">${m.types.map(t=>`<i style="background:${TYPE_COLORS[t]||'#777'}">${t.slice(0,3).toUpperCase()}</i>`).join('')}</span>`:'';
   $('gvPBox').innerHTML=`<div class="gv-bh">${side(fs)}<b>${esc(p.m.id?short(p.m):'Middle relief')}</b>${types(p.m)}</div><div class="gv-hp"><small>STA</small><span><i class="${hpc}" style="width:${Math.round(sta*100)}%"></i></span></div><p>${ip(p.g.outs)} IP · ${p.g.k} K · ${p.g.r} R</p>`;
-  $('gvBBox').innerHTML=`<div class="gv-bh">${side(bs)}<b>${esc(short(b.m))}</b>${types(b.m)}</div><p class="gv-today">${b.pos||''} · ${b.g.h} for ${b.g.ab}${b.g.hr?` · ${b.g.hr} HR`:''}${b.g.rbi?` · ${b.g.rbi} RBI`:''}</p>${e>=.4?'<p class="gv-edge up">▲ Type edge</p>':e<=-.4?'<p class="gv-edge dn">▼ Type disadvantage</p>':''}`;
+  $('gvBBox').innerHTML=`<div class="gv-bh">${side(bs)}<b>${esc(short(b.m))}</b>${types(b.m)}</div><p class="gv-today">${b.pos||''} · ${b.g.h} for ${b.g.ab}${b.g.hr?` · ${b.g.hr} HR`:''}${b.g.rbi?` · ${b.g.rbi} RBI`:''}</p>${e>=.4?'<p class="gv-edge up">▲ Types help: hits better</p>':e<=-.4?'<p class="gv-edge dn">▼ Types hurt: hits worse</p>':''}`;
  }
  function gvField(){
   const g=S.game;if(g.done)return;const fs=1-g.half,t=g.teams[fs],p=g.pit[fs].cur,key=g.inning+':'+g.half+':'+(p.m?.id||0);
@@ -414,7 +417,7 @@
   const hk=g.inning+':'+g.half;if(S.gvHalf!==hk){S.gvHalf=hk;for(const el of [...$('gvRun').children]){el.classList.add('gone');setTimeout(()=>el.remove(),400)}}
   gvField();gvBatter();gvBoxes();gvRunners(g.bases.map(x=>x?x.m:null),ev);gvTakeLbl();
  }
- function gvTakeLbl(){const t=$('gvTake');if(!t)return;const c=takeSpot();t.disabled=!c;t.textContent=!c?'▶ Take over':c.mode==='bat'?`▶ Take the at-bat · ${short(c.b.m)}`:`▶ Pitch to ${short(c.b.m)}`}
+ function gvTakeLbl(){const t=$('gvTake');if(!t)return;const c=takeSpot();t.disabled=!c;t.textContent=!c?'Take over':c.mode==='bat'?`Bat yourself · ${short(c.b.m)}`:`Pitch it yourself · vs ${short(c.b.m)}`}
  function gvFx(cls,text){const s=$('gvStamp');s.textContent=text;s.className='gv-stamp '+cls;void s.offsetWidth;s.classList.add('on')}
  function gvBanner(text){const b=$('gvBanner');b.textContent=text;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');const st=$('gvStage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake')}
  function gvCall(ev){

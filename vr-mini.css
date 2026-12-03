@@ -101,3 +101,4 @@
 /* The grade pops up over the needle where it stopped. */
 .mg-mg{position:absolute;bottom:calc(100% + 12px);transform:translateX(-50%);padding:5px 8px;background:#f4eedc;color:#0b1b33;border:2px solid #0b1b33;font:800 14px/1 "Barlow",sans-serif;white-space:nowrap;box-shadow:2px 2px 0 #0b1b33;animation:mgPop .3s steps(3) both}
 .mg-mg.perfect{background:#3fbf6f;color:#fff;text-shadow:1px 1px 0 #0b1b33}.mg-mg.great{background:var(--gold,#ffcb05)}.mg-mg.off{background:#c4402c;color:#fff}
+.mg-ctl:empty{display:none}

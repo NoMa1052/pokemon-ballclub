@@ -77,7 +77,7 @@
  // o: {batter, pitcher, kicker, title, sub, abs (at-bats, default 1), allowSim}
  // The gold box is your contact zone. Tap where the pitch is going as it gets there: the box jumps to your tap and you
  // swing. Contact hitters get a bigger box, so a tap that's a little off still connects. Taps before the pitch just
- // place the box; the Swing button swings wherever the box is. Timing and whether the ball is in the box decide the hit.
+ // place the box. Timing and whether the ball is in the box decide the hit.
  function bat(o){return new Promise(res=>{
   const B=o.batter,P=o.pitcher,abs=o.abs||1;
   const con=g01(tool(B,'spd','con')),pow=g01(tool(B,'atk','pow')),spd=g01(tool(B,'spe','run'));
@@ -89,9 +89,9 @@
   const stat=`<span class="mg-stat">CON <b>${Math.round(tool(B,'spd','con'))}</b> · POW <b>${Math.round(tool(B,'atk','pow'))}</b></span>`;
   const count=()=>{q('mgCount').innerHTML=`<span class="mg-bs"><b>B</b>${dots(balls,4,'b')}</span><span class="mg-bs"><b>S</b>${dots(strikes,3,'s')}</span>${abs>1?`<span class="mg-ab">At-bat ${Math.min(ab+1,abs)} of ${abs}</span>`:''}${stat}`};
   const placePci=()=>{if(!el.isConnected)return;const G=geo(q),p=q('mgPci');p.hidden=false;p.style.width=(HW*G.zw)+'px';p.style.height=(HH*G.zh)+'px';p.style.transform=`translate3d(${(G.zx+pci.x*G.zw/2).toFixed(1)}px,${(G.zy+pci.y*G.zh/2).toFixed(1)}px,0) translate(-50%,-50%)`};
-  const ctl0=()=>{q('mgCtl').innerHTML=`<button type="button" class="btn primary mg-go" id="mgSwing" data-autofocus>Swing</button>${o.allowSim?'<button type="button" class="btn quiet mg-sim" id="mgSim">Let him hit</button>':''}`;
-   q('mgSwing').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();swing(performance.now())});
-   q('mgSwing').onclick=e=>{e.stopPropagation();swing()};if(q('mgSim'))q('mgSim').onclick=()=>{stop?.();close(el,res,{type:null,sim:true})}};
+  // No Swing button: you swing by tapping where the pitch is going. Keyboard: arrows move the box, Space swings.
+  const ctl0=()=>{q('mgCtl').innerHTML=o.allowSim?`<button type="button" class="btn quiet mg-sim" id="mgSim">${o.simLbl||'Sim this at-bat'}</button>`:'';
+   if(q('mgSim'))q('mgSim').onclick=()=>{stop?.();close(el,res,{type:null,sim:true})};el.tabIndex=-1;el.focus({preventScroll:true})};
   function choose(){
    const r=rnd(),k=r<.5?'FB':r<.75?'CB':'CH';
    const sp=clamp(.44+.26*ctl+(balls===3?.25:0)+(balls>=2&&!strikes?.08:0)-(strikes===2?.12:0),.3,.9);
@@ -189,7 +189,7 @@
   const P=o.pitcher,L=o.batters;let bi=0;
   const stf=g01(tool(P,'spa','stf')),ctl=g01(tool(P,'ctl','ctl'));
   const {el,q}=shell({kind:'mg-pitching',kicker:o.kicker||'Pitching',title:o.title||'Your pitch',sub:o.sub,pitcher:P,batter:L[0]});
-  let balls=0,strikes=0,pt='FB',last=null,phase='aim',meter=.5,raf=0,mT0=0,drag=null;const aim={nx:0,ny:0};const results=[];
+  let balls=0,strikes=0,pt='FB',last=null,phase='aim',meter=.5,raf=0,mT0=0,drag=null,paused=null;const aim={nx:0,ny:0};const results=[];
   const per=reduce()?1600:1050-250*stf,meterAt=t=>{const x=(((t-mT0)/per)%2+2)%2;return x<1?x:2-x};
   const B=()=>L[bi],con=()=>g01(tool(B(),'spd','con')),pow=()=>g01(tool(B(),'atk','pow')),eye=()=>clamp(((B().z?.eye??0)+2)/4,0,1);
   // Meter bands, as a share of the bar centered on the middle (Perfect green, Great yellow, Good cream, Off red). Control widens all of them.
@@ -203,7 +203,7 @@
    q('mgCtl').innerHTML=`<div class="mg-pitches" role="radiogroup" aria-label="Pitch">${Object.entries(PITCH).map(([k,v])=>`<button type="button" role="radio" aria-checked="${k===pt}" data-pt="${k}" class="${k===pt?'on':''}">${v.name}</button>`).join('')}</div>
     <div class="mg-meter" id="mgMeter"><span class="mz d" style="width:${ZD*100}%"></span><span class="mz g" style="width:${ZG*100}%"></span><span class="mz p" style="width:${ZP*100}%"></span><i id="mgNeedle"></i></div>
     <div class="mg-mkey" id="mgMKey"><span class="p">Perfect</span><span class="g">Great</span><span class="d">Good</span><span class="o">Off</span></div>
-    ${o.allowSim?'<button type="button" class="btn quiet mg-sim" id="mgSim">Let him pitch</button>':''}`;
+    ${o.allowSim?`<button type="button" class="btn quiet mg-sim" id="mgSim">${o.simLbl||'Sim this at-bat'}</button>`:''}`;
    q('mgCtl').querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{pt=b.dataset.pt;q('mgCtl').querySelectorAll('[data-pt]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)})});
    if(q('mgSim'))q('mgSim').onclick=()=>{cancelAnimationFrame(raf);close(el,res,{type:null,sim:true})};
    q('mgCtl').querySelector('[data-pt].on').focus({preventScroll:true});
@@ -211,12 +211,16 @@
   }
   const placeAim=()=>{if(!el.isConnected)return;const G=geo(q),a=q('mgAim');a.hidden=false;a.style.transform=`translate3d(${(G.zx+aim.nx*G.zw/2).toFixed(1)}px,${(G.zy+aim.ny*G.zh/2).toFixed(1)}px,0) translate(-50%,-50%)`};
   function startMeter(){
-   phase='aim';cancelAnimationFrame(raf);mT0=performance.now();const nd=q('mgNeedle');
-   const f=now=>{meter=meterAt(now);nd.style.left=(meter*100)+'%';raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);
+   phase='aim';paused=null;mT0=performance.now();runMeter();
   }
+  function runMeter(){cancelAnimationFrame(raf);const nd=q('mgNeedle');const f=now=>{meter=meterAt(now);nd.style.left=(meter*100)+'%';raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+  // The needle stops the moment a finger lands, so a tap throws exactly where it shows. If the touch turns into a drag
+  // (or a long press), the needle picks up from where it stopped instead of jumping ahead.
+  function holdMeter(t){if(phase!=='aim'||paused!=null)return;cancelAnimationFrame(raf);paused=t;meter=meterAt(t);q('mgNeedle').style.left=(meter*100)+'%'}
+  function resumeMeter(){if(paused==null||phase!=='aim')return;mT0+=performance.now()-paused;paused=null;runMeter()}
   // The needle is read at the moment your finger went down.
   function release(t){
-   if(phase!=='aim')return;cancelAnimationFrame(raf);phase='flight';meter=meterAt(t||performance.now());q('mgNeedle').style.left=(meter*100)+'%';
+   if(phase!=='aim')return;cancelAnimationFrame(raf);phase='flight';meter=paused!=null?meterAt(paused):meterAt(t||performance.now());paused=null;q('mgNeedle').style.left=(meter*100)+'%';
    const off=Math.abs(meter-.5)*2,grade=off<=ZP?'perfect':off<=ZG?'great':off<=ZD?'good':'off';
    const miss=grade==='perfect'?.05*rnd():grade==='great'?.1+.12*rnd():grade==='good'?.28+.22*rnd():(.6+.5*rnd())*(1.2-.5*ctl),ang=rnd()*Math.PI*2;
    const nx=aim.nx+Math.cos(ang)*miss,ny=aim.ny+Math.sin(ang)*miss*1.1;
@@ -265,16 +269,16 @@
   const stg=q('mgStage');
   stg.addEventListener('pointerdown',e=>{
    if(e.button>0||phase!=='aim')return;
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,ax:aim.nx,ay:aim.ny,t:performance.now(),moved:false};
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,ax:aim.nx,ay:aim.ny,t:performance.now(),moved:false};holdMeter(drag.t);
    try{stg.setPointerCapture(e.pointerId)}catch(_){}
   });
   stg.addEventListener('pointermove',e=>{
    if(!drag||e.pointerId!==drag.id||phase!=='aim')return;const G=geo(q),dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-   if(!drag.moved&&Math.hypot(dx,dy)>8)drag.moved=true;
+   if(!drag.moved&&Math.hypot(dx,dy)>8){drag.moved=true;resumeMeter()}
    if(drag.moved){aim.nx=clamp(drag.ax+dx*1.25/(G.zw/2),-1.7,1.7);aim.ny=clamp(drag.ay+dy*1.25/(G.zh/2),-1.7,1.7);placeAim()}
   });
   const up=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
-   if(e.type==='pointerup'&&!d.moved&&performance.now()-d.t<320&&phase==='aim'){const st=stg.getBoundingClientRect();tapAt(q,d.x-st.left,d.y-st.top);release(d.t)}};
+   if(e.type==='pointerup'&&!d.moved&&performance.now()-d.t<320&&phase==='aim'){const st=stg.getBoundingClientRect();tapAt(q,d.x-st.left,d.y-st.top);release(d.t)}else resumeMeter()};
   stg.addEventListener('pointerup',up);stg.addEventListener('pointercancel',up);
   // Tapping the meter (or anywhere below the field that isn't a button) throws too.
   q('mgCtl').addEventListener('pointerdown',e=>{if(phase==='aim'&&!e.target.closest('button'))release(performance.now())});
