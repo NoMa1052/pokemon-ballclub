@@ -1,5 +1,5 @@
 /* Victory Road mini games.
-   Batting: tap where the pitch is going as it gets there. Swing for Contact or Power, and sit on a fastball or off-speed.
+   Batting: tap where the pitch is going as it gets there. Before each pitch you get a beat to pick a Contact or Power swing.
    Pitching: pick a pitch, drag to aim, tap to stop the meter. Every pitcher throws a fastball plus two pitches from his
    types, at speeds set by his Stuff. Hits off you can turn into outs: dive for balls in the gap, throw out infield hits,
    and throw over to first when a runner leads off too far.
@@ -55,7 +55,7 @@
   el.innerHTML=`<div class="mg-in">
    <header class="mg-top"><span class="mg-kicker">${o.kicker}</span><b class="mg-title">${o.title}</b>${o.sub?`<small class="mg-sub">${o.sub}</small>`:''}</header>
    <div class="mg-count" id="mgCount" aria-live="polite"></div>
-   <div class="mg-stage" id="mgStage">${stage}
+   <div class="mg-stage" id="mgStage" data-autofocus tabindex="-1">${stage}
     <span class="mg-radar" id="mgRadar" hidden></span>
     <p class="mg-call" id="mgCall" aria-live="assertive"></p>
    </div>
@@ -117,7 +117,7 @@
  // o: {batter, pitcher, kicker, title, sub, abs (at-bats, default 1), allowSim}
  // The gold box is your contact zone. Tap where the pitch is going as it gets there: the box jumps to your tap and you
  // swing. Contact hitters get a bigger box. Contact swing: bigger box, less power. Power swing: smaller box, more homers.
- // Sit on a fastball or off-speed: guess right and the box and timing window grow for that pitch, guess wrong and they shrink.
+ // Before each pitch there's a beat to pick the swing; tapping one starts the pitch right away.
  function bat(o){return new Promise(res=>{
   const B=o.batter,P=o.pitcher,abs=o.abs||1,ars=arsenal(P);
   const con=g01(tool(B,'spd','con')),pow=g01(tool(B,'atk','pow')),spd=g01(tool(B,'spe','run'));
@@ -125,25 +125,36 @@
   const PERFECT=34+36*con,GOOD=PERFECT*2.3,FOUL=GOOD+75,SPAN=FOUL+140;
   const HW0=.3+.3*con,SW={normal:1,contact:1.3,power:.72};
   const {el,q}=shell({kind:'mg-batting',kicker:o.kicker||'Batting',title:o.title||'Your at-bat',sub:o.sub,pitcher:P,batter:B});
-  let balls=0,strikes=0,ab=0,cur=null,stop=null,locked=true,perfects=0,mode='normal',sit='any',HW=HW0,HH=HW0*.9;const results=[];const pci={x:0,y:0};
-  const size=(m,match)=>{const k=SW[m]*(match==null?1:match?1.2:.85);HW=HW0*k;HH=HW0*.9*k};
+  let balls=0,strikes=0,ab=0,cur=null,stop=null,locked=true,perfects=0,mode='normal',HW=HW0,beat=null,HH=HW0*.9;const results=[];const pci={x:0,y:0};
+  const size=m=>{const k=SW[m];HW=HW0*k;HH=HW0*.9*k};
   const stat=`<span class="mg-stat">CON <b>${Math.round(tool(B,'spd','con'))}</b> · POW <b>${Math.round(tool(B,'atk','pow'))}</b></span>`;
   const count=()=>{q('mgCount').innerHTML=`<span class="mg-bs"><b>B</b>${dots(balls,4,'b')}</span><span class="mg-bs"><b>S</b>${dots(strikes,3,'s')}</span>${abs>1?`<span class="mg-ab">At-bat ${Math.min(ab+1,abs)} of ${abs}</span>`:''}${stat}${arsLine(ars)}`};
   const placePci=()=>{if(!el.isConnected)return;const G=geo(q),p=q('mgPci');p.hidden=false;p.style.width=(HW*G.zw)+'px';p.style.height=(HH*G.zh)+'px';p.style.transform=`translate3d(${(G.zx+pci.x*G.zw/2).toFixed(1)}px,${(G.zy+pci.y*G.zh/2).toFixed(1)}px,0) translate(-50%,-50%)`};
-  // Swing and Sit on choices sit under the field. Tap the lit one again to go back to normal.
+  // Two big swing buttons under the field. Tap the lit one again to go back to a normal swing. The choice carries to the
+  // next pitch; during the beat before a pitch a bar runs down, and tapping a button starts the pitch right away.
   const optsUI=()=>{
-   q('mgCtl').innerHTML=`<div class="mg-opts"><div class="mg-seg" role="group" aria-label="Swing"><small>Swing</small>${[['contact','Contact'],['power','Power']].map(([k,l])=>`<button type="button" data-sw="${k}" aria-pressed="${mode===k}">${l}</button>`).join('')}</div><div class="mg-seg" role="group" aria-label="Sit on"><small>Sit on</small>${[['hard','Fastball'],['soft','Off-speed']].map(([k,l])=>`<button type="button" data-sit="${k}" aria-pressed="${sit===k}">${l}</button>`).join('')}</div></div>${simBtn(o)}`;
-   q('mgCtl').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{mode=mode===b.dataset.sw?'normal':b.dataset.sw;optsUI();if(!cur||cur.swung!=null||locked){size(mode,null);placePci()}});
-   q('mgCtl').querySelectorAll('[data-sit]').forEach(b=>b.onclick=()=>{sit=sit===b.dataset.sit?'any':b.dataset.sit;optsUI()});
+   q('mgCtl').innerHTML=`<div class="mg-swing" role="group" aria-label="Swing"><button type="button" data-sw="contact" aria-pressed="${mode==='contact'}"><b>Contact</b><small>Bigger box</small></button><button type="button" data-sw="power" aria-pressed="${mode==='power'}"><b>Power</b><small>More homers</small></button><span class="mg-swt" aria-hidden="true"><i></i></span></div>${simBtn(o)}`;
+   q('mgCtl').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const was=mode;mode=mode===b.dataset.sw?'normal':b.dataset.sw;
+    q('mgCtl').querySelectorAll('[data-sw]').forEach(x=>x.setAttribute('aria-pressed',String(mode===x.dataset.sw)));
+    if(beat){size(mode);placePci();if(was!==mode)beat.go(260)}});
    if(q('mgSim'))q('mgSim').onclick=()=>{stop?.();close(el,res,{type:null,sim:true})};
   };
+  const swt=on=>{const t=q('mgCtl').querySelector('.mg-swt');if(!t)return;t.classList.remove('run');if(on){void t.offsetWidth;t.style.setProperty('--d',on+'ms');t.classList.add('run')}};
   function next(){
    if(ab>=abs)return finish();
    count();say(q,'');q('mgSpot').hidden=true;q('mgTiming').hidden=true;q('mgPci').classList.remove('swing','hit','miss');
+   cur=pickPitch(ars,ctl,balls,strikes,stf);cur.t0=Infinity;cur.swung=null;locked=false;
+   size(mode);placePci();
+   q('mgHint').textContent=ab===0&&!balls&&!strikes?'Pick a swing, or wait. Then tap where the pitch is going':'Pick a swing, or wait';
+   const B0=reduce()?400:1300;let tm=null;
+   const go=ms=>{clearTimeout(tm);tm=setTimeout(pitchNow,ms)};
+   beat={go};swt(B0);go(B0);
+  }
+  function pitchNow(){
+   if(!el.isConnected||!beat)return;beat=null;swt(0);
+   cur.mode=mode;size(mode);placePci();
    q('mgHint').textContent=ab===0&&!balls&&!strikes?'Tap where the pitch is going, as it gets there':'';
-   cur=pickPitch(ars,ctl,balls,strikes,stf);cur.mode=mode;cur.match=sit==='any'?null:(sit==='hard')===!!PITCH[cur.k].hard;
-   size(mode,null);placePci();
-   cur.t0=performance.now()+(reduce()?250:650);cur.swung=null;locked=false;
+   cur.t0=performance.now()+(reduce()?200:450);
    q('mgP').classList.remove('wind');void q('mgP').offsetWidth;q('mgP').classList.add('wind');
    stop=fly(q,cur,cur.T,t=>{
     if(cur.swung==null&&t>1.22){take();return false}
@@ -172,9 +183,7 @@
   function swing(tp){
    if(locked||!cur||cur.swung!=null)return;const now=tp||performance.now();if(now<cur.t0)return;
    cur.swung=now;locked=true;const dt=now-(cur.t0+cur.T),a=Math.abs(dt);
-   // Sitting on the right pitch: the box and the timing window grow. The wrong one: they shrink.
-   size(cur.mode,cur.match);placePci();
-   const tw=cur.match==null?1:cur.match?1.2:.85,P1=PERFECT*tw,G1=GOOD*tw,F1=FOUL*tw;
+   const P1=PERFECT,G1=GOOD,F1=FOUL;
    const pc=q('mgPci');pc.classList.remove('swing');void pc.offsetWidth;pc.classList.add('swing');
    let tier=a<=P1?3:a<=G1?2:a<=F1?1:0;
    const dx=(cur.nx-pci.x)/HW,dy=(cur.ny-pci.y)/HH,d=Math.max(Math.abs(dx),Math.abs(dy));
@@ -182,7 +191,7 @@
    if(!cur.inZ){const far=Math.max(Math.abs(cur.nx),Math.abs(cur.ny))-1;tier=Math.max(0,tier-1-(far>.3?1:0))}
    const when=a<=P1?'Perfect timing':dt<0?(a>F1?'Way early':'Early'):(a>F1?'Way late':'Late');
    const where=d<=.45?'on the barrel':d<=1?'in your zone':Math.abs(dy)>=Math.abs(dx)?(dy>0?'swung over it':'swung under it'):(dx>0?'zone too far left':'zone too far right');
-   q('mgHint').textContent=`${cur.name} ${cur.mph} · ${when} · ${where}${cur.match===true?' · sat on it':cur.match===false?' · fooled':''}`;
+   q('mgHint').textContent=`${cur.name} ${cur.mph} · ${when} · ${where}`;
    timing(dt,{P:P1,G:G1,S:F1+140});
    setTimeout(()=>{
     stop?.();spotAt(q,cur.nx,cur.ny);radar(q,cur.name,cur.mph);

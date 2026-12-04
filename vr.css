@@ -1579,5 +1579,41 @@ button.vr-mini{cursor:pointer}
 /* The victory lap runner trots a touch slower than a base runner. */
 .gv-pl.run.lap{z-index:3}
 /* Home: an unfinished gym series. */
-.vr-hlive p span{display:flex;flex-direction:column;gap:2px}
-.vr-hlive p small{font:600 12px/1.2 "Barlow",sans-serif;opacity:.85}
+.vr-hlive p span,.vr-hbench p span{display:flex;flex-direction:column;gap:2px}
+.vr-hlive p small,.vr-hbench p small{font:600 12px/1.2 "Barlow",sans-serif;opacity:.85}
+/* Bench over 6 (Dec 4): keep pack cards, trim before the next game. */
+.vr-over{color:#ff8a7a!important}
+.vr-overnote{color:#f4eedc}
+.vr-linkbtn{padding:0;border:0;background:none;color:var(--gold,#ffcb05);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+.vr-new{display:inline-block;margin-left:6px;padding:2px 5px;border:1px solid #0b1b33;background:var(--gold,#ffcb05);color:#0b1b33;font:800 10px/1 var(--f-data,"Barlow");letter-spacing:.08em;text-transform:uppercase;font-style:normal;vertical-align:2px}
+.vr-trimbox{margin-top:12px}
+.vr-trimlist .vr-eclaim.sure{background:#c8473a;border-color:#c8473a;color:#fff}
+.vr-trimlist .vr-eclaim:disabled{opacity:.45;cursor:default}
+/* Pokémon Center healing scene (Dec 4). Shares the .vr-evs frame and text box with the evolution scene. */
+.vr-pcs-stage{place-items:center}
+.vr-pcs-in{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(92vw,380px)}
+.vr-pcs-sign{padding:8px 14px;background:#d8473a;border:3px solid #14233a;box-shadow:4px 4px 0 #050d1a;color:#f4eedc;font:800 18px/1 var(--f-data,"Barlow");letter-spacing:.12em;text-transform:uppercase}
+.vr-pcs-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:76px}
+.vr-pcs-mon{display:flex;flex-direction:column;align-items:center;gap:4px;width:52px}
+.vr-pcs-mon img{width:56px;height:56px;margin:0 -2px;object-fit:contain;image-rendering:pixelated;transition:transform .22s steps(4),opacity .22s steps(4),filter .1s}
+.vr-pcs-mon.away img{transform:scale(.15) translateY(40px);opacity:0;filter:brightness(.6) sepia(1) saturate(8) hue-rotate(-30deg)}
+.vr-pcs-mon.back img{animation:vrPcsHop .45s steps(4)}
+.vr-pcs-hp{display:block;width:46px;height:6px;background:#14233a;border:2px solid #f4eedc;box-sizing:content-box}
+.vr-pcs-hp i{display:block;height:100%;background:#3fb35a;transition:width .6s steps(10)}
+.vr-pcs-hp i.mid{background:#e8b923}.vr-pcs-hp i.low,.vr-pcs-hp i.fnt{background:#d8473a}
+.vr-pcs-plus{margin-top:-10px;color:#a3b2c8;font:700 12px/1 var(--f-data,"Barlow");letter-spacing:.08em;text-transform:uppercase}
+.vr-pcs-mach{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 16px 16px;background:#f4eedc;border:3px solid #14233a;box-shadow:5px 5px 0 #050d1a}
+.vr-pcs-scr{display:grid;place-items:center;width:64px;height:26px;background:#1d3b2a;border:3px solid #14233a}
+.vr-pcs-scr i{position:relative;width:14px;height:14px}
+.vr-pcs-scr i::before,.vr-pcs-scr i::after{content:"";position:absolute;background:#5c7a64}
+.vr-pcs-scr i::before{left:5px;top:0;width:4px;height:14px}.vr-pcs-scr i::after{left:0;top:5px;width:14px;height:4px}
+.vr-pcs-tray{display:grid;grid-template-columns:repeat(3,40px);gap:8px 12px;padding:10px 14px;background:#14233a}
+.vr-pcs-slot{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#2b4060;box-shadow:inset 0 3px 0 #0b1726}
+.vr-pcs-slot img{width:26px;height:auto;image-rendering:pixelated;opacity:0;transform:translateY(-70px)}
+.vr-pcs-slot img.on{opacity:1;transform:none;transition:transform .22s steps(5),opacity .05s}
+.vr-pcs-slot img.pop{transition:none}
+.vr-pcs.heal .vr-pcs-slot{animation:vrPcsBlink .55s steps(1) 3;animation-delay:calc(var(--i)*40ms)}
+.vr-pcs.heal .vr-pcs-scr i::before,.vr-pcs.heal .vr-pcs-scr i::after{background:#7dff9a;animation:vrEvsBlink .28s steps(1) infinite}
+@keyframes vrPcsBlink{0%{background:#f7a6c7}50%{background:#f4eedc}}
+@keyframes vrPcsHop{0%,100%{transform:none}50%{transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.vr-pcs *{animation:none!important;transition:none!important}}

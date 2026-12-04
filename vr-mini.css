@@ -322,3 +322,16 @@
 .mg-dbar .mg-dsay{position:static;transform:none;width:auto;max-width:none;margin:0;padding:0;background:none;border:0;box-shadow:none;color:#fff1ca;font:800 15px/1.2 "Barlow",sans-serif;text-align:left;white-space:normal}
 .mg-def.got .mg-dbar .mg-dsay{background:none;color:#7fe0a0;text-shadow:none}.mg-def.miss .mg-dbar .mg-dsay{background:none;color:#ff9a86}
 .mg-if .mg-dbar{top:8px;bottom:auto}
+/* Batting: two big swing buttons and the beat before each pitch (Dec 4, Nolan: no time to pick). */
+.mg-swing{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:9px}
+.mg-swing button{min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#1b3241;border:1px solid #526774;border-radius:3px;color:#f4eedc;cursor:pointer;touch-action:manipulation}
+.mg-swing button b{font:800 19px/1 var(--f-data);letter-spacing:.06em;text-transform:uppercase}
+.mg-swing button small{font:600 12px/1 "Barlow",sans-serif;color:#a3b2c8}
+.mg-swing button[aria-pressed=true]{background:#f3dfab;color:#172532;border-color:#f3dfab;box-shadow:inset 0 -3px #bf9137}
+.mg-swing button[aria-pressed=true] small{color:#514333}
+.mg-swt{position:absolute;left:0;right:0;bottom:0;height:4px;background:#0f1e29;visibility:hidden}
+.mg-swt i{display:block;height:100%;width:100%;background:#efc363;transform-origin:left}
+.mg-swt.run{visibility:visible}
+.mg-swt.run i{animation:mgSwt var(--d,1300ms) linear forwards}
+@keyframes mgSwt{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.mg-stage:focus{outline:none!important}
