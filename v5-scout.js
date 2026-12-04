@@ -4,14 +4,19 @@
  const SPOTS=[...FIELD_SLOTS,'SP1','RP1'],lab=s=>s==='SP1'?'SP':s==='RP1'?'RP':s;
  const ALL=[...BASE,...LEGENDS],tier=v=>v>=90?'hi':v>=80?'md':v<60?'lo':'';
  const best=m=>SPOTS.reduce((a,s)=>posOvr(m,s)>posOvr(m,a)?s:a,SPOTS[0]);
- let sortBy='best',asc=false,q='',pool='base',group='field';
+ let sortBy='best',asc=false,q='',pool='base',group='field',got='all';
+ // Pokédex (Dec 4): caught Pokémon come from the collection (pbc5-dex); the list marks them and can filter by them.
+ const caught=()=>{try{return new Set(JSON.parse(localStorage.getItem('pbc5-dex')||'null')?.nums||[])}catch(e){return new Set()}};
  function close(){$('scout')?.remove();document.documentElement.classList.remove('lg-lock')}
  window.openScout=function(){
   $('scout')?.remove();
   document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.hidden=true});
-  const el=document.createElement('div');el.id='scout';el.className='bg scout';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Scouting sheet');
-  el.innerHTML=`<div class="bg-in"><header class="bg-top"><span>Scouting sheet</span><button type="button" class="btn" id="scClose">Close</button></header>
+  const el=document.createElement('div');el.id='scout';el.className='bg scout';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Pokédex');
+  el.innerHTML=`<div class="bg-in"><header class="bg-top"><span>Pokédex</span><button type="button" class="btn" id="scClose">Close</button></header>
+   <div class="sc-dex">${(window.collectionHTML?.()||'').replace('<details ','<details open ')}</div>
+   <h2 class="sc-h">Every Pokémon at every spot</h2>
    <div class="sc-bar"><input id="scQ" type="search" autocomplete="off" placeholder="Find a Pokémon" aria-label="Find a Pokémon" value="${esc(q)}"><div class="seg" role="group" aria-label="Which Pokémon"><button type="button" data-pool="base">Regular</button><button type="button" data-pool="leg">Legendary</button><button type="button" data-pool="all">Everyone</button></div></div>
+   <div class="seg sc-got" role="group" aria-label="Caught"><button type="button" data-got="all">All</button><button type="button" data-got="yes">Caught</button><button type="button" data-got="no">Not yet</button></div>
    <div class="sc-chips" id="scChips" role="group" aria-label="Rank by position"><button type="button" data-sort="best">Best</button>${SPOTS.map(s=>`<button type="button" data-sort="${s}">${lab(s)}</button>`).join('')}</div>
    <details class="sc-stars" id="scStars"><summary><span>Stars at each spot</span></summary><div id="scStarsBody"></div></details>
    <div class="sc-tip" id="scTip" aria-live="polite"></div>
@@ -21,6 +26,7 @@
   $('scClose').onclick=close;el.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('scCard').hidden)hideCard();else close()}});
   $('scQ').oninput=e=>{q=e.target.value;list()};
   el.querySelectorAll('[data-pool]').forEach(b=>b.onclick=()=>{pool=b.dataset.pool;list()});
+  el.querySelectorAll('[data-got]').forEach(b=>b.onclick=()=>{got=b.dataset.got;list()});
   $('scChips').onclick=e=>{const h=e.target.closest('[data-sort]');if(h){sortBy=h.dataset.sort;list();h.scrollIntoView({block:'nearest',inline:'center'})}};
   $('scStarsBody').onclick=e=>{const h=e.target.closest('[data-sort]');if(h){sortBy=h.dataset.sort;list();$('scTip').scrollIntoView({block:'start',behavior:'smooth'})}};
   $('scTable').onclick=e=>{const r=e.target.closest('[data-id]');if(r)card(BYID.get(+r.dataset.id),r)};
@@ -48,16 +54,19 @@
   if(sortBy==='name')sortBy='best';
   el.querySelectorAll('[data-pool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pool===pool));
   el.querySelectorAll('#scChips [data-sort]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sort===sortBy));
+  el.querySelectorAll('[data-got]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.got===got));
+  const own=caught();
   const term=q.trim().toLowerCase(),si=SPOTS.indexOf(sortBy),key=r=>si<0?r.best:r.v[si];
   let rows=(pool==='leg'?LEGENDS:pool==='base'?BASE:ALL).map(rowOf).sort((a,b)=>key(b)-key(a)||b.best-a.best);
   rows.forEach((r,i)=>r.rank=i+1);
   if(term)rows=rows.filter(r=>r.m.name.toLowerCase().includes(term));
+  if(got!=='all')rows=rows.filter(r=>own.has(r.m.num)===(got==='yes'));
   $('scStarsBody').innerHTML=starsHTML();
   const st=si<0?null:starCounts().c[si];
   $('scTip').innerHTML=`<span>${rows.length} Pokémon${st?` · ${st.b} rate 90+`:''}</span><b>${si<0?'Best spot':'At '+SPOTNAME[sortBy]}</b>`;
   const ty=m=>m.types.map(t=>`<span style="background:${TYPE_COLORS[t]||'#777'}">${t}</span>`).join('');
   $('scTable').innerHTML=rows.length?rows.map(r=>{const v=key(r),leg=LEGSET.has(r.m.id);
-   return `<button type="button" class="sc-row${leg?' leg':''}${r.m.shiny?' shy':''}" data-id="${r.m.id}"><i>${r.rank}</i>${tok(r.m)}<span class="who"><b>${esc(r.m.name)}${leg?'<small>Legendary</small>':''}</b><span class="ty">${ty(r.m)}<em>Best ${lab(r.bs)} ${r.best}</em></span></span><span class="rt ${tier(v)}">${v}${si<0?`<small>${lab(r.bs)}</small>`:''}</span></button>`}).join(''):`<p class="sc-none">No Pokémon named "${esc(q)}".</p>`;
+   const has=own.has(r.m.num);return `<button type="button" class="sc-row${leg?' leg':''}${r.m.shiny?' shy':''}${has?' got':''}" data-id="${r.m.id}"><i>${r.rank}</i>${tok(r.m)}<span class="who"><b>${esc(r.m.name)}${has?'<span class="sc-ball" role="img" aria-label="Caught"></span>':''}${leg?'<small>Legendary</small>':''}</b><span class="ty">${ty(r.m)}<em>Best ${lab(r.bs)} ${r.best}</em></span></span><span class="rt ${tier(v)}">${v}${si<0?`<small>${lab(r.bs)}</small>`:''}</span></button>`}).join(''):`<p class="sc-none">No Pokémon named "${esc(q)}".</p>`;
  }
  let from=null;
  function hideCard(){const c=$('scCard');if(c){c.hidden=true;c.innerHTML=''}from?.focus({preventScroll:true})}
