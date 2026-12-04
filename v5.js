@@ -24,14 +24,13 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  const ph=document.createElement('div');ph.className='packhome';ph.id='packHome';ph.setAttribute('role','region');ph.setAttribute('aria-label','Pack mode home');ph.hidden=true;
  document.body.appendChild(ph);
  const closeSheets=()=>{document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.querySelector('.sheet-top .btn')?.click()});document.getElementById('scClose')?.click();const lg=document.getElementById('lg');if(lg&&!lg.hidden)document.getElementById('lgClose')?.click()};
- const LEADERS=['Brock','Misty','Lt. Surge','Erika','Koga','Sabrina','Blaine','Giovanni'],GYMTOWN=['Pewter','Cerulean','Vermilion','Celadon','Fuchsia','Saffron','Cinnabar','Viridian'];
  const json=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
  const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  function homeHTML(){
   const picks=run?Object.keys(run.slots||{}).length:0,size=run?.size||16,done=!!run?.result,weekly=!!run?.week;
   const due=document.querySelector('#tabbar [data-tab=league]')?.classList.contains('due');
   let best=null;try{best=Clubhouse.read().boards?.['pack-16']}catch(e){}
-  const leagues=json('pbc5-leagues',[]),vr=json('pbc8-vr',null),badges=vr?.badges?.length||0,nextG=badges<8?badges:null;
+  const leagues=json('pbc5-leagues',[]);
   const draftTitle=done?(weekly?'Weekly challenge done':'Season complete'):picks?(weekly?`Weekly challenge · pick ${picks + 1} of ${size}`:`Pick ${Math.min(picks+1,size)} of ${size}`):'Start a draft';
   const draftSub=done?'See how it went, or start a new draft.':picks?'Pick up where you left off.':'Open packs, keep one each time, fill all 16 spots. Then sim the season.';
   const draftBtn=done?'<button type="button" class="ph-cta" data-ph="results">See results</button><button type="button" class="ph-cta alt" data-ph="new">New draft</button>':`<button type="button" class="ph-cta" data-ph="draft">${picks?'Continue draft':'Start drafting'}</button>`;
@@ -43,7 +42,6 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
     <button type="button" class="ph-tile" data-ph="league"><small>Leagues</small><b>${leagues.length||'Join one'}</b><span>${leagues.length?escH(leagues[0]?.name||'Your leagues'):'Play friends each week'}</span></button>
     <button type="button" class="ph-tile" data-ph="records"><small>Best season</small><b>${best?.bestWins?`${best.bestWins}–${162-best.bestWins}`:'—'}</b><span>${best?.seasons?`${best.seasons} season${best.seasons>1?'s':''} played`:'Finish a season'}</span></button>
    </div>
-   <button type="button" class="ph-row ph-vr" data-ph="road"><img src="vr-leader-${['brock','misty','ltsurge','erika','koga','sabrina','blaine','giovanni'][nextG??7]}.png" alt=""><span><small>Victory Road · ${badges} / 8 badges</small><b>${nextG!=null?`${LEADERS[nextG]} is next · ${GYMTOWN[nextG]} Gym`:'All 8 badges · the Elite Four waits'}</b></span><i aria-hidden="true">›</i></button>
   </div>`;
  }
  let view=sessionStorage.getItem('pbc-pview')||'home';
@@ -54,8 +52,7 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
   if(k==='draft'||k==='results')showDraft();
   else if(k==='new'){if(typeof newRun==='function')newRun();showDraft()}
   else if(k==='league')document.getElementById('lgBtn').click();
-  else if(k==='records'){document.getElementById('lbBtn').click()}
-  else if(k==='road')window.openVR?.()});
+  else if(k==='records'){document.getElementById('lbBtn').click()}});
  const go={home:showHome,league:()=>{window.closeVR?.();document.getElementById('lgBtn').click()},records:()=>{window.closeVR?.();document.getElementById('lbBtn').click()},scout:()=>{window.closeVR?.();openScout()}};
  nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;go[b.dataset.tab]()};
  gb.addEventListener('click',e=>{const b=e.target.closest('[data-game]');if(!b)return;if(b.dataset.game==='road')window.openVR?.();else showHome()});

@@ -1805,7 +1805,6 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   .ph-row.due small{color:#ffcb05}
   .ph-row b{font:700 17px/1.25 "Barlow",sans-serif}
   .ph-row i{font-style:normal;font-size:26px;line-height:1;color:#a3b2c8}
-  .ph-vr img{width:52px;height:52px;margin:-6px 0;image-rendering:pixelated}
   .ph-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .ph-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:10px 12px;background:#10254a;border:2px solid rgba(244,238,220,.35);border-radius:4px;color:#f4eedc;text-align:left}
   .ph-tile small{font:600 11px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#a3b2c8}
