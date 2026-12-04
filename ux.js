@@ -227,14 +227,18 @@
   const shown=e=>!e.hidden&&getComputedStyle(e).display!=='none'&&!e.classList.contains('leaving')&&!e.classList.contains('out');
   const dialogs=()=>[...document.querySelectorAll('[role=dialog]')].filter(shown);
   const focusables=e=>[...e.querySelectorAll('button:not([disabled]),[href],input,select,textarea,summary,[tabindex="0"]')].filter(x=>x.getClientRects().length);
+  // On touch screens, opening a dialog never lands in a text box: that would pop the keyboard (Scouting, League).
+  const typing=e=>e?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),textarea');
+  const firstFocus=d=>{const f=d.querySelector('[data-autofocus]')||focusables(d)[0];return f&&!(typing(f)&&matchMedia('(pointer:coarse)').matches)?f:null};
+  const focusIn=d=>{const f=firstFocus(d);if(f)f.focus({preventScroll:true});else{d.tabIndex=-1;d.focus({preventScroll:true})}};
   function syncDialogs(){
     document.querySelectorAll('.dc-grade small').forEach(l=>{if(l.textContent!=='Roster rating')l.textContent='Roster rating';});
     const dc=$('dcPlay');if(dc&&dc.textContent!=='Simulate season')dc.textContent='Simulate season';
     const ds=dialogs(),active=ds.at(-1)||null;
     [...document.querySelector('.wrap').children].forEach(c=>c.inert=!!active&&!c.contains(active));
     ds.forEach(d=>{d.setAttribute('aria-modal','true');d.inert=d!==active;});
-    if(active===focusedDialog){if(active&&!active.contains(document.activeElement)){const first=active.querySelector('[data-autofocus]')||focusables(active)[0];if(first)first.focus({preventScroll:true});}return;}
-    if(active){if(!focusedDialog)returnFocus=document.activeElement;focusedDialog=active;const first=active.querySelector('[data-autofocus]')||focusables(active)[0];if(first)first.focus({preventScroll:true});else{active.tabIndex=-1;active.focus({preventScroll:true});}}
+    if(active===focusedDialog){if(active&&!active.contains(document.activeElement))focusIn(active);return;}
+    if(active){if(!focusedDialog)returnFocus=document.activeElement;focusedDialog=active;focusIn(active);}
     else{focusedDialog=null;if(returnFocus?.isConnected&&!returnFocus.disabled)returnFocus.focus({preventScroll:true});returnFocus=null;}
   }
   new MutationObserver(syncDialogs).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
