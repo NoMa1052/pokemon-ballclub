@@ -1778,6 +1778,10 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   html{padding-top:0!important}
   body{padding-top:calc(var(--gb-h) + 4px)!important}
   body:has(.reveal) .gamebar,body:has(#series) .gamebar,body:has(.mg) .gamebar,body:has(.sheet:not([hidden]):not(#lb)) .gamebar{display:none}
+  /* Scrolling down the draft screen tucks the bar away; scrolling up brings it back (v5.js). In a home-screen app a strip stays over the notch. */
+  .gamebar{transition:transform .22s ease,border-color .22s}
+  .gamebar.gb-hide{transform:translateY(calc(env(safe-area-inset-top,0px) - 100%));border-bottom-color:transparent}
+  @media (prefers-reduced-motion:reduce){.gamebar{transition:none}}
   /* Placing a card: the strip and the whole field fit one screen with nothing on top, so the game bar steps aside like the tab bar. */
   body.field-deciding .gamebar,body.tray-on .gamebar{display:none}
   /* Anything scrolled into view stops below the game bar, not under it. */

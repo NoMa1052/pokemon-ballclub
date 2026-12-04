@@ -253,7 +253,7 @@ document.addEventListener("click",e=>{
   // A fast second click (or a mouse double-click) could land on whatever renders under the cursor; ignore clicks briefly.
   window.__rerippedAt=performance.now();
   closeReveal();render();
-  const ph=matchMedia("(max-width:999px)").matches,t=ph?(document.querySelector("#draft .pk-head")||document.getElementById("draft")):document.getElementById("throwBox");if(t)t.scrollIntoView({behavior:reduce()?"auto":"smooth",block:ph?"start":"center"});
+  const ph=matchMedia("(max-width:999px)").matches;if(ph)window.showGameBar?.();const t=ph?(document.querySelector("#draft .pk-head")||document.getElementById("draft")):document.getElementById("throwBox");if(t)t.scrollIntoView({behavior:reduce()?"auto":"smooth",block:ph?"start":"center"});
 },true);
 // Pack contents. Every roll is independent, so nothing is capped per pack or per run:
 // - each of the 5 cards has its own shiny chance (about 1 pack in 250 has one, two in one pack is very rare)

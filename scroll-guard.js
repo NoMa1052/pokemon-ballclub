@@ -44,6 +44,7 @@
           // Phones: the draft panel lines up under the top bar so "Pick N / 16" shows; centering the tall pack hid it.
           const ph=!run.second&&matchMedia('(max-width:999px)').matches;
           const t=run.second?document.getElementById('cands'):ph?(document.querySelector('#draft .pk-head')||document.getElementById('draft')):document.getElementById('throwBox');
+          if(ph)window.showGameBar?.();
           if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:ph?'start':'center'});
         }));
       }

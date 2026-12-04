@@ -52,8 +52,23 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
   const tab=vr?null:document.getElementById('scout')?'scout':sheet('lg')?'league':sheet('lb')?'records':view==='me'?'me':'home';
   nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   gb.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.game==='road')===vr)));
+  if(tab!=='home')gb.classList.remove('gb-hide');
   const showPp=!vr&&view==='me';if(pp.hidden===showPp)pp.hidden=!showPp;document.body.classList.toggle('ph-on',showPp);
  })}
+ // On the draft screen the game bar slides away while you scroll down and comes back as soon as you scroll up (phones).
+ // It always shows at the top of the page, on the other tabs and in Victory Road.
+ {let lastY=scrollY,run=0,hold=0;
+  // The game's own scrolls (to the next pack after a pick) line things up under the bar, so it stays out for those.
+  window.showGameBar=(ms=900)=>{gb.classList.remove('gb-hide');run=0;hold=performance.now()+ms};
+  addEventListener('scroll',()=>{
+   const max=Math.max(0,document.documentElement.scrollHeight-innerHeight),y=Math.min(Math.max(0,scrollY),max),d=y-lastY;lastY=y;
+   if(performance.now()<hold)return;
+   const draft=!document.body.classList.contains('vr-on')&&nav.querySelector('.on')?.dataset.tab==='home'&&matchMedia('(max-width:999px)').matches;
+   if(!draft||y<40){gb.classList.remove('gb-hide');run=0;return}
+   if(!d)return;
+   if((d>0)!==(run>0))run=0;run+=d;
+   if(run>24)gb.classList.add('gb-hide');else if(run<-24)gb.classList.remove('gb-hide');
+  },{passive:true})}
  new MutationObserver(sync).observe(document.body,{childList:true,attributes:true,attributeFilter:['class']});
  new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
  document.addEventListener('ballclub-signed-in',sync);
