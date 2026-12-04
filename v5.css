@@ -1782,8 +1782,10 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   .gamebar{transition:transform .22s ease,border-color .22s}
   .gamebar.gb-hide{transform:translateY(calc(env(safe-area-inset-top,0px) - 100%));border-bottom-color:transparent}
   body.gb-off{--gb-top:env(safe-area-inset-top,0px)}
-  .packhome,#lg,#scout,#lb{transition:top .22s ease}
-  @media (prefers-reduced-motion:reduce){.gamebar,.packhome,#lg,#scout,#lb{transition:none}}
+  :is(.packhome,#lg,#scout,#lb,.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep,.vr-page:not(:has(.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep))){transition:translate .22s ease}
+  body.gb-slide :is(.packhome,#lg,#scout,#lb,.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep,.vr-page:not(:has(.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep))){translate:0 calc(var(--gb-h) - env(safe-area-inset-top,0px))}
+  body.gb-instant :is(.packhome,#lg,#scout,#lb,.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep,.vr-page:not(:has(.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep))){transition:none!important}
+  @media (prefers-reduced-motion:reduce){.gamebar,:is(.packhome,#lg,#scout,#lb,.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep,.vr-page:not(:has(.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep))){transition:none}}
   /* Placing a card: the strip and the whole field fit one screen with nothing on top, so the game bar steps aside like the tab bar. */
   body.field-deciding .gamebar,body.tray-on .gamebar{display:none}
   /* Anything scrolled into view stops below the game bar, not under it. */

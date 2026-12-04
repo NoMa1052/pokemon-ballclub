@@ -58,16 +58,33 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  // the draft (the page scrolls) and the tabs and Victory Road (each scrolls inside its own panel; body.gb-off lets the
  // panels grow into the bar's space). It always shows near the top of whatever you're looking at, and on a tab switch.
  {let lastY=scrollY,run=0,hold=0,hider=null;const seen=new WeakMap();
-  const setHidden=on=>{gb.classList.toggle('gb-hide',on);document.body.classList.toggle('gb-off',on);if(!on){run=0;hider=null}};
+  // Screens never change size mid-scroll (that made them lurch). Hiding: the screen jumps to full height but is held 58px
+  // down (gb-slide, no transition), then glides up. Showing: it glides back down while still full height, then settles
+  // at its normal top. Only translate animates, so scrolling stays smooth.
+  let gen=0;
+  const B=document.body,settle=()=>{B.classList.add('gb-instant');B.classList.remove('gb-off','gb-slide');void B.offsetHeight;B.classList.remove('gb-instant')};
+  const setHidden=on=>{
+   if(!on){run=0;hider=null}
+   if(on===gb.classList.contains('gb-hide'))return;
+   const g=++gen;gb.classList.toggle('gb-hide',on);
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches){B.classList.toggle('gb-off',on);B.classList.remove('gb-slide');return}
+   if(on){
+    if(!B.classList.contains('gb-off')){B.classList.add('gb-instant','gb-off','gb-slide');void B.offsetHeight;B.classList.remove('gb-instant')}
+    requestAnimationFrame(()=>{if(g===gen)B.classList.remove('gb-slide')});
+   }else{
+    B.classList.add('gb-slide');
+    setTimeout(()=>{if(g===gen)settle()},240);
+   }
+  };
   window.setGameBarHidden=setHidden;
   // The game's own scrolls (to the next pack after a pick) line things up under the bar, so it stays out for those.
   window.showGameBar=(ms=900)=>{setHidden(false);hold=performance.now()+ms};
-  const step=(d,y,el)=>{
+  const step=(d,y,el,end=1e9)=>{
    if(performance.now()<hold)return;
    if(y<40){setHidden(false);return}
    if(!d)return;
    if((d>0)!==(run>0))run=0;run+=d;
-   if(run>24){setHidden(true);hider=el||null}else if(run<-24)setHidden(false);
+   if(run>24){if(end>80){setHidden(true);hider=el||null}}else if(run<-24)setHidden(false);
   };
   const phoneUI=()=>matchMedia('(max-width:999px)').matches,inVR=()=>document.body.classList.contains('vr-on');
   addEventListener('scroll',()=>{
@@ -79,9 +96,10 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
    const el=e.target;if(!(el instanceof Element)||!phoneUI())return;
    // Only whole screens count: not sideways rows (cards, chips) or small boxes that scroll inside a page (the Pokédex grid).
    if(el.clientHeight<innerHeight*.6)return;
-   const y=Math.min(Math.max(0,el.scrollTop),el.scrollHeight-el.clientHeight),prev=seen.has(el)?seen.get(el):y;seen.set(el,y);
+   const max=el.scrollHeight-el.clientHeight,y=Math.min(Math.max(0,el.scrollTop),max),prev=seen.has(el)?seen.get(el):y;seen.set(el,y);
    if(y===prev)return;
-   step(y-prev,y,el);
+   // Near the end of a list the bar stays put: growing the screen there would make the list bounce.
+   step(y-prev,y,el,max-y);
   },{passive:true,capture:true});
   // A new screen starts at its top, so the bar comes back when the panel that hid it goes away or resets.
   new MutationObserver(()=>{if(hider&&gb.classList.contains('gb-hide')&&(!hider.isConnected||hider.scrollTop<40))setHidden(false)}).observe(document.body,{childList:true,subtree:true});
