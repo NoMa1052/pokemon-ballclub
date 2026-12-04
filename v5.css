@@ -364,7 +364,7 @@ img.help-ico.pack{image-rendering:auto;height:52px;width:auto;border-radius:3px}
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:28;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#081428;border-top:1px solid #2c4470;box-shadow:0 -8px 24px rgba(0,0,0,.35)}
   .tabbar button{position:relative;display:grid;justify-items:center;gap:3px;min-height:50px;padding:4px 0;border:0;border-radius:10px;background:none;color:#a9b8d0;font:600 11px/1.2 "Barlow",sans-serif}
   .tabbar svg,.menu-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .tabbar button:first-child{color:#ffcb05}
+  .tabbar button.on{color:#ffcb05}
   .tabbar button:active{background:#142c55}
   .tabbar .due::after{content:"";position:absolute;top:4px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#e3350d;border:2px solid #081428}
   body{padding-bottom:calc(70px + env(safe-area-inset-bottom))!important}
@@ -565,7 +565,7 @@ img.help-ico.pack{image-rendering:auto;height:52px;width:auto;border-radius:3px}
   .tabbar{background:linear-gradient(#0d2145,#081428)!important;border-top:2px solid #e3350d!important;padding-top:5px!important}
   .tabbar button{font:600 10.5px/1 var(--f-data,"Oswald"),sans-serif!important;letter-spacing:.09em;text-transform:uppercase;color:#8fa3c4!important;gap:4px!important}
   .tabbar svg{width:24px!important;height:24px!important;fill:currentColor!important;stroke:none!important}
-  .tabbar button:first-child{color:#ffcb05!important}
+  .tabbar button.on{color:#ffcb05!important}
   body.has-results{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}
   #season .season-actions{margin:14px 0 4px!important}
   .sc-groups{grid-template-columns:1fr 1fr!important}
@@ -1767,3 +1767,48 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
 .bg-calls .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:96px}
 .bg-calls .btn small{font:600 11px/1 var(--f-data);letter-spacing:.04em;opacity:.75}
 .bg-bonus{margin:4px 0 0;font:600 13px/1.35 var(--f-data);letter-spacing:.03em;color:#8ee6a8;text-align:center}
+
+/* Navigation (Dec 4, preview): game switch on top, Pack mode home, a 4-tab bottom bar; Victory Road keeps its own strip. */
+.gamebar,.packhome{display:none}
+@media(max-width:999px){
+  :root{--gb-h:calc(58px + env(safe-area-inset-top,0px))}
+  .gamebar{position:fixed;left:0;right:0;top:0;z-index:66;display:flex;align-items:center;gap:8px;height:var(--gb-h);padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;box-sizing:border-box;background:#0e1f3d;border-bottom:2px solid #e3350d}
+  .gb-sw{flex:1;display:grid;grid-template-columns:1fr 1fr;border:2px solid rgba(244,238,220,.8);border-radius:4px;overflow:hidden}
+  .gb-sw button{min-height:38px;padding:0 4px;border:0;border-radius:0;background:#14233a;color:#c7d2e3;font:600 13px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase}
+  .gb-sw button[aria-pressed=true]{background:#ffcb05;color:#14233a}
+  .gb-me{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;border:2px solid #ffcb05;background:#10254a;overflow:hidden}
+  .gb-me img{width:54px;height:54px;max-width:none;image-rendering:pixelated}
+  .gb-me svg{width:22px;height:22px;fill:none;stroke:#f4eedc;stroke-width:2}
+  .gb-help{flex:none;width:42px;height:42px;padding:0;border-radius:4px;border:2px solid rgba(244,238,220,.6);background:#14233a;color:#f4eedc;font:700 18px/1 var(--f-data)}
+  html{padding-top:0!important}
+  body{padding-top:calc(var(--gb-h) + 4px)!important}
+  body:has(.reveal) .gamebar,body:has(#series) .gamebar,body:has(.mg) .gamebar,body:has(.sheet:not([hidden])) .gamebar,body:has(#scout) .gamebar,body:has(#lg:not([hidden])) .gamebar{display:none}
+  .tabbar{grid-template-columns:repeat(4,1fr)!important}
+  .packhome{position:fixed;left:0;right:0;top:var(--gb-h);bottom:calc(63px + env(safe-area-inset-bottom,0px));z-index:26;display:block;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(#10254a,#0b1b33 520px)}
+  .packhome[hidden]{display:none}
+  body.ph-on{overflow:hidden}
+  body.ph-on .tabbar{display:grid!important}
+  body.vr-on .sheet{z-index:90}
+  .ph-in{max-width:480px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+  .ph-logo{align-self:center;width:170px;height:auto}
+  .ph-card{display:flex;flex-direction:column;gap:6px;padding:14px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-radius:4px;box-shadow:4px 4px 0 rgba(5,13,26,.7)}
+  .ph-card small{font:600 12px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#5d6b80}
+  .ph-card b{font:800 21px/1.2 "Barlow",sans-serif}
+  .ph-card span{font:500 14px/1.4 "Barlow",sans-serif;color:#3d4a5e}
+  .ph-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .ph-cta{min-height:44px;padding:0 16px;background:#ffcb05;border:2px solid #14233a;border-radius:3px;color:#14233a;font:700 15px/1 var(--f-data);letter-spacing:.06em;text-transform:uppercase;box-shadow:3px 3px 0 #14233a}
+  .ph-cta.alt{background:#f4eedc}
+  .ph-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:#14233a;border:2px solid rgba(244,238,220,.45);border-radius:4px;color:#f4eedc;text-align:left}
+  .ph-row.due{border-color:#ffcb05}
+  .ph-row span{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+  .ph-row small{font:600 12px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#a3b2c8}
+  .ph-row.due small{color:#ffcb05}
+  .ph-row b{font:700 17px/1.25 "Barlow",sans-serif}
+  .ph-row i{font-style:normal;font-size:26px;line-height:1;color:#a3b2c8}
+  .ph-vr img{width:52px;height:52px;margin:-6px 0;image-rendering:pixelated}
+  .ph-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ph-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:10px 12px;background:#10254a;border:2px solid rgba(244,238,220,.35);border-radius:4px;color:#f4eedc;text-align:left}
+  .ph-tile small{font:600 11px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#a3b2c8}
+  .ph-tile b{font:700 24px/1.1 var(--f-data)}
+  .ph-tile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13px/1.3 "Barlow",sans-serif;color:#c7d2e3}
+}

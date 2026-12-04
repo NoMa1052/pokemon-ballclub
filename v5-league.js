@@ -42,7 +42,7 @@
  function playWeekly(){
   const w=weekKey();spinning=false;mode='pack';
   run=loadRun('pack',wkStore(w))||{...makeRun('pack',16,true,hash('weekly-'+w)),keeps:{type:1,gen:1},doubles:1,releases:1,candies:1,week:w};
-  run.week=w;close();$('season').hidden=true;saveRun();render();
+  run.week=w;close();window.packDraft?.();$('season').hidden=true;saveRun();render();
   if(run.locked&&run.result)finish(false);else scrollTo({top:0});
  }
  // Weekly packs come from the week and the pick number alone, so every player opens the same pack at each pick.
