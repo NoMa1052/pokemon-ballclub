@@ -654,6 +654,20 @@
  })}
 
  // Debug only (?vrdebug): run a defense play on its own.
+ // Fielding practice: a few plays in a row with your fielder. 'of' is a diving catch, 'if' a throw to first.
+ function fielding(o){return new Promise(res=>{
+  const F=o.fielder,plays=o.plays||['of','if','of'],runners=o.runners||[];
+  const {el,q}=shell({kind:'mg-pitching mg-field',kicker:o.kicker||'Fielding',title:o.title||`${nm(F)} in the field`,sub:o.sub,pitcher:o.pitcher||F,batter:runners[0]||F});
+  const out=[];let i=0;
+  const step=()=>{
+   if(!el.isConnected)return;
+   if(i>=plays.length){const n=out.filter(Boolean).length;say(q,`${n} of ${plays.length} outs`,n?'good':'');q('mgHint').textContent='';doneBtn(q).onclick=()=>close(el,res,{results:out});return}
+   q('mgHint').textContent=`Play ${i+1} of ${plays.length}`;say(q,'');
+   const r=runners[i%Math.max(1,runners.length)]||F;
+   (plays[i]==='of'?catchGame(q,F,i%2===1):throwGame(q,F,r)).then(x=>{out.push(!!x.ok);i++;setTimeout(step,reduce()?0:400)});
+  };
+  q('mgCtl').innerHTML='';setTimeout(step,reduce()?0:450);
+ })}
  const defTest=(kind,f,r,P)=>{const {el,q}=shell({kind:'mg-pitching',kicker:'Test',title:'Defense',pitcher:P,batter:r});return (kind==='of'?catchGame(q,f,true):throwGame(q,f,r)).then(x=>{el.remove();return x})};
- window.vrMini={bat,pitch,bunt,steal,derby,arsenal,...(location.search.includes('vrdebug')?{defTest}:{})};
+ window.vrMini={bat,pitch,bunt,steal,derby,arsenal,fielding,...(location.search.includes('vrdebug')?{defTest}:{})};
 })();

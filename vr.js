@@ -102,6 +102,28 @@ window.vrRendering=false;
  const evoNm=m=>String(m.name).replace(/^Shiny /,'');
  function queueEvo(a,b){if(!a||!b||a.num===b.num)return;evoQ.push({a:{num:a.num,name:evoNm(a),shiny:!!a.shiny,ovr:a.ovr},b:{num:b.num,name:evoNm(b),shiny:!!b.shiny,ovr:b.ovr}});evoTry=0;setTimeout(playEvo,700)}
  const evoBusy=()=>!!(document.getElementById('series')||document.querySelector('.mg,.vr-kask,.vr-evs')||S?.pending||ui.packUp||!document.getElementById('vrIn'));
+ // Release: the ball opens, he pops out, hops twice, waves goodbye by turning and running off; the coins float up.
+ // Short and closes on its own so trimming a few players in a row stays quick. Tap closes it early.
+ function playRelease(m,coins){
+  if(!m)return;
+  const el=document.createElement('div'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.className='vr-evs vr-rls';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',`Released ${m.name}`);el.tabIndex=-1;
+  el.innerHTML=`<div class="vr-evs-stage"><span class="vr-rls-spot" aria-hidden="true">
+    <span class="vr-rls-walk"><img class="vr-rls-mon" src="${SPRITE_URL(m.num,m.shiny)}" alt="" draggable="false"></span>
+    <img class="vr-rls-ball" src="vr-ball.webp" alt="" draggable="false"><span class="vr-rls-coin">${COIN}<b>+${coins}</b></span></span></div>
+   <div class="vr-evs-box" aria-live="polite"><p>Bye-bye, <b>${esc(m.name)}</b>!</p><small>+${coins} coins</small></div>`;
+  document.body.appendChild(el);el.focus({preventScroll:true});
+  const T=[],at=(ms,f)=>T.push(setTimeout(f,ms));let gone=false;
+  const close=()=>{if(gone)return;gone=true;T.forEach(clearTimeout);el.classList.add('out');setTimeout(()=>el.remove(),rm?0:200)};
+  el.onclick=close;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();close()}};
+  if(rm){el.classList.add('open','shown');at(1200,close);return}
+  el.classList.add('shake');
+  at(450,()=>{el.querySelector('.vr-rls-ball').src='vr-ball-open.webp';el.classList.add('open')});
+  at(650,()=>el.classList.add('shown'));
+  at(800,()=>el.classList.add('hop'));
+  at(1500,()=>el.classList.add('go','coin'));
+  at(2700,close);
+ }
  // Pokémon Center: the most hurt players (up to 6) go into Poké Balls, drop into the healing machine, the tray blinks,
  // then they pop back out at full HP. Tap skips to the end, tap again closes. `hurt` is [{m,hp}] from before healing.
  function playHeal(hurt,cost,more){
@@ -792,7 +814,7 @@ window.vrRendering=false;
    box.innerHTML=`<div class="vr-cconfirm" role="alertdialog" aria-label="Release ${esc(m.name)}"><p>Release <b>${esc(m.name)}</b>? You get <b>${coins} coins</b>${sub?`, and ${esc(sub.name)} takes ${parkLbl(x.slot)}`:''}. This can't be undone.</p>
     <div><button type="button" class="vr-ono" id="vrCRelNo">Keep ${esc(m.name)}</button><button type="button" class="vr-oyes vr-cdanger" id="vrCRelYes">Release · +${coins} coins</button></div></div>`;
    $('vrCRelNo').onclick=()=>{box.innerHTML=relBtn(x);wireRelease(x,done);$('vrCRelease')?.focus({preventScroll:true})};
-   $('vrCRelYes').onclick=()=>{if(!releaseCard(m.id))return;save();done()};
+   $('vrCRelYes').onclick=()=>{if(!releaseCard(m.id))return;save();done();playRelease(m,coins)};
    $('vrCRelNo').focus({preventScroll:true});fitPop();
   };
   const d=b.closest('details');if(d)d.ontoggle=()=>fitPop();
@@ -830,7 +852,7 @@ window.vrRendering=false;
   return `<div class="vr-cs">${navHTML()}<header class="vr-chead"><b>Your club</b><span>${all.length} cards · ${bn} bench</span></header>
    <div class="vr-clist">
     <section class="vr-csec"><div class="vr-csec-h"><h3>Batting order</h3>${S.order?'<button type="button" class="vr-fbest" id="vrOrderAuto">Auto order</button>':'<span>Auto · drag to change</span>'}</div>
-     ${them?`<p class="vr-csub">Type matchups vs ${esc(ng.leader)} ${typeChips({types:ng.types})}</p><p class="vr-csub vr-ckey"><b class="up">▲</b> hits his pitchers better: about 20 points of average and a third more home runs. <b class="dn">▼</b> the reverse. On a pitcher, <b class="up">▲</b> means his hitters do worse.</p>`:''}
+     ${them?`<p class="vr-csub vr-ckey">Types vs ${esc(ng.leader)} ${typeChips({types:ng.types})} <span><b class="up">▲</b> better <b class="dn">▼</b> worse</span></p>`:''}
      <ol class="vr-crows" id="vrOrder">${bat.map((x,i)=>row(x,i+1,true)).join('')}</ol></section>
     <section class="vr-csec"><div class="vr-csec-h"><h3>Rotation</h3><span>Sorted by rating</span></div><ol class="vr-crows">${pit.filter(x=>x.slot.startsWith('SP')).map(x=>row(x)).join('')}</ol></section>
     <section class="vr-csec"><div class="vr-csec-h"><h3>Bullpen</h3><span>Closer and setup</span></div><ol class="vr-crows">${pit.filter(x=>x.slot.startsWith('RP')).map(x=>row(x)).join('')}</ol></section>
@@ -1090,7 +1112,7 @@ window.vrRendering=false;
     </section>
     <section class="vr-gmatch" aria-label="Type matchups"><div class="vr-gmatch-h"><h3>Type matchups</h3><span>His club ${typeChips({types:g.types})}</span></div>
      <div class="vr-gmx">${myBats.map((o,i)=>`<span class="vr-gmh${hE[i]>=.4?' up':hE[i]<=-.4?' dn':''}"><span class="vr-gtop-i"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(o.m.num,o.m.shiny)}" alt="${esc(o.m.name)}"></span>${edgeMark(hE[i])||'<i class="vr-edge">–</i>'}</span>`).join('')}</div>
-     <p class="vr-gmnote">${hE.filter(v=>v>=.4).length} of your hitters have the edge, ${hE.filter(v=>v<=-.4).length} struggle. Bat the ▲ ones higher: a ▲ hitter gets about 20 points of average and a third more home runs against that pitcher, ▼ loses about the same. Your pitchers: ${pE.filter(v=>v>=.4).length} with the edge, ${pE.filter(v=>v<=-.4).length} at a disadvantage.</p>
+     <p class="vr-gmnote">Hitters: ${hE.filter(v=>v>=.4).length} ▲ · ${hE.filter(v=>v<=-.4).length} ▼. Pitchers: ${pE.filter(v=>v>=.4).length} ▲ · ${pE.filter(v=>v<=-.4).length} ▼. Bat the ▲ hitters higher.</p>
      <button type="button" class="vr-fbest" data-go="club">Set batting order</button></section>
     <section class="vr-grew" aria-label="${won?'Rematch reward':'First win rewards'}"><h3>${won?'Rematch reward':'First win'}</h3><div><span>${COIN}<b>${fmt(coins)}</b></span>${!won&&g.item?`<span>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):`<img class="pk" src="${PACK_ART(S.region)}" alt="">`}<b>${ITEM_NAME[g.item]}</b></span>`:''}${won?'':`<span>${badgeSVG(g)}<b>${g.badge} Badge</b></span>`}</div></section>
     ${routeHTML(g)}
@@ -1160,11 +1182,16 @@ window.vrRendering=false;
   const me=clubRating(effective(slots()))||60,P=pool().filter(m=>(role==='pit'?roleOf(m)==='pit':roleOf(m)==='bat')&&Math.abs(m.ovr-me)<=6);
   return shuffle((P.length>=n?P:pool()).slice(),rngFrom((Math.random()*2**32)>>>0)).slice(0,n);
  }
+ // Practice types: what the list is sorted by, and the one-line instruction.
+ const PR={bat:{tab:'Bat',lab:'OFF ',say:'3 at-bats. Tap to swing.'},pit:{tab:'Pitch',lab:'',say:'Face 3 batters. Pick a pitch, aim, stop the meter.'},
+  steal:{tab:'Steal',lab:'SPD ',say:'3 steals. Tap GO when he throws home.'},bunt:{tab:'Bunt',lab:'CON ',say:'3 bunts. Tap where the pitch will cross.'},
+  field:{tab:'Field',lab:'DEF ',say:'3 plays. Tap in the green.'}};
+ const prVal=(m,k)=>k==='pit'?m.pit:k==='steal'?Math.round(m.r?.spe??0):k==='bunt'?Math.round(m.r?.spd??0):k==='field'?m.def:m.off;
  function practiceHTML(){
-  const mode=ui.prMode||'bat',left=practiceLeft(),list=owned().filter(m=>roleOf(m)===mode).sort((a,b)=>b.ovr-a.ovr);
-  const row=m=>{const p=pk(m),L=lvOf(p.xp),slot=Object.keys(S.lineup).find(k=>S.lineup[k]===m.id);return `<li><button type="button" class="vr-cdr" data-prm="${m.id}"${left>0?'':' disabled'}><span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><span class="vr-ejob"><b>${esc(m.name)}</b><small>Lv ${L} · ${L>=MAX_LV?'max':`${LV_XP[L+1]-p.xp} XP to Lv ${L+1}`} · ${slot?parkLbl(slot):'Bench'}</small></span><em class="vr-prr">${mode==='bat'?m.off:m.pit}</em></button></li>`};
-  return frame({cls:'vr-pp',back:'earn',title:'Practice',right:`<span>${left} left today</span>`,body:`<div class="vr-ptabs" role="group" aria-label="Practice type"><button type="button" data-pr="bat" aria-pressed="${mode==='bat'}">Batting</button><button type="button" data-pr="pit" aria-pressed="${mode==='pit'}">Pitching</button></div>
-   <p class="vr-gsay vr-ksaid"><strong>${left<=0?'Done for today. Back tomorrow.':mode==='bat'?'3 at-bats. Tap to swing.':'Face 3 batters. Pick a pitch, aim, stop the meter.'}</strong><span>XP for the Pokémon you pick.</span></p>
+  const mode=ui.prMode||'bat',left=practiceLeft(),list=owned().filter(m=>roleOf(m)===(mode==='pit'?'pit':'bat')).sort((a,b)=>prVal(b,mode)-prVal(a,mode));
+  const row=m=>{const p=pk(m),L=lvOf(p.xp),slot=Object.keys(S.lineup).find(k=>S.lineup[k]===m.id);return `<li><button type="button" class="vr-cdr" data-prm="${m.id}"${left>0?'':' disabled'}><span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><span class="vr-ejob"><b>${esc(m.name)}</b><small>Lv ${L} · ${L>=MAX_LV?'max':`${LV_XP[L+1]-p.xp} XP to Lv ${L+1}`} · ${slot?parkLbl(slot):'Bench'}</small></span><em class="vr-prr">${PR[mode].lab}${prVal(m,mode)}</em></button></li>`};
+  return frame({cls:'vr-pp',back:'earn',title:'Practice',right:`<span>${left} left today</span>`,body:`<div class="vr-ptabs five" role="group" aria-label="Practice type">${Object.entries(PR).map(([k,v])=>`<button type="button" data-pr="${k}" aria-pressed="${mode===k}">${v.tab}</button>`).join('')}</div>
+   <p class="vr-gsay vr-ksaid"><strong>${left<=0?'Done for today. Back tomorrow.':PR[mode].say}</strong><span>XP for the Pokémon you pick.</span></p>
    ${list.length?`<ol class="vr-emlist vr-cdl">${list.map(row).join('')}</ol>`:'<p class="vr-gsay">No one for this yet.</p>'}`});
  }
  function practice(id){
@@ -1172,14 +1199,26 @@ window.vrRendering=false;
   const done=r=>{
    S=load()||S;const t=r.results||[];let x=0;
    if(mode==='bat')for(const k of t)x+=6+({'1B':12,'2B':18,'3B':22,HR:35,BB:8}[k]||0);
-   else for(const k of t)x+=6+(k==='OUT'?12:k==='K'?20:0);
+   else if(mode==='pit')for(const k of t)x+=6+(k==='OUT'?12:k==='K'?20:0);
+   else for(const ok of t)x+=6+(ok?14:0);
    S.prDay={day:day(),n:(S.prDay?.day===day()?S.prDay.n:0)+1};
    const cur=curOf(m.num),g=cur&&giveXP(cur.id,x),dn=tickDaily({practice:1});save();
    ui.msg=g?`${esc(m.name)} +${x} XP${g.evo?` · evolved into ${esc(g.evo.name)}!`:g.to>g.from?` · Lv ${g.to}`:''}${dn.length?` · Daily done: ${esc(dn[0])}`:''}`:'';
    draw();page.scrollTop=0;
   };
   if(mode==='bat'){const p=sparring('pit',1)[0];window.vrMini.bat({batter:m,pitcher:p,abs:3,kicker:'Batting practice',title:`${m.name} vs ${p.name}`}).then(done)}
-  else{const b=sparring('bat',3);window.vrMini.pitch({pitcher:m,batters:b,kicker:'Pitching practice',title:`${m.name} on the mound`,fielders:myFielders()}).then(done)}
+  else if(mode==='pit'){const b=sparring('bat',3);window.vrMini.pitch({pitcher:m,batters:b,kicker:'Pitching practice',title:`${m.name} on the mound`,fielders:myFielders()}).then(done)}
+  else if(mode==='field'){const slot=Object.keys(S.lineup).find(k=>S.lineup[k]===m.id),spot=slot&&!slot.startsWith('SP')&&!slot.startsWith('RP')?slot:m.hspot;
+   const plays=['LF','CF','RF'].includes(spot)?['of','of','of']:spot==='DH'?['of','if','of']:['if','if','if'];
+   window.vrMini.fielding({fielder:m,plays,runners:sparring('bat',3),pitcher:mine(S.lineup.SP1)||m,kicker:'Fielding practice',title:`${m.name} at ${spot}`}).then(done)}
+  else{
+   // Steals and bunts: three tries in a row, each its own mini game.
+   const p=sparring('pit',1)[0],odds=Math.max(.35,Math.min(.92,.73+.12*(m.z?.run||0))),out=[];
+   const one=i=>{if(i>=3)return done({results:out});
+    const go=mode==='steal'?window.vrMini.steal({runner:m,pitcher:p,base:2,odds,kicker:`Steal practice · ${i+1} of 3`,title:`${m.name} on first`}).then(r=>!!r.ok)
+     :window.vrMini.bunt({batter:m,pitcher:p,kicker:`Bunt practice · ${i+1} of 3`,title:`${m.name} squares around`}).then(r=>r.res==='sac');
+    go.then(ok=>{out.push(ok);setTimeout(()=>one(i+1),250)})};
+   one(0)}
  }
  const myFielders=()=>Object.fromEntries(Object.entries(S.lineup).map(([k,id])=>[k,mine(id)]).filter(x=>x[1]));
  // Home Run Derby: once a day, any hitter. 10 outs; coins for every homer, a bonus for 10 or more, XP for the hitter.
@@ -1536,7 +1575,7 @@ window.vrRendering=false;
   page.querySelectorAll('[data-trim]').forEach(b=>b.onclick=()=>{const m=card(+b.dataset.trim);if(!m||!overBy())return;
    if(!b.classList.contains('sure')){page.querySelectorAll('[data-trim].sure').forEach(x=>{x.classList.remove('sure');x.textContent=x.dataset.t});b.dataset.t=b.textContent;b.classList.add('sure');b.textContent='Tap again to release';clearTimeout(b._t);b._t=setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent=b.dataset.t}},2600);return}
    const c=QUICK[tierOf(m)];if(!releaseCard(m.id))return;save();
-   if(!overBy()){ui.msg=`Bench set · ${esc(m.name)} released · +${c} coins`;go('home')}else{ui.msg=`${esc(m.name)} released · +${c} coins`;keepScroll(draw)}});
+   if(!overBy()){ui.msg=`Bench set · ${esc(m.name)} released · +${c} coins`;go('home')}else{ui.msg=`${esc(m.name)} released · +${c} coins`;keepScroll(draw)}playRelease(m,c)});
   page.querySelectorAll('[data-gym]').forEach(b=>b.onclick=()=>{ui.gym=+b.dataset.gym;ui.gymTeam=false;go('gym')});
   page.querySelectorAll('[data-vrslot]').forEach(b=>b.onclick=()=>tapSlot(b.dataset.vrslot));
   page.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>tapBench(+b.dataset.bench));

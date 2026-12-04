@@ -1514,7 +1514,7 @@ button.vr-mini{cursor:pointer}
 #series.gv .bg-prompt div.bg-calls .btn:nth-child(3):last-child{grid-column:1/-1}
 #series.gv .bg-prompt div .btn.primary small{color:#3d3416}
 /* Club: what the type arrows do. */
-.vr-csub.vr-ckey{display:block;padding-top:0;font:500 12.5px/1.4 "Barlow",sans-serif;letter-spacing:0}
+.vr-csub.vr-ckey{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 .vr-ckey b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:2px;font:700 9px/1 var(--f-data);color:#f4eedc;vertical-align:1px}
 .vr-ckey b.up{background:#2f8f4e}.vr-ckey b.dn{background:#b23a2a}
 .vr-csub:has(+ .vr-ckey){border-bottom:0;padding-bottom:4px}
@@ -1618,3 +1618,30 @@ button.vr-mini{cursor:pointer}
 @keyframes vrPcsHop{0%,100%{transform:none}50%{transform:translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){.vr-pcs *{animation:none!important;transition:none!important}}
 .vr-trimlist .vr-eclaim{white-space:nowrap}
+/* Release scene (Dec 4). Shares the .vr-evs frame and text box. */
+.vr-rls .vr-evs-stage{place-items:center}
+.vr-rls-spot{position:relative;width:min(80vw,320px);height:240px}
+.vr-rls-spot::after{content:"";position:absolute;left:30%;right:30%;bottom:14px;height:12px;border-radius:50%;background:rgba(0,0,0,.4)}
+.vr-rls-ball{position:absolute;left:50%;bottom:16px;z-index:2;width:44px;height:auto;margin-left:-22px;image-rendering:pixelated}
+.vr-rls.shake .vr-rls-ball{animation:vrRlsShake .45s steps(6)}
+.vr-rls.open .vr-rls-ball{animation:none}
+.vr-rls.go .vr-rls-ball{opacity:0;transition:opacity .3s steps(3)}
+.vr-rls-walk{position:absolute;left:50%;bottom:20px;z-index:1;width:190px;height:190px;margin-left:-95px}
+.vr-rls-mon{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;transform:scale(.1) translateY(60px);opacity:0;transform-origin:50% 100%}
+.vr-rls.open .vr-rls-mon{opacity:1;transform:none;filter:brightness(0) invert(1);transition:transform .2s steps(4),opacity .05s}
+.vr-rls.shown .vr-rls-mon{filter:none}
+.vr-rls.hop .vr-rls-walk{animation:vrRlsHop .32s steps(4) 2}
+.vr-rls.go .vr-rls-mon{transform:scaleX(-1)}
+.vr-rls.go .vr-rls-walk{animation:vrRlsGo 1.1s steps(10) forwards}
+.vr-rls-coin{position:absolute;left:50%;bottom:60px;z-index:3;display:flex;align-items:center;gap:4px;transform:translateX(-50%);opacity:0;color:#ffcb05;font:800 22px/1 var(--f-data,"Barlow");text-shadow:2px 2px 0 #050d1a}
+.vr-rls-coin .vr-coin{width:22px;height:22px}
+.vr-rls.coin .vr-rls-coin{animation:vrRlsCoin 1.1s steps(8) forwards}
+@keyframes vrRlsShake{0%,100%{transform:none}25%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}75%{transform:rotate(-8deg)}}
+@keyframes vrRlsHop{0%,100%{transform:none}50%{transform:translateY(-22px)}}
+@keyframes vrRlsGo{0%{transform:none}20%{transform:translate(10vw,-14px)}40%{transform:translate(22vw,0)}60%{transform:translate(36vw,-14px)}80%{transform:translate(50vw,0)}100%{transform:translate(70vw,-10px);opacity:0}}
+@keyframes vrRlsCoin{0%{opacity:0;transform:translate(-50%,0)}20%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90px)}}
+@media (prefers-reduced-motion:reduce){.vr-rls *{animation:none!important;transition:none!important}}
+.vr-ckey>span{display:inline-flex;align-items:center;gap:5px;margin-left:auto}
+.vr-ptabs.five{grid-template-columns:repeat(5,1fr)}
+.vr-ptabs.five button{padding:0 2px;letter-spacing:.06em}
+.vr-ptabs.five button+button{border-left:1px solid rgba(244,238,220,.25)}
