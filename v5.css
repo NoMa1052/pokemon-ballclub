@@ -1781,14 +1781,16 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   /* Scrolling down the draft screen tucks the bar away; scrolling up brings it back (v5.js). In a home-screen app a strip stays over the notch. */
   .gamebar{transition:transform .22s ease,border-color .22s}
   .gamebar.gb-hide{transform:translateY(calc(env(safe-area-inset-top,0px) - 100%));border-bottom-color:transparent}
-  @media (prefers-reduced-motion:reduce){.gamebar{transition:none}}
+  body.gb-off{--gb-top:env(safe-area-inset-top,0px)}
+  .packhome,#lg,#scout,#lb{transition:top .22s ease}
+  @media (prefers-reduced-motion:reduce){.gamebar,.packhome,#lg,#scout,#lb{transition:none}}
   /* Placing a card: the strip and the whole field fit one screen with nothing on top, so the game bar steps aside like the tab bar. */
   body.field-deciding .gamebar,body.tray-on .gamebar{display:none}
   /* Anything scrolled into view stops below the game bar, not under it. */
   html{scroll-padding-top:calc(var(--gb-h) + 8px)}
   html:has(body.field-deciding){scroll-padding-top:8px}
   .tabbar{grid-template-columns:repeat(5,1fr)!important}
-  .packhome{position:fixed;left:0;right:0;top:var(--gb-h);bottom:calc(63px + env(safe-area-inset-bottom,0px));z-index:26;display:block;overflow-y:auto;overscroll-behavior:contain;background:#0e1f3d}
+  .packhome{position:fixed;left:0;right:0;top:var(--gb-top,var(--gb-h));bottom:calc(63px + env(safe-area-inset-bottom,0px));z-index:26;display:block;overflow-y:auto;overscroll-behavior:contain;background:#0e1f3d}
   .packhome[hidden]{display:none}
   body.ph-on{overflow:hidden}
   body.ph-on .tabbar{display:grid!important}
@@ -1809,8 +1811,8 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
 
 /* Pack mode pages (Dec 4, preview): League, Pokédex and the leaderboard open as pages between the bars, not pop-ups. */
 @media(max-width:999px){
-  body:not(.vr-on) #lg:not([hidden]),body:not(.vr-on) #scout{top:var(--gb-h)!important;bottom:calc(63px + env(safe-area-inset-bottom,0px))!important;z-index:27!important}
-  body:not(.vr-on) #lb:not([hidden]){top:var(--gb-h)!important;bottom:calc(63px + env(safe-area-inset-bottom,0px))!important;z-index:27!important;display:block!important;padding:0!important;background:#0b1b38!important;overflow:auto}
+  body:not(.vr-on) #lg:not([hidden]),body:not(.vr-on) #scout{top:var(--gb-top,var(--gb-h))!important;bottom:calc(63px + env(safe-area-inset-bottom,0px))!important;z-index:27!important}
+  body:not(.vr-on) #lb:not([hidden]){top:var(--gb-top,var(--gb-h))!important;bottom:calc(63px + env(safe-area-inset-bottom,0px))!important;z-index:27!important;display:block!important;padding:0!important;background:#0b1b38!important;overflow:auto}
   body:not(.vr-on) #lb .sheet-in{width:100%!important;max-width:480px;max-height:none!important;min-height:100%;margin:0 auto;border:0!important;border-radius:0!important;background:transparent!important}
   body:not(.vr-on) #lgClose,body:not(.vr-on) #scClose,body:not(.vr-on) #lbClose{display:none!important}
   body:not(.vr-on) #lb .records-tabs{display:none!important}

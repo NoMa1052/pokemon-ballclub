@@ -42,8 +42,8 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  function showRecords(){window.closeVR?.();closeSheets();if(view==='me')setView('draft');document.getElementById('lbBtn').click()}
  function showDraft(){window.closeVR?.();closeSheets();setView('draft');scrollTo({top:0})}
  const go={home:showDraft,league:()=>{window.closeVR?.();closeSheets();document.getElementById('lgBtn').click()},scout:()=>{window.closeVR?.();closeSheets();openScout()},records:showRecords,me:showProfile};
- nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;go[b.dataset.tab]()};
- gb.addEventListener('click',e=>{const b=e.target.closest('[data-game]');if(!b)return;if(b.dataset.game==='road'){closeSheets();window.openVR?.()}else showDraft()});
+ nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;window.setGameBarHidden?.(false);go[b.dataset.tab]()};
+ gb.addEventListener('click',e=>{const b=e.target.closest('[data-game]');if(!b)return;window.setGameBarHidden?.(false);if(b.dataset.game==='road'){closeSheets();window.openVR?.()}else showDraft()});
   document.getElementById('gbHelp').onclick=()=>document.getElementById('howBtn').click();
  // Which tab and game are lit, and whether Profile shows: worked out from what's open.
  let raf=0;
@@ -52,23 +52,40 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
   const tab=vr?null:document.getElementById('scout')?'scout':sheet('lg')?'league':sheet('lb')?'records':view==='me'?'me':'home';
   nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   gb.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.game==='road')===vr)));
-  if(tab!=='home')gb.classList.remove('gb-hide');
   const showPp=!vr&&view==='me';if(pp.hidden===showPp)pp.hidden=!showPp;document.body.classList.toggle('ph-on',showPp);
  })}
- // On the draft screen the game bar slides away while you scroll down and comes back as soon as you scroll up (phones).
- // It always shows at the top of the page, on the other tabs and in Victory Road.
- {let lastY=scrollY,run=0,hold=0;
+ // The game bar slides away while you scroll down and comes back as soon as you scroll up (phones), on every screen:
+ // the draft (the page scrolls) and the tabs and Victory Road (each scrolls inside its own panel; body.gb-off lets the
+ // panels grow into the bar's space). It always shows near the top of whatever you're looking at, and on a tab switch.
+ {let lastY=scrollY,run=0,hold=0,hider=null;const seen=new WeakMap();
+  const setHidden=on=>{gb.classList.toggle('gb-hide',on);document.body.classList.toggle('gb-off',on);if(!on){run=0;hider=null}};
+  window.setGameBarHidden=setHidden;
   // The game's own scrolls (to the next pack after a pick) line things up under the bar, so it stays out for those.
-  window.showGameBar=(ms=900)=>{gb.classList.remove('gb-hide');run=0;hold=performance.now()+ms};
-  addEventListener('scroll',()=>{
-   const max=Math.max(0,document.documentElement.scrollHeight-innerHeight),y=Math.min(Math.max(0,scrollY),max),d=y-lastY;lastY=y;
+  window.showGameBar=(ms=900)=>{setHidden(false);hold=performance.now()+ms};
+  const step=(d,y,el)=>{
    if(performance.now()<hold)return;
-   const draft=!document.body.classList.contains('vr-on')&&nav.querySelector('.on')?.dataset.tab==='home'&&matchMedia('(max-width:999px)').matches;
-   if(!draft||y<40){gb.classList.remove('gb-hide');run=0;return}
+   if(y<40){setHidden(false);return}
    if(!d)return;
    if((d>0)!==(run>0))run=0;run+=d;
-   if(run>24)gb.classList.add('gb-hide');else if(run<-24)gb.classList.remove('gb-hide');
-  },{passive:true})}
+   if(run>24){setHidden(true);hider=el||null}else if(run<-24)setHidden(false);
+  };
+  const phoneUI=()=>matchMedia('(max-width:999px)').matches,inVR=()=>document.body.classList.contains('vr-on');
+  addEventListener('scroll',()=>{
+   const max=Math.max(0,document.documentElement.scrollHeight-innerHeight),y=Math.min(Math.max(0,scrollY),max),d=y-lastY;lastY=y;
+   if(inVR()||!phoneUI()||nav.querySelector('.on')?.dataset.tab!=='home')return;
+   step(d,y);
+  },{passive:true});
+  document.addEventListener('scroll',e=>{
+   const el=e.target;if(!(el instanceof Element)||!phoneUI())return;
+   // Only whole screens count: not sideways rows (cards, chips) or small boxes that scroll inside a page (the Pokédex grid).
+   if(el.clientHeight<innerHeight*.6)return;
+   const y=Math.min(Math.max(0,el.scrollTop),el.scrollHeight-el.clientHeight),prev=seen.has(el)?seen.get(el):y;seen.set(el,y);
+   if(y===prev)return;
+   step(y-prev,y,el);
+  },{passive:true,capture:true});
+  // A new screen starts at its top, so the bar comes back when the panel that hid it goes away or resets.
+  new MutationObserver(()=>{if(hider&&gb.classList.contains('gb-hide')&&(!hider.isConnected||hider.scrollTop<40))setHidden(false)}).observe(document.body,{childList:true,subtree:true});
+ }
  new MutationObserver(sync).observe(document.body,{childList:true,attributes:true,attributeFilter:['class']});
  new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
  document.addEventListener('ballclub-signed-in',sync);

@@ -13,7 +13,8 @@
 .vr-topr{display:flex;align-items:center;gap:10px}
 .vr-exit{display:none!important}
 @media (min-width:1000px){.vr-exit{display:inline-flex!important}.vr-in{padding-bottom:40px}}
-@media (max-width:999px){body.vr-on .tabbar{display:none!important}body.vr-on{--vr-tb:env(safe-area-inset-bottom,0px)}.vr-page{top:var(--gb-h,0px)}.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep{top:var(--gb-h,0px)!important}}
+@media (max-width:999px){body.vr-on .tabbar{display:none!important}body.vr-on{--vr-tb:env(safe-area-inset-bottom,0px)}.vr-page{top:var(--gb-top,var(--gb-h,0px))}.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep{top:var(--gb-top,var(--gb-h,0px))!important}.vr-page,.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep{transition:top .22s ease}body.gb-off{--gb-top:env(safe-area-inset-top,0px)}}
+@media (max-width:999px) and (prefers-reduced-motion:reduce){.vr-page,.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep{transition:none}}
 .vr-coins,.vr-rvcoins{display:flex;align-items:center;gap:5px;font:700 16px/1 var(--f-data);letter-spacing:0;color:var(--chalk)}
 .vr-coin{width:18px;height:18px;flex:none}
 .vr-chip{position:absolute;left:0;top:4px;z-index:5;display:flex;align-items:center;gap:5px;height:34px;padding:0 11px 0 7px;border-radius:999px;background:rgba(6,16,34,.72);border:1px solid rgba(244,238,220,.22);color:var(--chalk);font:700 16px/1 var(--f-data);cursor:pointer}
