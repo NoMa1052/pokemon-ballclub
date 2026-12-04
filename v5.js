@@ -52,6 +52,11 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
   const tab=vr?null:document.getElementById('scout')?'scout':sheet('lg')?'league':sheet('lb')?'records':view==='me'?'me':'home';
   nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   gb.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.game==='road')===vr)));
+  // Phones: the game bar only lives on each game's home screen (the Draft, and Victory Road's Home). Elsewhere it's gone
+  // and the screen starts at the top (body.gb-away).
+  const vrHome=vr&&!!document.querySelector('#vr .vr-home')&&!document.querySelector('#vr :is(.vr-ep,.vr-gp,.vr-fs,.vr-cs,.vr-open)');
+  const away=vr?!vrHome:tab!=='home';
+  if(document.body.classList.contains('gb-away')!==away){if(away)window.setGameBarHidden?.(false);document.body.classList.toggle('gb-away',away)}
   const showPp=!vr&&view==='me';if(pp.hidden===showPp)pp.hidden=!showPp;document.body.classList.toggle('ph-on',showPp);
  })}
  // The game bar slides away while you scroll down and comes back as soon as you scroll up (phones), on every screen:
@@ -80,7 +85,7 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
   // The game's own scrolls (to the next pack after a pick) line things up under the bar, so it stays out for those.
   window.showGameBar=(ms=900)=>{setHidden(false);hold=performance.now()+ms};
   const step=(d,y,el,end=1e9)=>{
-   if(performance.now()<hold)return;
+   if(performance.now()<hold||B.classList.contains('gb-away'))return;
    if(y<40){setHidden(false);return}
    if(!d)return;
    if((d>0)!==(run>0))run=0;run+=d;
@@ -105,6 +110,7 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
   new MutationObserver(()=>{if(hider&&gb.classList.contains('gb-hide')&&(!hider.isConnected||hider.scrollTop<40))setHidden(false)}).observe(document.body,{childList:true,subtree:true});
  }
  new MutationObserver(sync).observe(document.body,{childList:true,attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{if(document.body.classList.contains('vr-on'))sync()}).observe(document.body,{childList:true,subtree:true});
  new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
  document.addEventListener('ballclub-signed-in',sync);
  // Leaving the draft by any other route (a sheet's Draft links, the season ending) keeps the view honest.
