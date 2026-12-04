@@ -44,22 +44,6 @@
    'Tap an occupied spot to swap the two.',
    'Undo reverses your last move.',
    'Your roster locks when the season starts. Your best starter pitches first and your best reliever closes.']))}
-  ${topic('Victory Road',list([
-   'Open the <b>Road</b> tab and sign in. Your club saves to your account.',
-   'Pick a region and a starter, then open 4 starter packs. You keep every card from those.',
-   'After that, pick a <b>region pack</b> and keep <b>1 card</b>. The other 4 sell for coins. A Super Rod swaps the pack first.',
-   '<b>Levels</b>: every game gives XP to the Pokémon who played, more for hits, homers and strikeouts. Each level is +1 to every rating. Basic forms evolve at Lv 5, middle forms at Lv 9.',
-   '<b>TMs</b>: a hitter\'s first 10 hits and a pitcher\'s first 15 strikeouts each unlock a TM, then a second one later. You pick the stat it improves.',
-   '<b>Clutch</b>: late in a close game you can take the at-bat or pitch to the batter yourself. <b>Practice</b> (3 a day) earns XP for anyone, bench included.',
-   '<b>Chemistry</b>: teammates who share a type or a region boost each other, up to +6 each.',
-   '<b>Type matchups</b>: in Victory Road games, a hitter whose type beats the pitcher\'s hits him better, and one the pitcher\'s type beats hits worse. Each gym throws its own types, so bat your ▲ hitters higher. Your batting order is set in Club.',
-   '<b>Elite Four</b>: with all 8 badges, face Lorelei, Bruno, Agatha and Lance back to back, then Blue for the title. Best of 5 each. No Pokémon Center until the run ends, and HP carries over. Lose a series and the run starts over from Lorelei.',
-   '<b>Route trainers</b>: beat the three trainers on the road to a gym before you can challenge it. Gyms charge a fee that a loss keeps; your first win lets you take one of the leader\'s five best.',
-   '<b>HP and the Pokémon Center</b>: games wear players down and sitting out or time heals them. A Pokémon at 0 HP faints and the club can\'t play until he\'s healed (Pokémon Center on Home) or swapped out.',
-   '<b>Play it out</b>: every game gives you at least 2 at-bats and a pitching turn, plus manager calls late in close games (steal, bunt, walk him on purpose). Tap Take over to play any at-bat or pitch yourself. Games you play out earn 50% more XP than simmed ones.',
-   '<b>Mini games</b>: at bat, you get a beat before each pitch to pick a Contact or Power swing. On the mound, every pitcher throws a fastball plus two pitches from his types, with the mph on the radar; hits off you can turn into outs: your fielder runs on his own, you tap Dive or Throw when the needle hits the green. Throw over when the lead bar turns red. On a steal, tap Go the moment the pitcher starts his pitch; a bunt call is yours to square. <b>Home Run Derby</b> in Earn: once a day, 10 outs, coins for every homer.',
-   '<b>Poké Mart</b>: in the Shop. Luck Incense triples the gold odds on one pack, a Big Nugget makes one card gold, and a Master Ball lets you keep 2 cards from a pack. Gold cards also get likelier as you earn badges.',
-   'Beat the 8 Kanto gyms in best-of-5 series. Earn coins with daily missions, the daily pack, exhibitions, missions and draft seasons.']))}
   ${topic('Legendaries and shinies',`<div class="help-duo">${leg?`<figure>${tok(leg)}<figcaption>Legendary</figcaption></figure>`:''}${shiny?`<figure class="sh">${tok(shiny)}<figcaption>Shiny</figcaption></figure>`:''}</div>`+list([
    '<b>Legendary</b>: a pack can hold a rare sixth card. One on your roster adds +1 team rating. More do not stack.',
    '<b>Shiny</b>: a rare version with boosted stats.',
@@ -86,4 +70,80 @@
    'Fliers cover more outfield.'])}<p>Types give small boosts that are already in the ratings:</p><div class="guide-perks">${Object.entries(PERKS).map(([type,benefit])=>`<div style="--perk-color:${TYPE_COLORS[type]}"><b>${cap(type)}</b><span>${benefit}</span></div>`).join("")}</div>`)}
   </div>`;
  };
+})();
+
+/* Victory Road guide (Dec 4): the ? in Victory Road opens its own How to play, laid out like Pack mode's. */
+(() => {
+ const topic=(title,body)=>`<details class="help-topic"><summary>${title}</summary><div class="help-body">${body}</div></details>`;
+ const list=items=>`<ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ const pic=inner=>`<div class="help-pic vrh-pic" aria-hidden="true">${inner}</div>`;
+ const badges=()=>pic(Array.from({length:8},(_,i)=>`<img src="vr-badge-${i+1}.png" alt="">`).join(''));
+ const four=()=>pic(['lorelei','bruno','agatha','lance','blue'].map((k,i)=>`<figure><img class="vrh-face" src="vr-leader-${k}.png" alt=""><figcaption>${i<4?i+1:'Champ'}</figcaption></figure>`).join(''));
+ const hp=()=>pic(`<div class="vrh-hp"><span><i style="width:100%"></i></span><em>Fresh</em></div><div class="vrh-hp"><span><i class="mid" style="width:45%"></i></span><em>Tired</em></div><div class="vrh-hp"><span><i class="lo" style="width:6%"></i></span><em>Faints at 0</em></div>`);
+ function vrHowHTML(){
+  const starter=BYID.get(4)||BYID.get(1)||BASE[0];
+  return `<div class="help">
+  <div class="help-flow" role="img" aria-label="Open packs, level up your club, win badges"><figure><img class="pack" src="vr-pack-kanto.webp" alt=""><figcaption><b>1. Open packs</b>Keep cards for your club</figcaption></figure><i aria-hidden="true">›</i><figure><div class="help-mini">${tcardHTML(starter,true)}</div><figcaption><b>2. Level them up</b>Every game earns XP</figcaption></figure><i aria-hidden="true">›</i><figure><div><img class="vrh-badge" src="vr-badge-1.png" alt=""></div><figcaption><b>3. Win badges</b>Beat the 8 Kanto gyms</figcaption></figure></div>
+  <p class="help-goal">Build a club from packs, beat all 8 gyms, then take down the Elite Four and Blue.</p>
+  <h3 class="help-more">Want more? Tap a topic.</h3>
+  ${topic('Getting started',list([
+   'Sign in first. Your club saves to your account.',
+   'Pick a region and a starter, then open 4 starter packs. You keep every card from those.',
+   'Home, Club, Shop, Gyms and Earn run along the top of Victory Road.']))}
+  ${topic('Packs and the Shop',list([
+   'A region pack costs 150 coins. Keep 1 card; the other 4 sell for coins (bronze 3, silver 10, gold 30).',
+   'A repeat of a Pokémon you own is XP for that Pokémon instead.',
+   '<b>Super Rod</b>: swap a pack you just opened for a new one.',
+   '<b>Poké Mart</b>: Luck Incense triples the gold odds on your next pack, a Big Nugget makes one card in it gold, a Master Ball keeps 2 cards from one pack, and Rare Candy is +1 level for anyone.',
+   'Gold cards get likelier as you earn badges.']))}
+  ${topic('Your club',list([
+   '<b>Club</b> holds your lineup, rotation, bullpen and batting order.',
+   'The bench holds 6. Opening packs can push you over; you have until your next game to release someone, and releasing pays coins.',
+   '<b>Chemistry</b>: teammates who share a type or a region boost each other, up to +6 each.']))}
+  ${topic('Levels, evolution and TMs',list([
+   'Every game gives XP to the Pokémon who played, more for hits, homers and strikeouts.',
+   'Each level is +1 to every rating, up to Lv 10. Basic forms evolve at Lv 5, middle forms at Lv 9.',
+   '<b>TMs</b>: a hitter unlocks one after 10 hits and another after 5 home runs. A pitcher unlocks one after 15 strikeouts and another after 45. You pick the stat it improves.']))}
+  ${topic('Route trainers and gyms',badges()+list([
+   'Beat the 3 route trainers on the way to a gym before you can challenge it.',
+   'A gym charges a fee to play. Lose and the fee is gone. Rematches after you win cost half as much.',
+   'Gym series are best of 5. Win for coins, an item and the badge, and your first win lets you take one of the leader\'s five best.',
+   '<b>Type matchups</b>: a hitter whose type beats the pitcher\'s hits him better (▲), and one the pitcher\'s type beats hits worse (▼). Each gym throws its own types, so bat your ▲ hitters higher.']))}
+  ${topic('Elite Four',four()+list([
+   'Opens once you have all 8 badges. Entry is 300 coins.',
+   'Lorelei, Bruno, Agatha and Lance back to back, then Blue for the title. Best of 5 each.',
+   'No Pokémon Center during a run, and HP carries over. Lose a series and the run starts over from Lorelei.']))}
+  ${topic('HP and the Pokémon Center',hp()+list([
+   'Games wear players down. Sitting out heals them, and so does time.',
+   'At 0 HP a Pokémon faints. Your club can\'t play until he\'s healed or swapped out.',
+   'The Pokémon Center on Home heals everyone for coins.']))}
+  ${topic('Playing a game',list([
+   'Every game gives you at least 2 at-bats and a pitching turn, plus manager calls late in close games: steal, bunt, or walk him on purpose.',
+   'Tap <b>Take over</b> to play any at-bat or pitch yourself, or let the rest sim.',
+   'Games you play out earn 50% more XP than simmed ones.']))}
+  ${topic('Mini games',list([
+   '<b>At bat</b>: you get a beat before each pitch to pick a Contact or Power swing.',
+   '<b>On the mound</b>: every pitcher throws a fastball plus two pitches from his types, with the mph on the radar.',
+   '<b>In the field</b>: your fielder runs on his own. Tap Dive or Throw when the needle hits the green.',
+   '<b>On the bases</b>: to steal, tap Go the moment the pitcher starts his pitch. Throw over when the lead bar turns red. A bunt call is yours to square.']))}
+  ${topic('Earning coins',list([
+   '<b>Daily pack</b>: claim one every day. Day 7 adds a Super Rod.',
+   '<b>Today\'s jobs</b>: three a day, 40 coins each, and a Rare Candy for finishing all three.',
+   '<b>Exhibitions</b>: 5 a day, 25 coins for a win and 5 for a loss.',
+   '<b>Practice</b>: 3 a day. XP for anyone, bench included.',
+   '<b>Home Run Derby</b>: once a day, 10 outs, 5 coins a homer and 25 more for 10 or more.',
+   '<b>Missions</b> pay coins and items once each, like opening 5 packs or earning your first badge. Finishing a draft season in Pack mode counts too.']))}
+  </div>`;
+ }
+ const how=document.getElementById('how'),title=document.getElementById('howTitle');
+ window.openVRHow=function(){
+  if(!how)return;
+  title.textContent='Victory Road';document.getElementById('howBody').innerHTML=vrHowHTML();how.hidden=false;
+  how.querySelector('.sheet-body')?.scrollTo?.(0,0);
+ };
+ // The help button opens whichever guide fits the game you're in.
+ document.getElementById('howBtn')?.addEventListener('click',e=>{
+  if(document.body.classList.contains('vr-on')){e.stopImmediatePropagation();e.preventDefault();openVRHow();return}
+  if(title)title.textContent='How to play';
+ },true);
 })();

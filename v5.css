@@ -1816,3 +1816,13 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   .pf-dex .pdx{margin:0}
   .pf-in .c3{display:flex;flex-direction:column;gap:12px}
 }
+/* Victory Road guide pictures */
+.help-flow img.vrh-badge{width:78px;height:78px;image-rendering:pixelated}
+.vrh-pic{flex-wrap:wrap;gap:6px}
+.vrh-pic>img{width:29px;height:29px;image-rendering:pixelated}
+.vrh-face{width:44px;height:44px;image-rendering:pixelated;background:#14233a;border:2px solid #f4eedc}
+.vrh-hp{display:grid;justify-items:center;gap:5px;min-width:76px}
+.vrh-hp span{display:block;width:70px;height:8px;background:#14233a;border:2px solid #f4eedc}
+.vrh-hp i{display:block;height:100%;background:#4cc76a}
+.vrh-hp i.mid{background:#ffcb05}.vrh-hp i.lo{background:#e3350d}
+.vrh-hp em{font:600 10.5px/1.2 var(--f-data);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#a9b8d0}
