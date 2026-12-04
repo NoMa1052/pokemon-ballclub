@@ -443,11 +443,13 @@
  // Runners step base to base (never across the grass); anyone who scores runs home, anyone stranded fades.
  function gvRunners(list,ev){
   const box=$('gvRun'),seen=new Set(),step=260*gvDur();
-  const go=(el,to)=>{let at=+el.dataset.at;const path=[];while(at<to){at++;path.push(at)}el.dataset.at=to;path.forEach((n,i)=>setTimeout(()=>{el.style.left=GV_BASE[n][0]+'%';el.style.top=GV_BASE[n][1]+'%'},i*step))};
+  // A runner who stops on a base stands a step off it toward the next one (his lead), as in SLUGGER.
+  const spot=n=>n<3?GV_BASE[n].map((v,j)=>v+(GV_BASE[n+1][j]-v)*(n===2?.09:.13)):GV_BASE[n];
+  const go=(el,to)=>{let at=+el.dataset.at;const path=[];while(at<to){at++;path.push(at)}el.dataset.at=to;path.forEach((n,i)=>setTimeout(()=>{const p=i===path.length-1?spot(n):GV_BASE[n];el.style.left=p[0]+'%';el.style.top=p[1]+'%'},i*step))};
   list.forEach((m,i)=>{if(!m)return;const k=String(m.id);seen.add(k);let el=box.querySelector(`[data-k="${k}"]`);
    if(!el){box.insertAdjacentHTML('beforeend',gvSpr(m,'run',GV_BASE[3],k));el=box.lastElementChild;el.dataset.at=-1;gvFit(el);requestAnimationFrame(()=>requestAnimationFrame(()=>go(el,i)))}
    else if(+el.dataset.at!==i)go(el,i)});
-  for(const el of [...box.children])if(!seen.has(el.dataset.k)&&!el.classList.contains('gone')){
+  for(const el of [...box.children])if(!seen.has(el.dataset.k)&&!el.classList.contains('gone')&&!el.classList.contains('lap')){
    if(ev&&ev.runs>0&&!ev.endHalf){go(el,3);setTimeout(()=>{el.classList.add('gone');setTimeout(()=>el.remove(),500)},(3-(+el.dataset.at||0))*step+step)}
    else{el.classList.add('gone');setTimeout(()=>el.remove(),500)}}
  }
@@ -455,12 +457,27 @@
   const g=S.game;if(!$('gvBoard'))return;gvBoard(ev);
   if(ev&&ev.endHalf){gvRunners(ev.bases,ev);return}
   // A new half-inning: whoever was stranded leaves before the next batter.
-  const hk=g.inning+':'+g.half;if(S.gvHalf!==hk){S.gvHalf=hk;for(const el of [...$('gvRun').children]){el.classList.add('gone');setTimeout(()=>el.remove(),400)}}
+  const hk=g.inning+':'+g.half;if(S.gvHalf!==hk){S.gvHalf=hk;for(const el of [...$('gvRun').children]){el.classList.add('gone');setTimeout(()=>el.remove(),400)}
+   if(g.inning>9&&g.bases[1]&&!g.done)setTimeout(()=>gvBanner('EXTRA INNINGS',`${short(g.bases[1].m)} starts on second`),300)}
   gvField();gvBatter();gvBoxes();gvRunners(g.bases.map(x=>x?x.m:null),ev);gvTakeLbl();
  }
  function gvTakeLbl(){const t=$('gvTake');if(!t)return;const c=takeSpot();t.disabled=!c;t.textContent=!c?'Take over':c.mode==='bat'?`Bat yourself · ${short(c.b.m)}`:`Pitch it yourself · vs ${short(c.b.m)}`}
  function gvFx(cls,text){const s=$('gvStamp');s.textContent=text;s.className='gv-stamp '+cls;void s.offsetWidth;s.classList.add('on')}
- function gvBanner(text){const b=$('gvBanner');b.textContent=text;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');const st=$('gvStage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake')}
+ // Banners say what happened and who did it (SLUGGER style). Only homers and walk-offs shake the park.
+ function gvBanner(text,sub,big){const b=$('gvBanner');if(!b||b.classList.contains('end'))return;b.innerHTML=`<b>${esc(text)}</b>${sub?`<small>${esc(sub)}</small>`:''}`;b.classList.toggle('big',!!big);b.classList.remove('on');void b.offsetWidth;b.classList.add('on');if(big){const st=$('gvStage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake')}}
+ // The hitter's victory lap after a homer: home to first, second, third and home again.
+ function gvLap(m){
+  const box=$('gvRun');if(!box||!m)return;box.insertAdjacentHTML('beforeend',gvSpr(m,'run lap',GV_BASE[3],'lap'));const el=box.lastElementChild;gvFit(el);
+  const b=document.querySelector('#gvBatter .gv-pl');if(b)b.style.visibility='hidden';
+  const step=330*gvDur();[0,1,2,3].forEach((n,i)=>setTimeout(()=>{el.style.left=GV_BASE[n][0]+'%';el.style.top=GV_BASE[n][1]+'%'},(i+1)*step));
+  setTimeout(()=>{el.classList.add('gone');setTimeout(()=>el.remove(),500)},5*step);
+ }
+ // The name line under a banner: who, how many in, and what it did to the score.
+ function gvSub(ev,who){
+  const bs=ev.half,a=ev.score,before=[...a];before[bs]-=ev.runs||0;
+  const swing=ev.runs?(a[bs]===a[1-bs]?'ties it':before[bs]<=before[1-bs]&&a[bs]>a[1-bs]?'takes the lead':''):'';
+  return [who,ev.runs&&ev.type!=='HR'?`${ev.runs} RBI`:'',swing].filter(Boolean).join(' · ');
+ }
  function gvCall(ev){
   const mineBat=ev.half===S.side,c=$('bgCall');if(!c)return;
   c.textContent=ev.text+(ev.walkoff?'. Walk-off!':'.');c.className=ev.runs?(mineBat?'good':'bad'):'';
@@ -480,12 +497,20 @@
    ball.classList.remove('fly');void ball.offsetWidth;ball.classList.add('fly');
    if(t!=='HR'){let best=null,d=1e9;for(const f of fl){const dx=parseFloat(f.style.left)-to[0],dy=parseFloat(f.style.top)-to[1],q=dx*dx+dy*dy;if(q<d){d=q;best=f}}if(best){best.classList.remove('hop');void best.offsetWidth;setTimeout(()=>best.classList.add('hop'),450*gvDur())}}
   }
-  if(t==='HR')setTimeout(()=>gvBanner(ev.text.includes('grand slam')?'GRAND SLAM!':'HOME RUN!'),350*gvDur());
-  else if(ev.walkoff)gvBanner('WALK-OFF!');
+  const who=ev.batter?short(ev.batter.m):ev.runner?short(ev.runner):'';
+  if(t==='HR'){const gs=ev.text.includes('grand slam');setTimeout(()=>{gvBanner(ev.walkoff?'WALK-OFF HOMER!':gs?'GRAND SLAM!':'HOME RUN!',gvSub(ev,ev.runs>1&&!gs?`${who} · ${ev.runs} runs`:who),true);gvLap(ev.batter?.m)},350*gvDur())}
+  else if(ev.walkoff)gvBanner('WALK-OFF!',`${who} wins it`,true);
+  else if(t==='3B'||t==='2B')setTimeout(()=>gvBanner(t==='3B'?'TRIPLE!':'DOUBLE!',gvSub(ev,who)),300*gvDur());
+  else if(t==='1B'&&ev.runs)setTimeout(()=>gvBanner('RBI SINGLE',gvSub(ev,who)),300*gvDur());
+  else if(ev.dp)gvBanner('DOUBLE PLAY',`${short(ev.dp)} out at second`);
+  else if(t==='OUT'&&ev.runs)gvBanner('SAC FLY',gvSub(ev,who));
   else if(t==='K')gvFx('k','K');
   else if(t==='BB')gvFx('bb','BB');
-  else if(t==='SB')gvFx('sb','SAFE!');
-  else if(t==='CS'||t==='PO'||t==='POP')gvFx('k','OUT!');
+  else if(t==='SB')gvBanner('STOLEN BASE',who);
+  else if(t==='CS')gvBanner('CAUGHT STEALING',who);
+  else if(t==='PO')gvBanner('PICKED OFF',who);
+  else if(t==='POP')gvFx('k','OUT!');
+  else if(t==='SAC')gvFx('sb','SAC');
   if(t==='K'){const b=document.querySelector('#gvBatter .gv-pl');if(b){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}}
   if(ev.runs){S.feed.unshift(`<li class="${mineBat?'good':'bad'}"><small>${ev.half?'Bot':'Top'} ${ev.inning}</small><span>${esc(ev.text)}</span><b>${ev.score[S.side]}–${ev.score[1-S.side]}</b></li>`);const bd=$('gvBoard');bd.classList.remove('flash-good','flash-bad');void bd.offsetWidth;bd.classList.add(mineBat?'flash-good':'flash-bad')}
  }

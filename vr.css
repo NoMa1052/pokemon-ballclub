@@ -1570,3 +1570,11 @@ button.vr-mini{cursor:pointer}
 #series.gv-over .gv-hud{display:none}
 /* Earn: the Derby tile runs the full width under Exhibition and Practice. */
 .vr-eplay .vr-ederby{grid-column:1/-1}
+/* Banners: what happened, and a name line under it (SLUGGER style). */
+.gv-banner:not(.end){display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.gv-banner:not(.end) b{font:inherit;color:inherit}
+.gv-banner:not(.end) small{padding:4px 8px;background:#14233a;border:2px solid #f4eedc;font:800 13px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase;color:#f4eedc;text-shadow:none;box-shadow:2px 2px 0 rgba(0,0,0,.45)}
+.gv-banner:not(.end):not(.big){font-size:32px}
+.gv-banner.big{font-size:42px}
+/* The victory lap runner trots a touch slower than a base runner. */
+.gv-pl.run.lap{z-index:3}
