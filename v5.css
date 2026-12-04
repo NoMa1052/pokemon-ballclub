@@ -364,17 +364,15 @@ img.help-ico.pack{image-rendering:auto;height:52px;width:auto;border-radius:3px}
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:28;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#081428;border-top:1px solid #2c4470;box-shadow:0 -8px 24px rgba(0,0,0,.35)}
   .tabbar button{position:relative;display:grid;justify-items:center;gap:3px;min-height:50px;padding:4px 0;border:0;border-radius:10px;background:none;color:#a9b8d0;font:600 11px/1.2 "Barlow",sans-serif}
   .tabbar svg,.menu-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .tabbar button:first-child{color:#ffcb05}
+  .tabbar button.on{color:#ffcb05}
   .tabbar button:active{background:#142c55}
   .tabbar .due::after{content:"";position:absolute;top:4px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#e3350d;border:2px solid #081428}
   body{padding-bottom:calc(70px + env(safe-area-inset-bottom))!important}
-  /* Drafting: no bar, just a menu button. */
-  body.draft-started:not(.has-results):not(.nav-open) .tabbar,body:has(.reveal) .tabbar{display:none}
-  body.draft-started:not(.has-results){padding-bottom:16px!important}
+  /* The bar stays put while drafting (Dec 4); only the pack reveal and the placing tray cover it. */
+  body:has(.reveal) .tabbar,body.tray-on .tabbar{display:none}
   body.tray-on{padding-bottom:112px!important}
   body.nav-open .tabbar{z-index:70}
   header.top{position:relative;justify-content:center!important}
-  body.draft-started:not(.has-results) .menu-btn{display:grid;place-items:center;position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:0;padding:0;margin:0}
   body.draft-started header.top::after{content:attr(data-run);position:absolute;left:0;top:50%;transform:translateY(-50%);font:600 12px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;color:#a9b8d0}
   .res-bar{bottom:calc(63px + env(safe-area-inset-bottom));padding-bottom:10px}
   body.has-results{padding-bottom:calc(140px + env(safe-area-inset-bottom))!important}
@@ -565,7 +563,7 @@ img.help-ico.pack{image-rendering:auto;height:52px;width:auto;border-radius:3px}
   .tabbar{background:linear-gradient(#0d2145,#081428)!important;border-top:2px solid #e3350d!important;padding-top:5px!important}
   .tabbar button{font:600 10.5px/1 var(--f-data,"Oswald"),sans-serif!important;letter-spacing:.09em;text-transform:uppercase;color:#8fa3c4!important;gap:4px!important}
   .tabbar svg{width:24px!important;height:24px!important;fill:currentColor!important;stroke:none!important}
-  .tabbar button:first-child{color:#ffcb05!important}
+  .tabbar button.on{color:#ffcb05!important}
   body.has-results{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}
   #season .season-actions{margin:14px 0 4px!important}
   .sc-groups{grid-template-columns:1fr 1fr!important}
@@ -1767,3 +1765,64 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
 .bg-calls .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:96px}
 .bg-calls .btn small{font:600 11px/1 var(--f-data);letter-spacing:.04em;opacity:.75}
 .bg-bonus{margin:4px 0 0;font:600 13px/1.35 var(--f-data);letter-spacing:.03em;color:#8ee6a8;text-align:center}
+
+/* Navigation (Dec 4, preview): game switch on top, Pack mode home, a 4-tab bottom bar; Victory Road keeps its own strip. */
+.gamebar,.packhome{display:none}
+@media(max-width:999px){
+  :root{--gb-h:calc(58px + env(safe-area-inset-top,0px))}
+  .gamebar{position:fixed;left:0;right:0;top:0;z-index:66;display:flex;align-items:center;gap:8px;height:var(--gb-h);padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;box-sizing:border-box;background:#0e1f3d;border-bottom:2px solid #e3350d}
+  .gb-sw{flex:1;display:grid;grid-template-columns:1fr 1fr;border:2px solid rgba(244,238,220,.8);border-radius:4px;overflow:hidden}
+  .gb-sw button{min-height:38px;padding:0 4px;border:0;border-radius:0;background:#14233a;color:#c7d2e3;font:600 13px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase}
+  .gb-sw button[aria-pressed=true]{background:#ffcb05;color:#14233a}
+  .gb-help{flex:none;width:42px;height:42px;padding:0;border-radius:4px;border:2px solid rgba(244,238,220,.6);background:#14233a;color:#f4eedc;font:700 18px/1 var(--f-data)}
+  html{padding-top:0!important}
+  body{padding-top:calc(var(--gb-h) + 4px)!important}
+  body:has(.reveal) .gamebar,body:has(#series) .gamebar,body:has(.mg) .gamebar,body:has(.sheet:not([hidden]):not(#lb)) .gamebar{display:none}
+  .tabbar{grid-template-columns:repeat(5,1fr)!important}
+  .packhome{position:fixed;left:0;right:0;top:var(--gb-h);bottom:calc(63px + env(safe-area-inset-bottom,0px));z-index:26;display:block;overflow-y:auto;overscroll-behavior:contain;background:#0e1f3d}
+  .packhome[hidden]{display:none}
+  body.ph-on{overflow:hidden}
+  body.ph-on .tabbar{display:grid!important}
+  body.vr-on .sheet{z-index:90}
+  .ph-in{max-width:480px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+  .ph-btns{display:flex;flex-wrap:wrap;gap:8px}
+  .ph-cta{min-height:44px;padding:0 16px;background:#ffcb05;border:2px solid #14233a;border-radius:3px;color:#14233a;font:700 15px/1 var(--f-data);letter-spacing:.06em;text-transform:uppercase;box-shadow:3px 3px 0 #050d1a}
+  .ph-cta.alt{background:#f4eedc}
+  #newHint{display:none!important}
+  .ph-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:#14233a;border:2px solid rgba(244,238,220,.45);border-radius:4px;color:#f4eedc;text-align:left}
+  .ph-row.due{border-color:#ffcb05}
+  .ph-row span{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+  .ph-row small{font:600 12px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#a3b2c8}
+  .ph-row.due small{color:#ffcb05}
+  .ph-row b{font:700 17px/1.25 "Barlow",sans-serif}
+  .ph-row i{font-style:normal;font-size:26px;line-height:1;color:#a3b2c8}
+}
+
+/* Pack mode pages (Dec 4, preview): League, Pokédex and the leaderboard open as pages between the bars, not pop-ups. */
+@media(max-width:999px){
+  body:not(.vr-on) #lg:not([hidden]),body:not(.vr-on) #scout{top:var(--gb-h)!important;bottom:calc(63px + env(safe-area-inset-bottom,0px))!important;z-index:27!important}
+  body:not(.vr-on) #lb:not([hidden]){top:var(--gb-h)!important;bottom:calc(63px + env(safe-area-inset-bottom,0px))!important;z-index:27!important;display:block!important;padding:0!important;background:#0b1b38!important;overflow:auto}
+  body:not(.vr-on) #lb .sheet-in{width:100%!important;max-width:480px;max-height:none!important;min-height:100%;margin:0 auto;border:0!important;border-radius:0!important;background:transparent!important}
+  body:not(.vr-on) #lgClose,body:not(.vr-on) #scClose,body:not(.vr-on) #lbClose{display:none!important}
+  body:not(.vr-on) #lb .records-tabs{display:none!important}
+  body:has(#lg:not([hidden]),#scout,#lb:not([hidden])):not(.vr-on) .tabbar{display:grid!important}
+  .pf-in{gap:12px}
+  .pf-h{margin:0;font:400 28px/1 var(--f-display);color:#ffcb05}
+  .pf-hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .pf-gear{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;background:#14233a;border:2px solid rgba(244,238,220,.6);border-radius:4px;color:#f4eedc}
+  .pf-gear svg{width:22px;height:22px}
+  .pf-gear.pf-in-btn{width:auto;padding:0 14px;background:#ffcb05;border-color:#14233a;color:#14233a;font:700 14px/1 var(--f-data);letter-spacing:.06em;text-transform:uppercase;box-shadow:3px 3px 0 #050d1a}
+  .pf-in .c3-tiles .series-board{grid-column:1/-1}
+  .pf-dex .pdx{margin:0}
+  .pf-in .c3{display:flex;flex-direction:column;gap:12px}
+}
+/* Victory Road guide pictures */
+.help-flow img.vrh-badge{width:78px;height:78px;image-rendering:pixelated}
+.vrh-pic{flex-wrap:wrap;gap:6px}
+.vrh-pic>img{width:29px;height:29px;image-rendering:pixelated}
+.vrh-face{width:44px;height:44px;image-rendering:pixelated;background:#14233a;border:2px solid #f4eedc}
+.vrh-hp{display:grid;justify-items:center;gap:5px;min-width:76px}
+.vrh-hp span{display:block;width:70px;height:8px;background:#14233a;border:2px solid #f4eedc}
+.vrh-hp i{display:block;height:100%;background:#4cc76a}
+.vrh-hp i.mid{background:#ffcb05}.vrh-hp i.lo{background:#e3350d}
+.vrh-hp em{font:600 10.5px/1.2 var(--f-data);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#a9b8d0}

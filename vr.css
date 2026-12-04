@@ -1,6 +1,6 @@
 /* Victory Road: same night-park look as the draft. Navy panels, Oswald labels, gold accents, red buttons,
    the real field and pitching staff, and the green scoreboard. */
-.tabbar{grid-template-columns:repeat(6,1fr)!important}
+.tabbar{grid-template-columns:repeat(5,1fr)!important}
 .tabbar button span{white-space:nowrap}
 .vr-page{position:fixed;inset:0;z-index:64;overflow-y:auto;overscroll-behavior:contain;background-color:#0b1b33;background-image:radial-gradient(60% 30% at 8% -4%,rgba(255,236,170,.16),transparent 70%),radial-gradient(60% 30% at 92% -4%,rgba(255,236,170,.16),transparent 70%),linear-gradient(180deg,#10254a 0,#0b1b33 520px);color:var(--chalk);font-family:"Barlow",sans-serif}
 .vr-page[hidden]{display:none}
@@ -13,7 +13,7 @@
 .vr-topr{display:flex;align-items:center;gap:10px}
 .vr-exit{display:none!important}
 @media (min-width:1000px){.vr-exit{display:inline-flex!important}.vr-in{padding-bottom:40px}}
-@media (max-width:999px){body.vr-on .tabbar{display:grid!important;z-index:80!important}body.vr-on:has(.reveal) .tabbar{display:none!important}body.vr-on .tabbar button:first-child{color:#8fa3c4!important}body.vr-on .tabbar [data-tab=road]{color:#ffcb05!important}}
+@media (max-width:999px){body.vr-on .tabbar{display:none!important}body.vr-on{--vr-tb:env(safe-area-inset-bottom,0px)}.vr-page{top:var(--gb-h,0px)}.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep{top:var(--gb-h,0px)!important}}
 .vr-coins,.vr-rvcoins{display:flex;align-items:center;gap:5px;font:700 16px/1 var(--f-data);letter-spacing:0;color:var(--chalk)}
 .vr-coin{width:18px;height:18px;flex:none}
 .vr-chip{position:absolute;left:0;top:4px;z-index:5;display:flex;align-items:center;gap:5px;height:34px;padding:0 11px 0 7px;border-radius:999px;background:rgba(6,16,34,.72);border:1px solid rgba(244,238,220,.22);color:var(--chalk);font:700 16px/1 var(--f-data);cursor:pointer}
@@ -1657,6 +1657,16 @@ button.vr-mini{cursor:pointer}
 .vr-bslot.on small{color:#f4eedc}
 .vr-glead img.vr-gwon{left:auto;top:auto;right:0;bottom:0;z-index:2;width:22px;height:22px;margin:0;padding:0;background:none;border-radius:0;object-fit:contain;image-rendering:auto;filter:drop-shadow(1px 1px 0 #050d1a)}
 .vr-gbi{width:16px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:4px}
+/* Elite Four (Dec 4): Nolan's stadiums behind the member, the Indigo Plateau list on Gyms. */
+.vr-arena.e4{background:var(--park) center 18%/cover no-repeat;image-rendering:auto}
+.vr-arena.e4 img{image-rendering:pixelated}
+.vr-e4list{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.vr-e4head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px}
+.vr-e4head h3{margin:0;font:700 15px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold,#ffcb05)}
+.vr-e4head span{font:600 12px/1 var(--f-data);letter-spacing:.06em;color:#a3b2c8}
+.vr-e4gyms .won em{color:var(--good,#5fd08a)}
+.vr-gfee .vr-linkbtn{margin-left:4px}
+#vrE4Quit.sure{color:#ff8a7a}
 /* Club rows: HP as a bar under the portrait (Dec 4, Nolan: the HP tag cut off the stats). */
 .vr-cspw{position:relative;flex:none;display:block}
 .vr-cspw .vr-csp{display:block}

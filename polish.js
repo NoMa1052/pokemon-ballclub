@@ -80,7 +80,7 @@
   const previousCloseLb=closeLb;
   closeLb=function(){recordsRequest++;previousCloseLb()};
   $('lbClose').onclick=closeLb;
-  function openCareer(){lbSize=lbSize||run.size;lbMode=lbMode||(isPack()?'pack':'spin');$('lb').hidden=false;$('lbTitle').textContent='Records';return showRecords('clubhouse')}
+  function openCareer(){if(window.packProfile&&matchMedia('(max-width:999px)').matches)return window.packProfile();lbSize=lbSize||run.size;lbMode=lbMode||(isPack()?'pack':'spin');$('lb').hidden=false;$('lbTitle').textContent='Records';return showRecords('clubhouse')}
   function inspectHistoricalCard(id){
     const m=BYID.get(id);if(!m||document.querySelector('.historical-card'))return;
     setOverall(m);const el=document.createElement('div');el.className='sheet historical-card';el.setAttribute('role','dialog');el.setAttribute('aria-label',m.name+' card');

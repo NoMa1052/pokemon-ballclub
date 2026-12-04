@@ -107,7 +107,8 @@
   root.querySelectorAll('[data-ctile]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.ctile===tileOpen)));
   root.querySelectorAll('.c3-panel').forEach(p=>p.hidden=p.id!=='c3p-'+tileOpen);
   if(tileOpen)root.querySelector('#c3p-'+tileOpen)?.scrollIntoView({behavior:'smooth',block:'nearest'})});
- window.clubhouseHTML=()=>{
+ // o.profile (phones): no kicker, account button, Pokédex tile or heading; the Clubhouse page and the Pokédex tab carry those.
+ window.clubhouseHTML=(o={profile:matchMedia('(max-width:999px)').matches})=>{
   try{Clubhouse.sweep()}catch(e){}
   const b=Clubhouse.read(),hist=b.history.filter(h=>h.board==='pack-16'),bd=b.boards['pack-16'];
   const user=window.Account?.user||null,note=window.Account?.takeStatus?.()||'',favs=mostDrafted(hist);
@@ -116,9 +117,9 @@
   const avg=hist.length?Math.round(hist.reduce((a,h)=>a+h.wins,0)/hist.length):bd?.bestWins||0,hundreds=hist.filter(h=>h.wins>=100).length;
   const earned=new Set(b.unlocked),ach=Clubhouse.achievements;
   const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
-  const card=`<section class="c2-tc" style="--c1:${c1};--c2:${c2}"><div class="c2-tc-top"><small>My Clubhouse</small>${user?`<button type="button" class="c2-gear icon" data-acct="manage" aria-label="Account settings" title="Account">${GEAR}</button>`:'<button type="button" class="c2-gear" data-acct="open">Sign in</button>'}</div>
+  const card=`<section class="c2-tc" style="--c1:${c1};--c2:${c2}">${o.profile?'':`<div class="c2-tc-top"><small>My Clubhouse</small>${user?`<button type="button" class="c2-gear icon" data-acct="manage" aria-label="Account settings" title="Account">${GEAR}</button>`:'<button type="button" class="c2-gear" data-acct="open">Sign in</button>'}</div>`}
    <h2>${esc(user?.name||'Your club')}</h2><p>${bd?`${plural(bd.seasons,'season')} · ${plural(titles,'title')}`:'Finish a season to start your record.'}</p>
-   ${!user?'<p class="c2-sub">Sign in to keep your Clubhouse on every device.</p>':''}${note?`<p class="c2-note" role="status">${esc(note)}</p>`:''}
+   ${!user&&!o.profile?'<p class="c2-sub">Sign in to keep your Clubhouse on every device.</p>':''}${note?`<p class="c2-note" role="status">${esc(note)}</p>`:''}
    ${av?artImg(av,'c2-tc-art'):''}
    ${bd?`<div class="c2-stats"><div>Best<b>${best.wins}</b></div><div>Avg wins<b>${avg}</b></div><div>100-win<b>${hundreds}</b></div><div>Titles<b>${titles}</b></div></div>`:'<div class="c2-stats c2-stats-0"></div>'}</section>`;
   const season=h=>{const mvp=BYID.get(h.mvp?.id);return `<details class="ch-season${h.champ?' champ':''}"><summary><span class="g">${h.grade}</span><span class="r">${h.team?`<em>${esc(h.team)}</em>`:''}<b>${h.wins}–${162-h.wins}</b><small>${h.champ?'World champions · ':''}Roster ${h.rating}${h.date?' · '+day(h.date):''}</small></span>${mvp?`<span class="m">${tok(mvp)}<small>MVP</small></span>`:''}</summary>${lineupHTML(h.roster)}</details>`};
@@ -134,7 +135,7 @@
   const recent=hist.slice(0,3).map((h,i)=>`<span class="book-row"><span>Season ${totalSeasons-i}</span><b>${h.wins}–${162-h.wins}</b></span>`).join('');
   const tiles=`<div class="c3-tiles">
    <button ${tileAttrs('badges')} class="c3-tile pin-case" aria-label="Badge case, ${got} of ${ach.length} earned"><small>Badge case</small><span class="pin-insert"><span class="pin-grid" aria-hidden="true">${pins}</span><span class="pin-count"><b>${got} / ${ach.length}</b> badges earned</span></span></button>
-   <button type="button" class="c3-tile o-dex" data-ctile="dex" aria-expanded="${tileOpen==='dex'}" aria-controls="c3p-dex" aria-label="Pokédex, ${ds.got} of ${ds.total} caught"><span class="od-top" aria-hidden="true"><i class="od-lens"></i><i class="od-led r"></i><i class="od-led y"></i><i class="od-led g"></i></span><span class="od-screen"><small>Pokédex</small><b>${ds.got}</b><em>of ${ds.total} caught</em><span class="od-bar"><i style="width:${ds.total?(100*ds.got/ds.total).toFixed(1):0}%"></i></span></span><span class="od-bot" aria-hidden="true"><i class="od-pad"></i><i class="od-ab"></i><i class="od-ab"></i></span></button>
+   ${o.profile?'':`<button type="button" class="c3-tile o-dex" data-ctile="dex" aria-expanded="${tileOpen==='dex'}" aria-controls="c3p-dex" aria-label="Pokédex, ${ds.got} of ${ds.total} caught"><span class="od-top" aria-hidden="true"><i class="od-lens"></i><i class="od-led r"></i><i class="od-led y"></i><i class="od-led g"></i></span><span class="od-screen"><small>Pokédex</small><b>${ds.got}</b><em>of ${ds.total} caught</em><span class="od-bar"><i style="width:${ds.total?(100*ds.got/ds.total).toFixed(1):0}%"></i></span></span><span class="od-bot" aria-hidden="true"><i class="od-pad"></i><i class="od-ab"></i><i class="od-ab"></i></span></button>`}
    <button ${tileAttrs('log')} class="c3-tile season-book"><small>Season log</small><span class="book-pages">${recent||'Finish a season to start your log.'}</span><span class="book-foot"><span>${plural(totalSeasons,'season')}</span>${Number.isFinite(bd?.bestWins)?`<b>Best ${bd.bestWins}–${162-bd.bestWins}</b>`:''}</span></button>
    <button ${tileAttrs('rivals')} class="c3-tile series-board"><small>Rival series</small><span class="series-windows"><span>Won<b>${rv.w}</b></span><span>Lost<b>${rv.l}</b></span></span></button></div>`;
   // Full views
@@ -143,11 +144,11 @@
   OPEN.add('dex');
   const panels={
    badges:`<div class="bcase c3-case"><div class="bcase-lid"><span>Badge case</span><i class="bcase-clasp" aria-hidden="true"></i><em>${got} of ${ach.length}</em></div><div class="bcase-tray">${ach.map(([k,name])=>`<button type="button" class="bslot${earned.has(k)?' on':''}" data-badge="${k}" aria-label="${esc(name)}${earned.has(k)?', earned':', locked'}. Tap for details"><span class="bwell">${badgeSVG(k)}</span></button>`).join('')}</div><p class="bcase-hint">Tap a badge to see what it is and how to earn it.</p></div>`,
-   dex:typeof collectionHTML==='function'?collectionHTML():'',
+   dex:o.profile?'':typeof collectionHTML==='function'?collectionHTML():'',
    log:hist.length?`${bestCard}${hist.map(season).join('')}`:'<p class="hint">Finish a season and it shows up here.</p>',
    rivals:typeof rivalriesHTML==='function'?`<div class="c2-riv">${rivalriesHTML()}</div>`:''
   };
   const panelHTML=Object.entries(panels).map(([k,v])=>`<div class="c3-panel c3-p-${k}" id="c3p-${k}"${tileOpen===k?'':' hidden'}>${v}</div>`).join('');
-  return `<div class="c3"><div class="c3-l">${card}${cardsHTML}</div><div class="c3-r"><div class="c3-h"><b>Clubhouse</b></div>${tiles}${panelHTML}</div></div>`;
+  return `<div class="c3"><div class="c3-l">${card}${cardsHTML}</div><div class="c3-r">${o.profile?'':'<div class="c3-h"><b>Clubhouse</b></div>'}${tiles}${panelHTML}</div></div>`;
  };
 })();
