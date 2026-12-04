@@ -18,7 +18,7 @@ window.vrRendering=false;
  const TM_KIND={bat:['Batting','Power, Contact, Speed'],glove:['Fielding','Defense, Arm'],sp:['Starter','Control, Stamina'],rp:['Closer','Stuff']};
  const DAILY=[['win','Win 3 games',3],['hits','Get 25 hits',25],['hr','Hit 3 home runs',3],['k','Strike out 20 batters',20],['runs','Score 15 runs',15],['games','Play 5 games',5],['pack','Open a pack',1],['practice','Finish 2 practices',2],['clutch','Come through in the clutch',1]];
  // Practice: three a day, one Pokémon at a time. Batting is 3 at-bats, pitching is 3 batters.
- const PRACTICE_DAY=3;
+ const PRACTICE_DAY=3,DERBY_DAY=1,DERBY_HR=5,DERBY_TEN=25;
  const DAILY_COINS=40;
  const GEN=[[1,151],[152,251],[252,386],[387,493],[494,649]];
  const REGIONS=['Kanto','Johto','Hoenn','Sinnoh','Unova'];
@@ -411,7 +411,7 @@ window.vrRendering=false;
  const types=g=>g.types.map(cap).join(' and ');
  const art=n=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${n}.png`;
  const itemImg=k=>ITEM_ART[k]?`<img src="${ITEM_ART[k]}" alt="">`:'';
- const BACK={club:['home','Road'],packs:['home','Road'],gyms:['home','Road'],earn:['home','Road'],gym:['gyms','Gyms'],candy:['home','Road'],result:['home','Road'],tm:['club','Club'],practice:['earn','Earn'],options:['home','Road']};
+ const BACK={club:['home','Road'],packs:['home','Road'],gyms:['home','Road'],earn:['home','Road'],gym:['gyms','Gyms'],candy:['home','Road'],result:['home','Road'],tm:['club','Club'],practice:['earn','Earn'],derby:['earn','Earn'],options:['home','Road']};
 
  function draw(){
   const box=$('vrIn');if(!box)return;closePMenu();
@@ -425,7 +425,7 @@ window.vrRendering=false;
    else{ready=true;
     {const was=JSON.stringify(S.lineup);fillRotation();if(regenHP()||JSON.stringify(S.lineup)!==was)save()}
     if(S.pending&&ui.view!=='packs')ui.view='packs';
-    body=ui.view==='club'?clubHTML():ui.view==='packs'?packsHTML():ui.view==='gyms'?gymsHTML():ui.view==='earn'?earnHTML():ui.view==='gym'?gymHTML(GYMS[ui.gym-1]):ui.view==='result'&&ui.result?resultHTML():ui.view==='candy'?candyHTML():ui.view==='tm'?tmHTML():ui.view==='practice'?practiceHTML():ui.view==='options'?optionsHTML():ui.view==='spoil'?spoilHTML():homeHTML();
+    body=ui.view==='club'?clubHTML():ui.view==='packs'?packsHTML():ui.view==='gyms'?gymsHTML():ui.view==='earn'?earnHTML():ui.view==='gym'?gymHTML(GYMS[ui.gym-1]):ui.view==='result'&&ui.result?resultHTML():ui.view==='candy'?candyHTML():ui.view==='tm'?tmHTML():ui.view==='practice'?practiceHTML():ui.view==='derby'?derbyHTML():ui.view==='options'?optionsHTML():ui.view==='spoil'?spoilHTML():homeHTML();
    }
   }
   const back=ready&&BACK[ui.view],s=live(),msg=ui.msg;ui.msg='';
@@ -663,6 +663,7 @@ window.vrRendering=false;
  const hudChip=(k,n,label,use)=>{const inner=`<span class="ico">${itemImg(k)}<b>${n}</b></span><small>${label}${use?'<i>Tap to use</i>':''}</small>`;return use?`<button type="button" class="use" id="vrCandy" aria-label="Use ${label}, ${n} left">${inner}</button>`:`<span class="chip${n?'':' out'}" role="img" aria-label="${label}, ${n}">${inner}</span>`};
  const hud=()=>`<div class="pk-hud vr-hud" role="group" aria-label="Your items">${hudChip('super-rod',S.rods,'Super Rod')}${hudChip('rare-candy',S.candy,'Rare Candy',S.candy>0&&candyList().length>0)}<span class="chip${S.free?'':' out'}" role="img" aria-label="Free packs, ${S.free}"><span class="ico"><img class="pk" src="${PACK_ART(S.region)}" alt=""><b>${S.free}</b></span><small>Free packs</small></span></div>`;
  const ICON={
+  hr:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40h36v4H6z" fill="#2c7341"/><path d="M8 40V22h32v18" fill="#14233a" stroke="#f4eedc" stroke-width="2"/><circle cx="34" cy="12" r="6" fill="#fff" stroke="#0b1b33" stroke-width="2"/><path d="M10 38 30 16" stroke="#ffcb05" stroke-width="3" stroke-dasharray="3 3"/></svg>',
   bat:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 40 36 9a4 4 0 0 1 6 5L14 43Z" fill="#c9935a"/><path d="M8 38l4 4" stroke="#0b1b33" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="34" r="7" fill="#f4eedc"/><path d="M28 31a7 7 0 0 0 0 6M38 31a7 7 0 0 1 0 6" stroke="#d8312a" stroke-width="1.6" fill="none"/></svg>',
   club:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44 6 26a25 25 0 0 1 36 0Z" fill="#2c7341"/><path d="M24 40 13 29l11-11 11 11Z" fill="#b8693f"/><path d="M24 34l-5-5 5-5 5 5Z" fill="#348049"/><circle cx="24" cy="11" r="3" fill="#f4eedc"/><circle cx="13" cy="20" r="3" fill="#f4eedc"/><circle cx="35" cy="20" r="3" fill="#f4eedc"/><circle cx="24" cy="38" r="3" fill="#f4eedc"/></svg>',
   gyms:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l17 10v20L24 44 7 34V14Z" fill="#2b3240"/><path d="M24 8l13 8v16l-13 8-13-8V16Z" fill="#c5b78c"/><path d="M24 8l13 8-13 8Z" fill="#fff" opacity=".35"/><path d="M11 16l13-8v16Z" fill="#fff" opacity=".5"/><path d="M37 32l-13 8V24Z" fill="#000" opacity=".2"/></svg>',
@@ -856,7 +857,7 @@ window.vrRendering=false;
  }
  // Victory Road sections, the same strip on every screen. The lit one is where you are.
  const NAV=[['home','Home'],['club','Club'],['packs','Shop'],['gyms','Gyms'],['earn','Earn']];
- const navAt=()=>{const v=ui.view;return v==='tm'?'club':v==='candy'?'packs':v==='gym'?'gyms':v==='practice'?'earn':v==='result'?(ui.result?.exh&&!ui.result?.tr?'earn':'gyms'):v==='spoil'?'gyms':v==='options'?'home':NAV.some(([k])=>k===v)?v:'home'};
+ const navAt=()=>{const v=ui.view;return v==='tm'?'club':v==='candy'?'packs':v==='gym'?'gyms':v==='practice'||v==='derby'?'earn':v==='result'?(ui.result?.exh&&!ui.result?.tr?'earn':'gyms'):v==='spoil'?'gyms':v==='options'?'home':NAV.some(([k])=>k===v)?v:'home'};
  function navHTML(){
   const at=navAt(),tms=tmReady().length,due=claimable().length+(dailyReady()?1:0),n={club:tms,packs:S.free,earn:due};
   return `<nav class="vr-snav" aria-label="Victory Road">${NAV.map(([k,l])=>`<button type="button" data-go="${k}"${k===at?' aria-current="page"':''}>${l}${n[k]?`<i>${n[k]}</i>`:''}</button>`).join('')}<button type="button" class="vr-snavx" data-exit>Draft ›</button></nav>`;
@@ -964,10 +965,11 @@ window.vrRendering=false;
    <ol class="vr-ejobs">${d.ids.map(job).join('')}</ol>
    <div class="vr-ebonus${d.bonus?' got':''}"><span class="vr-ebonus-ic">${itemImg('rare-candy')}</span><span><b>${d.bonus?'Rare Candy earned':'Finish all 3'}</b><small>${d.bonus?'In your bag':'Bonus: Rare Candy'}</small></span><span class="vr-epips" aria-label="${n} of 3 done">${[0,1,2].map(i=>`<i${i<n?' class="on"':''}></i>`).join('')}</span></div></section>`;
   // Play: exhibitions pay coins, practice pays XP.
-  const ex=exhLeft(),ok=full(slots()),pr=practiceLeft(),pips=(left,of)=>`<span class="vr-epips sm" aria-hidden="true">${Array.from({length:of},(_,i)=>`<i${i<left?' class="on"':''}></i>`).join('')}</span>`;
+  const ex=exhLeft(),ok=full(slots()),pr=practiceLeft(),dl=derbyLeft(),pips=(left,of)=>`<span class="vr-epips sm" aria-hidden="true">${Array.from({length:of},(_,i)=>`<i${i<left?' class="on"':''}></i>`).join('')}</span>`;
   const play=`<div class="vr-eplay">
    <button type="button" class="vr-etile" id="vrExh"${ex>0&&ok&&!lineupFnt().length?'':' disabled'}><span class="vr-etile-ic">${ICON.club}</span><b>Exhibition</b><span class="vr-etile-rw"><span><i>Win</i>${COIN}<em>${EXH_WIN}</em></span><span><i>Lose</i>${COIN}<em>${EXH_LOSS}</em></span></span>${pips(ex,EXH_DAY)}<small>${!ok?'Fill all 16 spots':lineupFnt().length?'Heal your club first':ex>0?`${ex} left today`:'Back tomorrow'}</small><span class="vr-etile-go">Play</span></button>
-   <button type="button" class="vr-etile" data-go="practice"${pr>0?'':' disabled'}><span class="vr-etile-ic">${ICON.bat}</span><b>Practice</b><span class="vr-etile-rw"><span><i>XP for one Pokémon</i></span></span>${pips(pr,PRACTICE_DAY)}<small>${pr>0?`${pr} left today`:'Back tomorrow'}</small><span class="vr-etile-go">Go</span></button></div>`;
+   <button type="button" class="vr-etile" data-go="practice"${pr>0?'':' disabled'}><span class="vr-etile-ic">${ICON.bat}</span><b>Practice</b><span class="vr-etile-rw"><span><i>XP for one Pokémon</i></span></span>${pips(pr,PRACTICE_DAY)}<small>${pr>0?`${pr} left today`:'Back tomorrow'}</small><span class="vr-etile-go">Go</span></button>
+   <button type="button" class="vr-etile vr-ederby" data-go="derby"${dl>0?'':' disabled'}><span class="vr-etile-ic">${ICON.hr}</span><b>Home Run Derby</b><span class="vr-etile-rw"><span><i>Each homer</i>${COIN}<em>${DERBY_HR}</em></span>${S.derby?.best?`<span><i>Best</i><em>${S.derby.best} HR</em></span>`:''}</span>${pips(dl,DERBY_DAY)}<small>${dl>0?'1 a day':'Back tomorrow'}</small><span class="vr-etile-go">Hit</span></button></div>`;
   // Missions: ready to claim first, then the next few. All shows the rest and the ones you've done.
   const can=MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()>=m.goal),open=MISSIONS.filter(m=>!S.claimed.includes(m.id)&&m.v()<m.goal),done=MISSIONS.filter(m=>S.claimed.includes(m.id));
   const show=ui.allMissions?[...can,...open,...done]:[...can,...open.slice(0,4)];
@@ -1140,7 +1142,27 @@ window.vrRendering=false;
    draw();page.scrollTop=0;
   };
   if(mode==='bat'){const p=sparring('pit',1)[0];window.vrMini.bat({batter:m,pitcher:p,abs:3,kicker:'Batting practice',title:`${m.name} vs ${p.name}`}).then(done)}
-  else{const b=sparring('bat',3);window.vrMini.pitch({pitcher:m,batters:b,kicker:'Pitching practice',title:`${m.name} on the mound`}).then(done)}
+  else{const b=sparring('bat',3);window.vrMini.pitch({pitcher:m,batters:b,kicker:'Pitching practice',title:`${m.name} on the mound`,fielders:myFielders()}).then(done)}
+ }
+ const myFielders=()=>Object.fromEntries(Object.entries(S.lineup).map(([k,id])=>[k,mine(id)]).filter(x=>x[1]));
+ // Home Run Derby: once a day, any hitter. 10 outs; coins for every homer, a bonus for 10 or more, XP for the hitter.
+ const derbyLeft=()=>DERBY_DAY-(S.derby?.day===day()?S.derby.n:0);
+ function derbyHTML(){
+  const left=derbyLeft(),list=owned().filter(m=>roleOf(m)==='bat').sort((a,b)=>(b.r?.atk||0)-(a.r?.atk||0)),d=S.derby||{};
+  const row=m=>`<li><button type="button" class="vr-cdr" data-dbm="${m.id}"${left>0?'':' disabled'}><span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><span class="vr-ejob"><b>${esc(m.name)}</b><small>CON ${m.r?.spd??'-'} · Lv ${lvOf(pk(m).xp)}</small></span><em class="vr-prr">POW ${m.r?.atk??'-'}</em></button></li>`;
+  return frame({cls:'vr-pp vr-dp',back:'earn',title:'Home Run Derby',right:`<span>${left>0?'1 left today':'Back tomorrow'}</span>`,body:`
+   <p class="vr-gsay vr-ksaid"><strong>${left>0?'Pick a hitter. 10 outs. Anything but a homer is an out.':'Done for today. Back tomorrow.'}</strong><span>${COIN}${DERBY_HR} a homer, ${COIN}${DERBY_TEN} more for 10 or more.${d.best?` Your best: ${d.best} HR, longest ${d.longest} ft.`:''}</span></p>
+   ${list.length?`<ol class="vr-emlist vr-cdl">${list.map(row).join('')}</ol>`:'<p class="vr-gsay">No hitters yet.</p>'}`});
+ }
+ function playDerby(id){
+  const m=mine(id);if(!m||derbyLeft()<=0||!window.vrMini?.derby)return;
+  window.vrMini.derby({batter:m,pitcher:sparring('pit',1)[0]}).then(r=>{
+   S=load()||S;const hrs=r?.hrs||0,coins=hrs*DERBY_HR+(hrs>=10?DERBY_TEN:0),d=S.derby?.day===day()?S.derby:{day:day(),n:0,best:S.derby?.best||0,longest:S.derby?.longest||0};
+   const best=hrs>(S.derby?.best||0);d.n++;d.best=Math.max(d.best||0,hrs);d.longest=Math.max(d.longest||0,r?.longest||0);S.derby=d;S.coins+=coins;
+   const cur=curOf(m.num),g=cur&&giveXP(cur.id,6+5*hrs);save();
+   ui.msg=`${esc(m.name)}: ${hrs} home run${hrs===1?'':'s'}${r?.longest?`, longest ${r.longest} ft`:''} · +${coins} coins${g?` · +${6+5*hrs} XP`:''}${best&&hrs?' · New best!':''}`;
+   ui.view='earn';draw();page.scrollTop=0;
+  });
  }
  // Starting over is on purpose hard to reach: Options, then type START OVER.
  const RESET_WORD='START OVER';
@@ -1512,6 +1534,7 @@ window.vrRendering=false;
   page.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{ui.prMode=b.dataset.pr;draw()});
   {const i=$('vrResetIn'),b=$('vrReset');if(i&&b){i.oninput=()=>{b.disabled=i.value.trim().toUpperCase()!==RESET_WORD};b.onclick=startOver}}
   page.querySelectorAll('[data-prm]').forEach(b=>b.onclick=()=>practice(+b.dataset.prm));
+  page.querySelectorAll('[data-dbm]').forEach(b=>b.onclick=()=>playDerby(+b.dataset.dbm));
   wireTear();
  }
 
@@ -1535,7 +1558,7 @@ window.vrRendering=false;
   return v;
  };
  // Tuning hook, only with ?vrdebug in the address.
- if(/vrdebug/.test(location.search))window.__vr={state:()=>S,testEvo:(a,b,n1='Charmander',n2='Charmeleon')=>queueEvo({num:a,name:n1,ovr:52},{num:b,name:n2,ovr:68}),orderSlots:()=>orderSlots(),gameOrder:()=>gameSlots().battingOrder||null,spRatings:()=>['SP1','SP2','SP3','SP4','SP5','RP1','RP2'].map(x=>S.lineup[x]?posOvr(mine(S.lineup[x]),x.startsWith('SP')?'SP1':'RP1'):null),giveXP:(id,x)=>{const r=giveXP(id,x);save();return r},lvl:id=>lvl(card(id)),reload:()=>{S=load();draw()},redraw:()=>{save();draw()},slots:()=>gameSlots(),spoilIds:n=>spoilIds(GYMS[n-1]),chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
+ if(/vrdebug/.test(location.search))window.__vr={state:()=>S,card:id=>mine(id),fielders:()=>myFielders(),testEvo:(a,b,n1='Charmander',n2='Charmeleon')=>queueEvo({num:a,name:n1,ovr:52},{num:b,name:n2,ovr:68}),orderSlots:()=>orderSlots(),gameOrder:()=>gameSlots().battingOrder||null,spRatings:()=>['SP1','SP2','SP3','SP4','SP5','RP1','RP2'].map(x=>S.lineup[x]?posOvr(mine(S.lineup[x]),x.startsWith('SP')?'SP1':'RP1'):null),giveXP:(id,x)=>{const r=giveXP(id,x);save();return r},lvl:id=>lvl(card(id)),reload:()=>{S=load();draw()},redraw:()=>{save();draw()},slots:()=>gameSlots(),spoilIds:n=>spoilIds(GYMS[n-1]),chemistry,effective,buildClub,seriesOdds,gymClub,GYMS,pool,drawPackFor:(region,kind)=>{const keep=S;S={region};const ids=drawPack(kind);S=keep;return ids}};
  chip();
  // Left the app on the Road tab: come back to it.
  if(store.get(TAB)==='road')setTimeout(open,0);

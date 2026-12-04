@@ -102,3 +102,94 @@
 .mg-mg{position:absolute;bottom:calc(100% + 12px);transform:translateX(-50%);padding:5px 8px;background:#f4eedc;color:#0b1b33;border:2px solid #0b1b33;font:800 14px/1 "Barlow",sans-serif;white-space:nowrap;box-shadow:2px 2px 0 #0b1b33;animation:mgPop .3s steps(3) both}
 .mg-mg.perfect{background:#3fbf6f;color:#fff;text-shadow:1px 1px 0 #0b1b33}.mg-mg.great{background:var(--gold,#ffcb05)}.mg-mg.off{background:#c4402c;color:#fff}
 .mg-ctl:empty{display:none}
+
+/* ---------- Dec 3: pitches by type, mph, swing choices, defense, steal, bunt, derby ---------- */
+/* Stadium radar: speed and pitch after every pitch. */
+.mg-radar{position:absolute;left:8px;top:8px;z-index:6;display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:4px;padding:6px 8px 5px;background:#0b1b33;border:2px solid #f4eedc;box-shadow:2px 2px 0 rgba(0,0,0,.5);pointer-events:none}
+.mg-radar b{font:400 26px/1 var(--f-display);color:var(--gold,#ffcb05)}
+.mg-radar small{font:700 10px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;color:#a3b2c8}
+.mg-radar em{grid-column:1/-1;margin-top:3px;font:700 11px/1 var(--f-data);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#f4eedc}
+.mg-radar.on{animation:mgPop .25s steps(3) both}
+.mg-pitching .mg-radar{left:auto;right:8px}
+.mg-ars{flex-basis:100%;text-align:center;font:600 12px/1.2 var(--f-data);letter-spacing:.04em;color:#a3b2c8}
+.mg-ars b{color:#f4eedc}
+/* Swing and Sit on choices. */
+.mg-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mg-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.mg-seg small{grid-column:1/-1;font:700 11px/1 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#a3b2c8}
+.mg-seg button{min-height:40px;padding:0 4px;border:2px solid rgba(244,238,220,.55);border-radius:3px;background:#10254a;color:#f4eedc;font:700 14px/1 "Barlow",sans-serif;cursor:pointer}
+.mg-seg button[aria-pressed=true]{background:var(--gold,#ffcb05);border-color:#0b1b33;color:#0b1b33;box-shadow:2px 2px 0 #0b1b33}
+.mg-pitches button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:3px!important}
+.mg-pitches button small{font:700 11px/1 var(--f-data);letter-spacing:.06em;color:#a3b2c8}
+.mg-pitches button.on small{color:var(--gold,#ffcb05)}
+.mg-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.mg-po{border:2px solid rgba(244,238,220,.6)!important}
+/* Runner on first: his lead. Red means too far off. */
+.mg-lead{position:absolute;left:8px;bottom:42px;z-index:5;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 6px;width:min(44%,170px);padding:5px 7px;background:#0b1b33;border:2px solid #f4eedc;box-shadow:2px 2px 0 rgba(0,0,0,.5);pointer-events:none}
+.mg-lead img{grid-row:span 2;width:30px;height:30px;object-fit:contain;image-rendering:pixelated}
+.mg-lead span{font:600 11px/1.1 var(--f-data);color:#a3b2c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-lead span b{color:#f4eedc}
+.mg-lead i{position:relative;height:9px;background:#24406b;border:1px solid #f4eedc}
+.mg-lead em{position:absolute;left:0;top:0;bottom:0;background:#3fbf6f}
+.mg-lead em.y{background:var(--gold,#ffcb05)}.mg-lead em.r{background:#c4402c}
+.mg-lead.out{opacity:.4}
+.mg-p.po{animation:mgPO .45s steps(3)}
+@keyframes mgPO{50%{transform:translateX(-14px) rotate(-8deg)}}
+/* Bunt: a pixel bat squared over the plate. */
+.mg-bbat{position:absolute;left:0;top:0;z-index:3;transform:translate(-50%,-50%);box-sizing:border-box;background:#c98a4b;border:2px solid #0b1b33;box-shadow:2px 2px 0 rgba(0,0,0,.45);pointer-events:none;will-change:transform}
+.mg-bbat::before{content:"";position:absolute;left:-7px;top:50%;width:6px;height:60%;transform:translateY(-50%);background:#8a5528;border:2px solid #0b1b33}
+.mg-bbat::after{content:"";position:absolute;left:30%;right:30%;top:-2px;bottom:-2px;border-left:2px dashed rgba(11,27,51,.5);border-right:2px dashed rgba(11,27,51,.5)}
+/* Defense overlays inside the field. */
+.mg-def{position:absolute;inset:0;z-index:7;overflow:hidden;touch-action:none;cursor:pointer}
+.mg-of{background:repeating-linear-gradient(180deg,#2c7341 0 34px,#286a3c 34px 68px)}
+.mg-wall{position:absolute;left:0;right:0;top:0;height:9%;background:#8a5528;border-bottom:4px solid #0b1b33}
+.mg-wall::after{content:"";position:absolute;left:0;right:0;bottom:-16px;height:12px;background:#b8693f}
+.mg-land{position:absolute;z-index:1;width:30px;height:30px;transform:translate(-50%,-50%) scale(var(--s,3));border:3px solid #f4eedc;box-shadow:0 0 0 2px #0b1b33;pointer-events:none}
+.mg-land i{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);background:#f4eedc}
+.mg-land.down{border-color:#fff;background:rgba(255,255,255,.3)}
+.mg-fld{position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;will-change:transform}
+.mg-fld img{width:min(18vw,74px);height:auto;image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+.mg-fld.flip img{transform:scaleX(-1)}
+.mg-fld.dive img{transform:rotate(-70deg)}
+.mg-fld.dive.flip img{transform:scaleX(-1) rotate(-70deg)}
+.mg-fld.got .mg-tag{background:#2f8f4e}.mg-fld.miss .mg-tag{background:#b23a2a}
+.mg-glove{display:block;width:34px;height:34px;background:#8a5528;border:3px solid #0b1b33}
+.mg-dsay{position:absolute;left:50%;bottom:10px;z-index:3;margin:0;transform:translateX(-50%);padding:7px 10px;background:#f4eedc;color:#0b1b33;border:2px solid #0b1b33;box-shadow:2px 2px 0 rgba(0,0,0,.5);font:800 15px/1.1 "Barlow",sans-serif;white-space:nowrap;pointer-events:none}
+.mg-if{background:#b8693f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;box-sizing:border-box}
+.mg-race{position:relative;width:100%;height:56px;background:#9a5534;border:2px solid #0b1b33}
+.mg-rb{position:absolute;top:50%;transform:translateY(-50%);padding:4px 6px;background:#f4eedc;color:#0b1b33;border:2px solid #0b1b33;font:800 12px/1 var(--f-data);text-transform:uppercase}
+.mg-rb.a{left:-2px}.mg-rb.b{right:-2px}
+.mg-rr{position:absolute;top:50%;transform:translate(-50%,-55%);transition:none}
+.mg-rr img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated}
+.mg-rt{position:absolute;z-index:3;width:14px;height:14px;margin:-7px;background:#fff;border:2px solid #0b1b33;border-radius:50%}
+.mg-ifld{position:relative;transform:none}
+.mg-tmeter{width:100%;max-width:320px}
+.mg-if .mg-dsay{position:static;transform:none}
+.mg-def.got .mg-dsay{background:#3fbf6f;color:#fff;text-shadow:1px 1px 0 #0b1b33}.mg-def.miss .mg-dsay{background:#c4402c;color:#fff}
+/* Steal: pitcher up top, the base path across the middle, the plate below. */
+.mg-steal .mg-stage::before{display:none}
+.mg-stm{top:6%}
+.mg-p.set{animation:none}
+.mg-p.look{animation:mgLook .4s steps(2)}
+@keyframes mgLook{50%{transform:translateX(-6px)}}
+.mg-p.kick{animation:mgKick .45s steps(3) forwards}
+@keyframes mgKick{40%{transform:translateY(-12px) rotate(-6deg) scale(1.06)}100%{transform:translateY(4px) rotate(4deg)}}
+.mg-path{position:absolute;left:10%;right:10%;top:58%;height:14px;background:#b8693f;border:2px solid #0b1b33}
+.mg-bag{position:absolute;top:50%;width:26px;height:26px;transform:translate(-50%,-50%) rotate(45deg);background:#f4eedc;border:3px solid #0b1b33}
+.mg-bag.a{left:0}.mg-bag.b{left:100%}
+.mg-bag b{position:absolute;left:50%;top:50%;transform:translate(-50%,24px) rotate(-45deg);font:800 12px/1 var(--f-data);color:#f4eedc;text-shadow:1px 1px 0 #0b1b33;white-space:nowrap}
+.mg-slz{position:absolute;top:-2px;bottom:-2px;background:#3fbf6f;border-left:2px solid #0b1b33;border-right:2px solid #0b1b33}
+.mg-run{position:absolute;top:50%;z-index:2;transform:translate(-50%,-88%)}
+.mg-run img{width:min(17vw,70px);height:auto;image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+.mg-run.slide img{transform:rotate(-70deg) translateX(-20%)}
+.mg-run.out img{filter:grayscale(1) drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+.mg-plate{position:absolute;left:50%;bottom:9%;width:26px;height:22px;transform:translateX(-50%);background:#f4eedc;border:3px solid #0b1b33;clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+.mg-tb{position:absolute;left:0;top:0;z-index:4;width:14px;height:14px;background:#fff;border:2px solid #0b1b33;border-radius:50%;pointer-events:none}
+.mg-stgo{min-height:64px!important;font-size:24px!important}
+/* Derby: ten out dots. */
+.mg-outs i{width:10px!important;height:10px!important}
+/* Sprites near the right edge would shrink to nothing under the global img max-width; keep their size. */
+.mg-run,.mg-fld,.mg-rr{width:max-content}
+.mg-run img,.mg-fld img,.mg-rr img,.mg-lead img{max-width:none}
+/* The runner's lead sits top left, clear of the hint. */
+.mg-lead{top:8px;bottom:auto}

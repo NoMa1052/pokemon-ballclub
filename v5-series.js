@@ -302,13 +302,21 @@
   $('bgCl1').focus({preventScroll:true});
  }
  // Plays one at-bat or one batter in the mini game, applies the result and carries on.
- function playTurn(c,kicker){
+ function playTurn(c,kicker,count){
   const g=S.game,bat=c.mode==='bat',who=bat?c.b.m:c.p.m,sub=spotText(g,c.diff);
   const resume=ev=>{if(ev){paint(ev);call(ev)}timer=setTimeout(tick,ev?(ev.runs?1300:600):350)};
   const o={kicker,title:`${short(c.b.m)} vs ${short(c.p.m)}`,sub,allowSim:true};
-  const run=bat?window.vrMini.bat({...o,batter:c.b.m,pitcher:c.p.m}):window.vrMini.pitch({...o,pitcher:c.p.m,batters:[c.b.m]});
+  // Pitching: your fielders can turn hits into outs, and a runner alone on first can be picked off.
+  const fielders=bat?null:Object.fromEntries(g.teams[1-g.half].order.map(h=>[h.pos,h.m])),runner=!bat&&g.bases[0]&&!g.bases[1]?g.bases[0].m:null;
+  const run=bat?window.vrMini.bat({...o,batter:c.b.m,pitcher:c.p.m}):window.vrMini.pitch({...o,pitcher:c.p.m,batters:[c.b.m],fielders,runner,count});
   run.then(r=>{
    if(!S||S.game!==g)return;
+   if(r?.pickoff){
+    S.engaged=S.engaged||{};S.engaged[S.no]=1;const ev=Ballgame.pickoff(g,0);paint(ev);call(ev);
+    // Same batter, same count, unless that was the third out.
+    if(!ev.endHalf&&!g.done)return setTimeout(()=>{if(S&&S.game===g)playTurn(c,kicker,{balls:r.balls,strikes:r.strikes})},1200);
+    return timer=setTimeout(tick,900);
+   }
    if(!r?.type)return resume(null);
    S.engaged=S.engaged||{};S.engaged[S.no]=1;
    const ev=Ballgame.step(g,r.type);
@@ -344,12 +352,30 @@
   if($('gvBoard'))gvPaint(null);
   box.hidden=false;
   const pct=v=>Math.round(v*100)+'%',rt=(m,k)=>m?.r?.[k]!=null?` · ${k==='spe'?'SPD':'CON'} ${m.r[k]}`:'';
-  box.innerHTML=c.mode==='off'?`<h4>Your call, skipper</h4><p>${esc(sub)}. <b>${esc(short(b.m))}</b> is up.</p><div class="bg-calls"><button type="button" class="btn" id="bgCallGo">Swing away<small>Normal at-bat</small></button>${c.st>=0?`<button type="button" class="btn" id="bgCallSt">Steal ${c.st?'3rd':'2nd'} · ${pct(Ballgame.stealOdds(g))}<small>${esc(short(runner.m))} runs${rt(runner.m,'spe')}. Caught = out</small></button>`:''}${c.bu?`<button type="button" class="btn" id="bgCallBu">Bunt · ${pct(Ballgame.buntOdds(g))}<small>${esc(short(b.m))}${rt(b.m,'spd')}. Runners move up, he's out</small></button>`:''}</div>`
+  box.innerHTML=c.mode==='off'?`<h4>Your call, skipper</h4><p>${esc(sub)}. <b>${esc(short(b.m))}</b> is up.</p><div class="bg-calls"><button type="button" class="btn" id="bgCallGo">Swing away<small>Normal at-bat</small></button>${c.st>=0?`<button type="button" class="btn" id="bgCallSt">Steal ${c.st?'3rd':'2nd'} · ${pct(Ballgame.stealOdds(g))}<small>${esc(short(runner.m))}${rt(runner.m,'spe')}. You time the jump and slide</small></button>`:''}${c.bu?`<button type="button" class="btn" id="bgCallBu">Bunt · ${pct(Ballgame.buntOdds(g))}<small>${esc(short(b.m))}${rt(b.m,'spd')}. You square the bat. Runners move up</small></button>`:''}</div>`
    :`<h4>Your call, skipper</h4><p>${esc(sub)}. <b>${esc(short(b.m))}</b> is up and first base is open.</p><div class="bg-calls"><button type="button" class="btn" id="bgCallGo">Face him<small>Normal at-bat</small></button><button type="button" class="btn" id="bgCallBB">Walk him on purpose<small>He takes 1st. Sets up a force or double play</small></button></div>`;
   const done=ev=>{box.hidden=true;box.innerHTML='';if(ev){S.engaged=S.engaged||{};S.engaged[S.no]=1;paint(ev);call(ev)}timer=setTimeout(tick,ev?(ev.runs?1300:800):350)};
   $('bgCallGo').onclick=()=>done(null);
-  if($('bgCallSt'))$('bgCallSt').onclick=()=>done(Ballgame.steal(g));
-  if($('bgCallBu'))$('bgCallBu').onclick=()=>done(Ballgame.bunt(g));
+  // Steal and bunt are mini games: you time the jump and the slide, or square the bat. Sim falls back to the odds.
+  if($('bgCallSt'))$('bgCallSt').onclick=()=>{
+   if(!window.vrMini?.steal)return done(Ballgame.steal(g));
+   box.hidden=true;box.innerHTML='';const i=c.st;
+   window.vrMini.steal({runner:runner.m,pitcher:g.pit[1-bs].cur.m,base:i+2,odds:Ballgame.stealOdds(g),sub,allowSim:true}).then(r=>{
+    if(!S||S.game!==g)return;
+    if(r?.held){$('bgCall').textContent=`${short(runner.m)} stays put.`;return done(null)}
+    if(!r||r.sim)return done(Ballgame.steal(g));
+    done(r.pick?Ballgame.pickoff(g,i):Ballgame.steal(g,r.ok));
+   });
+  };
+  if($('bgCallBu'))$('bgCallBu').onclick=()=>{
+   if(!window.vrMini?.bunt)return done(Ballgame.bunt(g));
+   box.hidden=true;box.innerHTML='';
+   window.vrMini.bunt({batter:b.m,pitcher:g.pit[1-bs].cur.m,sub,allowSim:true}).then(r=>{
+    if(!S||S.game!==g)return;
+    if(!r||r.sim)return done(Ballgame.bunt(g));
+    done(r.res==='K'||r.res==='BB'?Ballgame.step(g,r.res):Ballgame.bunt(g,r.res==='sac'?true:r.res==='pop'?'pop':false));
+   });
+  };
   if($('bgCallBB'))$('bgCallBB').onclick=()=>{const ev=Ballgame.step(g,'BB');if(ev)ev.text=ev.text.replace(/ walks$/,' is walked on purpose').replace(/ walks,/,' is walked on purpose,');done(ev)};
   $('bgCallGo').focus({preventScroll:true});
  }
@@ -439,7 +465,7 @@
   const mineBat=ev.half===S.side,c=$('bgCall');if(!c)return;
   c.textContent=ev.text+(ev.walkoff?'. Walk-off!':'.');c.className=ev.runs?(mineBat?'good':'bad'):'';
   const t=ev.type,d=gvDur(),ball=$('gvBall'),bat=document.querySelector('#gvBatter .gv-pl');
-  if(t==='SB'||t==='CS'||t==='SAC'||t==='FC'||t==='IBB'){gvRest(ev,t,mineBat);return}
+  if(t==='SB'||t==='CS'||t==='SAC'||t==='FC'||t==='IBB'||t==='POP'||t==='PO'){gvRest(ev,t,mineBat);return}
   ball.classList.remove('fly','pitch');void ball.offsetWidth;ball.classList.add('pitch');
   if(GV_HIT[t]||t==='OUT'||t==='K')setTimeout(()=>{if(bat){bat.classList.remove('swing');void bat.offsetWidth;bat.classList.add('swing')}},230*d);
   setTimeout(()=>gvRest(ev,t,mineBat),260*d);
@@ -459,7 +485,7 @@
   else if(t==='K')gvFx('k','K');
   else if(t==='BB')gvFx('bb','BB');
   else if(t==='SB')gvFx('sb','SAFE!');
-  else if(t==='CS')gvFx('k','OUT!');
+  else if(t==='CS'||t==='PO'||t==='POP')gvFx('k','OUT!');
   if(t==='K'){const b=document.querySelector('#gvBatter .gv-pl');if(b){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}}
   if(ev.runs){S.feed.unshift(`<li class="${mineBat?'good':'bad'}"><small>${ev.half?'Bot':'Top'} ${ev.inning}</small><span>${esc(ev.text)}</span><b>${ev.score[S.side]}–${ev.score[1-S.side]}</b></li>`);const bd=$('gvBoard');bd.classList.remove('flash-good','flash-bad');void bd.offsetWidth;bd.classList.add(mineBat?'flash-good':'flash-bad')}
  }

@@ -1568,3 +1568,5 @@ button.vr-mini{cursor:pointer}
 .vr-rfoot .vr-back{flex:none;align-self:center;white-space:nowrap}
 .vr-rfoot .vr-back:only-child{flex:1}
 #series.gv-over .gv-hud{display:none}
+/* Earn: the Derby tile runs the full width under Exhibition and Practice. */
+.vr-eplay .vr-ederby{grid-column:1/-1}
