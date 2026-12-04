@@ -132,8 +132,10 @@
     placeAndSign(slot);
     if(run.picks.length===before || run.picks.length===run.size)return;
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      const target = run.second ? $('cands') : $('throwBox');
-      if(target)target.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'});
+      // Phones: line the draft panel up under the top bar so "Pick N / 16" shows; centering the tall pack hid it.
+      const phoneTop = !run.second && matchMedia('(max-width:999px)').matches;
+      const target = run.second ? $('cands') : phoneTop ? (document.querySelector('#draft .pk-head')||$('draft')) : $('throwBox');
+      if(target)target.scrollIntoView({behavior:reduced()?'auto':'smooth',block:phoneTop?'start':'center'});
     }));
   };
 
