@@ -23,7 +23,7 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  document.body.appendChild(gb);
  const pp=document.createElement('div');pp.className='packhome packpage';pp.id='profilePage';pp.setAttribute('role','region');pp.setAttribute('aria-label','Profile');pp.hidden=true;
  document.body.appendChild(pp);
- const closeSheets=()=>{document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.querySelector('.sheet-top .btn')?.click()});document.getElementById('scClose')?.click();const lg=document.getElementById('lg');if(lg&&!lg.hidden)document.getElementById('lgClose')?.click()};
+ const closeSheets=()=>{document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.querySelector('.sheet-top .btn')?.click()});document.getElementById('scClose')?.click();document.getElementById('dexClose')?.click();const lg=document.getElementById('lg');if(lg&&!lg.hidden)document.getElementById('lgClose')?.click()};
  const phone=()=>matchMedia('(max-width:999px)').matches;
  const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  // Profile: your card and records, the leaderboard, then the account itself (no second Account screen on phones).
@@ -48,7 +48,7 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  function showBoard(){window.closeVR?.();document.getElementById('lbBtn').click();setTimeout(()=>{document.getElementById('recordsPublicTab')?.click();if(phone()){const t=document.getElementById('lbTitle');if(t)t.textContent='Leaderboard'}},0)}
  function showDraft(){window.closeVR?.();closeSheets();setView('draft');scrollTo({top:0})}
  pp.addEventListener('click',e=>{if(e.target.closest('[data-pf=board]'))showBoard()});
- const go={home:showDraft,league:()=>{window.closeVR?.();closeSheets();document.getElementById('lgBtn').click()},scout:()=>{window.closeVR?.();closeSheets();openScout('scout')},dex:()=>{window.closeVR?.();closeSheets();openScout('dex')},me:showProfile};
+ const go={home:showDraft,league:()=>{window.closeVR?.();closeSheets();document.getElementById('lgBtn').click()},scout:()=>{window.closeVR?.();closeSheets();openScout()},dex:()=>{window.closeVR?.();closeSheets();openDex()},me:showProfile};
  nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;go[b.dataset.tab]()};
  gb.addEventListener('click',e=>{const b=e.target.closest('[data-game]');if(!b)return;if(b.dataset.game==='road'){closeSheets();window.openVR?.()}else showDraft()});
   document.getElementById('gbHelp').onclick=()=>document.getElementById('howBtn').click();
@@ -56,7 +56,7 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  let raf=0;
  function sync(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
   const vr=document.body.classList.contains('vr-on'),sheet=k=>{const el=document.getElementById(k);return el&&!el.hidden};
-  const tab=vr?null:document.getElementById('scout')?(document.getElementById('scout').dataset.view==='dex'?'dex':'scout'):sheet('lg')?'league':sheet('lb')?'me':view==='me'?'me':'home';
+  const tab=vr?null:document.getElementById('scout')?'scout':document.getElementById('dexPage')?'dex':sheet('lg')?'league':sheet('lb')?'me':view==='me'?'me':'home';
   nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   gb.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.game==='road')===vr)));
   const showPp=!vr&&view==='me';if(pp.hidden===showPp)pp.hidden=!showPp;document.body.classList.toggle('ph-on',showPp);
@@ -73,7 +73,7 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  if(view==='me')pp.innerHTML=profileHTML();
  sync();setTimeout(()=>{if(view==='me')pp.innerHTML=profileHTML();sync()},1600);
  // Desktop header: add Scouting beside Records and League, and spell out the help button.
- const sc=document.createElement('button');sc.className='btn lbbtn';sc.id='scBtn';sc.textContent='Scouting';sc.onclick=()=>openScout('scout');
+ const sc=document.createElement('button');sc.className='btn lbbtn';sc.id='scBtn';sc.textContent='Scouting';sc.onclick=()=>openScout();
  document.getElementById('settings').appendChild(sc);
  const how=document.getElementById('howBtn');if(how){how.textContent='How to play';how.setAttribute('aria-label','How to play')}
 })();

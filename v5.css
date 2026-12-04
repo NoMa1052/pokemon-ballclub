@@ -1800,12 +1800,12 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
 
 /* Pack mode pages (Dec 4, preview): League, Pokédex and the leaderboard open as pages between the bars, not pop-ups. */
 @media(max-width:999px){
-  body:not(.vr-on) #lg:not([hidden]),body:not(.vr-on) #scout{top:var(--gb-h)!important;bottom:calc(63px + env(safe-area-inset-bottom,0px))!important;z-index:27!important}
+  body:not(.vr-on) #lg:not([hidden]),body:not(.vr-on) #scout,body:not(.vr-on) #dexPage{top:var(--gb-h)!important;bottom:calc(63px + env(safe-area-inset-bottom,0px))!important;z-index:27!important}
   body:not(.vr-on) #lb:not([hidden]){top:var(--gb-h)!important;bottom:calc(63px + env(safe-area-inset-bottom,0px))!important;z-index:27!important;display:block!important;padding:0!important;background:#0b1b38!important;overflow:auto}
   body:not(.vr-on) #lb .sheet-in{width:100%!important;max-width:480px;max-height:none!important;min-height:100%;margin:0 auto;border:0!important;border-radius:0!important;background:transparent!important}
   body:not(.vr-on) #lb .records-tabs{display:none!important}
-  body:not(.vr-on) #lgClose,body:not(.vr-on) #scClose,body:not(.vr-on) #lbClose{display:none!important}
-  body:has(#lg:not([hidden]),#scout,#lb:not([hidden])):not(.vr-on) .tabbar{display:grid!important}
+  body:not(.vr-on) #lgClose,body:not(.vr-on) #scClose,body:not(.vr-on) #dexClose,body:not(.vr-on) #lbClose{display:none!important}
+  body:has(#lg:not([hidden]),#scout,#dexPage,#lb:not([hidden])):not(.vr-on) .tabbar{display:grid!important}
   .pf-in{gap:12px}
   .pf-h{margin:0;font:400 28px/1 var(--f-display);color:#ffcb05}
   .pf-acct{display:flex;flex-direction:column;background:#14233a;border:2px solid rgba(244,238,220,.35);border-radius:4px;overflow:hidden}
@@ -1823,7 +1823,3 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   .pf-in .c3-tiles .series-board{grid-column:1/-1}
   .pf-in .c3{display:flex;flex-direction:column;gap:12px}
 }
-.sc-pane[hidden]{display:none!important}
-.sc-got{display:grid;grid-template-columns:repeat(3,1fr)}
-.sc-ball{display:inline-block;width:12px;height:12px;margin-left:6px;vertical-align:0;border-radius:50%;background:linear-gradient(#e3350d 0 45%,#14233a 45% 55%,#f4eedc 55%);border:1.5px solid #14233a;box-sizing:border-box}
-.sc-row:not(.got) .tok{opacity:.55}
