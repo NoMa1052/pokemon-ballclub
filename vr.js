@@ -999,8 +999,10 @@ window.vrRendering=false;
   return frame({cls:'vr-gl',title:'Gyms',right:`<span>${S.badges.length} / 8 badges</span>`,body:gymsBody()});
  }
  function gymsBody(){
-  return `<p class="vr-gsay vr-ksaid"><strong>Best of 5. Win to earn the badge.</strong><span>Beaten gyms can be replayed for coins.</span></p>
-   <ol class="vr-gyms">${GYMS.map(x=>{const won=S.badges.includes(x.n),open=unlocked(x),rec=S.record[x.n];return `<li><button type="button" data-gym="${x.n}"${open?'':' disabled'} class="${won?'won':open?'next':''}"><span class="vr-glead${open?'':' locked'}" style="--tile:url(vr-gym-${x.n}.png);--ts:${GYM_TILE[x.n]/2}px" aria-hidden="true"><img src="vr-leader-${LEADER_PIC[x.n]}.png" alt="">${won?'<i class="vr-gwon"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square"/></svg></i>':''}</span><span><b>${x.town} Gym</b><small>${esc(x.leader)} · ${types(x)}${rec?` · ${rec.w}–${rec.l}`:''}</small></span><em>${won?`Rematch`:open?(routeClear(x)?'Ready':`Route ${routeBeat(x.n).length}/3`):'Locked'}</em></button></li>`}).join('')}</ol>`;
+  return `<section class="vr-bcase" aria-label="Badges: ${S.badges.length} of 8"><div class="vr-ehead"><h3>Badges</h3><span>${S.badges.length} / 8</span></div>
+    <div class="vr-bslots">${GYMS.map(x=>{const on=S.badges.includes(x.n);return `<span class="vr-bslot${on?' on':''}"><img src="vr-badge-${x.n}.png" alt="${on?`${x.badge} Badge`:''}"><small>${x.badge}</small></span>`}).join('')}</div></section>
+   <p class="vr-gsay vr-ksaid"><strong>Best of 5. Win to earn the badge.</strong><span>Beaten gyms can be replayed for coins.</span></p>
+   <ol class="vr-gyms">${GYMS.map(x=>{const won=S.badges.includes(x.n),open=unlocked(x),rec=S.record[x.n];return `<li><button type="button" data-gym="${x.n}"${open?'':' disabled'} class="${won?'won':open?'next':''}"><span class="vr-glead${open?'':' locked'}" style="--tile:url(vr-gym-${x.n}.png);--ts:${GYM_TILE[x.n]/2}px" aria-hidden="true"><img src="vr-leader-${LEADER_PIC[x.n]}.png" alt="">${won?`<img class="vr-gwon" src="vr-badge-${x.n}.png" alt="">`:''}</span><span><b>${x.town} Gym</b><small>${esc(x.leader)} · ${types(x)}${rec?` · ${rec.w}–${rec.l}`:''}</small></span><em>${won?`Rematch`:open?(routeClear(x)?'Ready':`Route ${routeBeat(x.n).length}/3`):'Locked'}</em></button></li>`}).join('')}</ol>`;
  }
  // Earn: full screen. The daily pack calendar, today's three jobs, exhibitions and practice, then missions.
  const untilTomorrow=()=>{const n=new Date(),t=new Date(n);t.setHours(24,0,0,0);const m=Math.max(1,Math.ceil((t-n)/60000)),h=Math.floor(m/60);return h?`${h}h ${m%60}m`:`${m}m`};
@@ -1104,7 +1106,7 @@ window.vrRendering=false;
     <header class="vr-gphead"><button type="button" class="vr-obk" id="vrGymBack" aria-label="Back to gyms">${back}</button><span>Gym ${g.n} / 8</span></header></div>
    <div class="vr-gsay"><b>${esc(g.leader)}</b><p>${GYM_LINE[g.n]}</p></div>
    <div class="vr-gbody">
-    <div class="vr-gname"><h2>${g.town} Gym</h2><p>${types(g)} · ${g.badge} Badge</p></div>
+    <div class="vr-gname"><h2>${g.town} Gym</h2><p>${types(g)} · <img class="vr-gbi" src="vr-badge-${g.n}.png" alt="">${g.badge} Badge</p></div>
     <section class="vr-gvs" aria-label="Matchup">
      <div class="vr-gvs-row"><span><small>You</small><b>${mine}</b></span><i>vs</i><span><small>${esc(g.leader)}</small><b>${his}</b></span></div>
      <p class="vr-gvs-odds">${ok?`<b>${odds2}%</b> chance to win · best of 5`:'Fill all 16 spots to play'}</p>
@@ -1120,10 +1122,8 @@ window.vrRendering=false;
     <p class="vr-gfee">${liveGym()?.n===g.n?'Fee already paid. Games you finished still count.':clear?`The fee is ${fee} coins. Lose the series and it's gone.`:''}</p>
    </div></div>`;
  }
- function badgeSVG(g){
-  const c=TYPE_COLORS[g.types[0]]||'#968233';
-  return `<svg class="vr-badge" viewBox="0 0 170 170" aria-hidden="true"><path d="M85 8L150 46V124L85 162L20 124V46Z" fill="#2b3240"/><path d="M85 18L141 51V119L85 152L29 119V51Z" fill="${c}"/><path d="M85 18L141 51L85 85Z" fill="#fff" opacity=".28"/><path d="M29 51L85 18V85Z" fill="#fff" opacity=".42"/><path d="M141 119L85 152V85Z" fill="#000" opacity=".2"/><path d="M85 152L29 119L85 85Z" fill="#000" opacity=".1"/><path d="M85 58L108 72V100L85 113L62 100V72Z" fill="#14233a" opacity=".75"/><text x="85" y="96" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="30" fill="#fff">${g.n}</text></svg>`;
- }
+ // The real Kanto badges (PokeAPI sprites, vr-badge-1..8.png).
+ const badgeSVG=g=>`<img class="vr-badge" src="vr-badge-${g.n}.png" alt="">`;
  function lineScore(R,name){
   const games=R.results.map(x=>`<td class="${x.won?'w':'l'}">${x.me}</td>`).join(''),theirs=R.results.map(x=>`<td>${x.opp}</td>`).join(''),head=R.results.map((x,i)=>`<th scope="col">${i+1}</th>`).join('');
   return `<div class="vr-score"><table aria-label="Line score"><thead><tr><th></th>${head}<th scope="col" class="vr-tot">W</th></tr></thead><tbody><tr><th scope="row">You</th>${games}<td class="vr-tot${R.won?' hi':''}">${R.w}</td></tr><tr><th scope="row">${esc(name)}</th>${theirs}<td class="vr-tot${R.won?'':' hi'}">${R.l}</td></tr></tbody></table></div>`;
