@@ -1778,6 +1778,11 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   html{padding-top:0!important}
   body{padding-top:calc(var(--gb-h) + 4px)!important}
   body:has(.reveal) .gamebar,body:has(#series) .gamebar,body:has(.mg) .gamebar,body:has(.sheet:not([hidden]):not(#lb)) .gamebar{display:none}
+  /* Placing a card: the strip and the whole field fit one screen with nothing on top, so the game bar steps aside like the tab bar. */
+  body.field-deciding .gamebar,body.tray-on .gamebar{display:none}
+  /* Anything scrolled into view stops below the game bar, not under it. */
+  html{scroll-padding-top:calc(var(--gb-h) + 8px)}
+  html:has(body.field-deciding){scroll-padding-top:8px}
   .tabbar{grid-template-columns:repeat(5,1fr)!important}
   .packhome{position:fixed;left:0;right:0;top:var(--gb-h);bottom:calc(63px + env(safe-area-inset-bottom,0px));z-index:26;display:block;overflow-y:auto;overscroll-behavior:contain;background:#0e1f3d}
   .packhome[hidden]{display:none}
