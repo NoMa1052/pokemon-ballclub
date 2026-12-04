@@ -1667,3 +1667,10 @@ button.vr-mini{cursor:pointer}
 .vr-e4gyms .won em{color:var(--good,#5fd08a)}
 .vr-gfee .vr-linkbtn{margin-left:4px}
 #vrE4Quit.sure{color:#ff8a7a}
+/* Club rows: HP as a bar under the portrait (Dec 4, Nolan: the HP tag cut off the stats). */
+.vr-cspw{position:relative;flex:none;display:block}
+.vr-cspw .vr-csp{display:block}
+.vr-chpb{position:absolute;left:50%;bottom:-5px;width:34px;height:5px;transform:translateX(-50%);background:#0b1726;border:2px solid #f4eedc;box-sizing:content-box}
+.vr-chpb::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--hp);background:#3fb35a}
+.vr-chpb.mid::before{background:#e8b923}.vr-chpb.low::before{background:#d8473a}
+.vr-chpf{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);padding:2px 4px;background:#d8473a;border:2px solid #f4eedc;color:#fff;font:800 9px/1 var(--f-data,"Barlow");letter-spacing:.06em;font-style:normal}
