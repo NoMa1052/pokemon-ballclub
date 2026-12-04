@@ -254,3 +254,24 @@
 }
 .mg-mound .mg-tag {top:auto;bottom:8%;left:86%;max-width:24vw;overflow:hidden;text-overflow:ellipsis}
 .mg-ctl button:focus-visible,.mg-stage:focus-visible {outline:2px solid #fff4c1;outline-offset:2px}
+
+/* A close aerial view from home: each steal follows a real edge of the diamond.
+   Projection of vr-field.webp: x = 1.35x - 17.5, y = 2y - 49 (percent). */
+.mg-steal .mg-stage,.mg-if {background:#466e41 url(vr-field.webp) 50% 49% / 135% 200% no-repeat}
+.mg-steal .mg-path {inset:0;width:auto;height:auto;border:0;background:none;pointer-events:none}
+.mg-route {position:absolute;inset:0;width:100%;height:100%}
+.mg-steal .mg-stm {top:auto;bottom:38.5%;z-index:2}
+.mg-steal .mg-p,.mg-steal .mg-run img {width:min(14vw,62px)}
+.mg-steal .mg-run {transform:translate(-50%,-92%);z-index:4}
+.mg-steal .mg-bag {right:auto;width:13px;height:13px;box-sizing:border-box}
+.mg-steal .mg-bag b {transform:rotate(-45deg) translate(-50%,10px);transform-origin:0 0;background:#142a33;padding:3px 5px;font-size:11px}
+.mg-steal .mg-plate {top:92%;bottom:auto;width:8px;height:8px;transform:translate(-50%,-50%);opacity:0}
+
+/* Home to first on a grounder, using the same bag positions as the steal. */
+.mg-if .mg-race {left:50%;top:63.9%;width:38.7%;height:28.1%;background:none;border:0}
+.mg-if .mg-rb {transform:translate(-50%,3px);padding:2px 4px;font-size:10px}
+.mg-if .mg-rb.a {top:100%;left:0}
+.mg-if .mg-rb.b {top:0;left:100%;right:auto}
+.mg-if .mg-ifld {top:50%;left:32%;transform:translate(-50%,-80%)}
+.mg-if .mg-dsay {top:4%;bottom:auto}
+.mg-if .mg-tmeter {top:15%;bottom:auto}

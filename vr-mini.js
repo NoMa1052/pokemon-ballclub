@@ -275,7 +275,7 @@
   const mAt=now=>{const x=(((now-m0)/per)%2+2)%2;return now<m0?0:x<1?x:2-x};
   const end=(ok,txt)=>{if(res)return;res={ok};ov.querySelector('.mg-dsay').textContent=txt;ov.classList.add(ok?'got':'miss');setTimeout(()=>{ov.remove();done(res)},reduce()?300:900)};
   const frame=now=>{
-   const p=clamp((now-t0)/Tr,0,1);rr.style.left=(4+88*p)+'%';
+   const p=clamp((now-t0)/Tr,0,1);rr.style.left=(100*p)+'%';rr.style.top=(100*(1-p))+'%';
    if(thrown==null)nd.style.left=(mAt(now)*100)+'%';
    if(thrown&&!thrown.wild){const bp=clamp((now-thrown.t)/thrown.d,0,1);ball.style.left=(origin.x+(first.x-origin.x)*bp)+'px';ball.style.top=(origin.y+(first.y-origin.y)*bp-32*Math.sin(Math.PI*bp))+'px'}
    if(thrown&&now>=thrown.t+thrown.d&&!res){if(thrown.wild)end(false,'Wild throw! He\'s safe');else end(thrown.t+thrown.d<t0+Tr,thrown.t+thrown.d<t0+Tr?'Out at first!':'Beat the throw')}
@@ -482,15 +482,22 @@
  function steal(o){return new Promise(res=>{
   const R=o.runner,P=o.pitcher,base=o.base===3?3:2,odds=clamp(o.odds||.7,.05,.95),spd=g01(tool(R,'spe','run'));
   const from=base===2?'1st':'2nd',to=base===2?'2nd':'3rd';
+  // Coordinates match the close aerial crop of the roster diamond.
+  const bags=[[88.7,63.9],[50,42],[11.3,63.9]],start=bags[base-2],end=bags[base-1];
+  const LEAD=.12,SZ0=.72,SZ1=.84,Dr=(reduce()?2200:1500-350*spd);
+  const point=t=>start.map((v,i)=>v+(end[i]-v)*t);
+  const zoneA=point(LEAD+(1-LEAD)*SZ0),zoneB=point(LEAD+(1-LEAD)*SZ1);
+  const at=([x,y])=>`left:${x}%;top:${y}%`;
   const stage=`<div class="mg-mound mg-stm"><img class="mg-p" id="mgP" src="${art(P)}" alt=""><span class="mg-tag">${nm(P)}</span></div>
-   <div class="mg-path" id="mgPath"><span class="mg-bag a"><b>${from}</b></span><span class="mg-slz" id="mgSlz"></span><span class="mg-bag b" id="mgBagB"><b>${to}</b></span><span class="mg-run" id="mgRun"><img src="${art(R)}" alt=""></span></div>
+   <div class="mg-path" id="mgPath">
+    <svg class="mg-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${start[0]}" y1="${start[1]}" x2="${end[0]}" y2="${end[1]}" stroke="#fff1c3" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><line x1="${zoneA[0]}" y1="${zoneA[1]}" x2="${zoneB[0]}" y2="${zoneB[1]}" stroke="#102e28" stroke-width="17" vector-effect="non-scaling-stroke"/><line x1="${zoneA[0]}" y1="${zoneA[1]}" x2="${zoneB[0]}" y2="${zoneB[1]}" stroke="#84ef99" stroke-width="12" vector-effect="non-scaling-stroke"/></svg>
+    <span class="mg-bag a" style="${at(start)}"><b>${from}</b></span><span class="mg-bag b" id="mgBagB" style="${at(end)}"><b>${to}</b></span><span class="mg-run" id="mgRun"><img src="${art(R)}" alt=""></span></div>
    <span class="mg-plate" id="mgPlate"></span><span class="mg-tb" id="mgTB" hidden></span>`;
   const {el,q}=shell({kind:'mg-steal',kicker:'Steal',title:`${nm(R)} steals ${to}`,sub:o.sub,stage});
   q('mgCount').innerHTML=`<span class="mg-stat">SPD <b>${Math.round(tool(R,'spe','run'))}</b> · ${Math.round(odds*100)}% to start</span>`;
-  const LEAD=.12,SZ0=.72,SZ1=.84,Dr=(reduce()?2200:1500-350*spd);
   let state='set',H=0,pickCycle=false,cycles=0,goAt=null,jump='',slideAt=null,slide='',slideAdj=null,throwArr=0,runArr=0,raf=0,over=false;
-  const run=q('mgRun'),pim=q('mgP'),slz=q('mgSlz');slz.style.left=((LEAD+(1-LEAD)*SZ0)*100)+'%';slz.style.width=((1-LEAD)*(SZ1-SZ0)*100)+'%';
-  const setRun=p=>{run.style.left=(p*100)+'%'};
+  const run=q('mgRun'),pim=q('mgP');
+  const setRun=t=>{const [x,y]=point(t);run.style.left=x+'%';run.style.top=y+'%'};
   const hint=t=>{q('mgHint').textContent=t};
   function setCycle(){
    state='set';goAt=null;const now=performance.now();H=now+(reduce()?1600:900+1700*rnd());pickCycle=cycles<2&&rnd()<.22;cycles++;
