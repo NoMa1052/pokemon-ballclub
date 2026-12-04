@@ -1657,3 +1657,13 @@ button.vr-mini{cursor:pointer}
 .vr-bslot.on small{color:#f4eedc}
 .vr-glead img.vr-gwon{left:auto;top:auto;right:0;bottom:0;z-index:2;width:22px;height:22px;margin:0;padding:0;background:none;border-radius:0;object-fit:contain;image-rendering:auto;filter:drop-shadow(1px 1px 0 #050d1a)}
 .vr-gbi{width:16px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:4px}
+/* Elite Four (Dec 4): Nolan's stadiums behind the member, the Indigo Plateau list on Gyms. */
+.vr-arena.e4{background:var(--park) center 18%/cover no-repeat;image-rendering:auto}
+.vr-arena.e4 img{image-rendering:pixelated}
+.vr-e4list{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.vr-e4head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px}
+.vr-e4head h3{margin:0;font:700 15px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:var(--gold,#ffcb05)}
+.vr-e4head span{font:600 12px/1 var(--f-data);letter-spacing:.06em;color:#a3b2c8}
+.vr-e4gyms .won em{color:var(--good,#5fd08a)}
+.vr-gfee .vr-linkbtn{margin-left:4px}
+#vrE4Quit.sure{color:#ff8a7a}

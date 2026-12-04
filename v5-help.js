@@ -53,6 +53,7 @@
    '<b>Clutch</b>: late in a close game you can take the at-bat or pitch to the batter yourself. <b>Practice</b> (3 a day) earns XP for anyone, bench included.',
    '<b>Chemistry</b>: teammates who share a type or a region boost each other, up to +6 each.',
    '<b>Type matchups</b>: in Victory Road games, a hitter whose type beats the pitcher\'s hits him better, and one the pitcher\'s type beats hits worse. Each gym throws its own types, so bat your ▲ hitters higher. Your batting order is set in Club.',
+   '<b>Elite Four</b>: with all 8 badges, face Lorelei, Bruno, Agatha and Lance back to back, then Blue for the title. Best of 5 each. No Pokémon Center until the run ends, and HP carries over. Lose a series and the run starts over from Lorelei.',
    '<b>Route trainers</b>: beat the three trainers on the road to a gym before you can challenge it. Gyms charge a fee that a loss keeps; your first win lets you take one of the leader\'s five best.',
    '<b>HP and the Pokémon Center</b>: games wear players down and sitting out or time heals them. A Pokémon at 0 HP faints and the club can\'t play until he\'s healed (Pokémon Center on Home) or swapped out.',
    '<b>Play it out</b>: every game gives you at least 2 at-bats and a pitching turn, plus manager calls late in close games (steal, bunt, walk him on purpose). Tap Take over to play any at-bat or pitch yourself. Games you play out earn 50% more XP than simmed ones.',
