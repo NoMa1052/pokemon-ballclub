@@ -1841,3 +1841,56 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
 .vrh-hp i{display:block;height:100%;background:#4cc76a}
 .vrh-hp i.mid{background:#ffcb05}.vrh-hp i.lo{background:#e3350d}
 .vrh-hp em{font:600 10.5px/1.2 var(--f-data);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#a9b8d0}
+
+/* ===== Desktop (Dec 4): one header on every screen, pages under it ===== */
+.gb-logo{display:none}
+@media (min-width:1000px){
+  :root{--gb-h:64px}
+  .gamebar{display:flex;position:fixed;top:0;left:0;right:0;z-index:66;height:64px;align-items:center;gap:20px;padding:0 max(24px,calc((100vw - 1320px)/2 + 24px));box-sizing:border-box;background:#0e1f3d;border-bottom:2px solid #e3350d}
+  .gb-logo{display:block;flex:none;height:48px;padding:0;border:0;background:none;cursor:pointer}
+  .gb-logo img{display:block;height:48px;width:auto}
+  .gb-sw{flex:none;display:grid;grid-template-columns:1fr 1fr;width:270px;border:2px solid rgba(244,238,220,.8);border-radius:4px;overflow:hidden}
+  .gb-sw button{min-height:38px;padding:0 6px;border:0;border-radius:0;background:#14233a;color:#c7d2e3;font:600 13px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  .gb-sw button:hover{color:#f4eedc}
+  .gb-sw button[aria-pressed=true]{background:#ffcb05;color:#14233a}
+  #gameBar .tabbar{display:flex!important;position:static!important;flex:1;justify-content:flex-end;gap:0;height:64px;padding:0;background:none;border:0;box-shadow:none}
+  #gameBar .tabbar button{display:flex;align-items:center;gap:8px;height:64px;min-height:0;padding:0 14px;border:0;border-radius:0;background:none;color:#a9b8d0;font:600 13px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:inset 0 -4px 0 transparent}
+  #gameBar .tabbar svg{width:20px!important;height:20px!important;fill:currentColor!important;stroke:none!important}
+  #gameBar .tabbar button:hover{color:#f4eedc;background:rgba(244,238,220,.05)}
+  #gameBar .tabbar button.on{color:#ffcb05;box-shadow:inset 0 -4px 0 #ffcb05}
+  #gameBar .tabbar .due::after{top:14px;left:30px}
+  .gb-help{flex:none;width:40px;height:40px;padding:0;border-radius:4px;border:2px solid rgba(244,238,220,.6);background:#14233a;color:#f4eedc;font:700 18px/1 var(--f-data);cursor:pointer}
+  .gb-help:hover{border-color:#f4eedc}
+  body.vr-on #gameBar .tabbar{display:none!important}
+  body.vr-on .gb-sw{margin-right:auto}
+  html body{padding-top:84px!important}
+  html body header.top,html.desk-fit body header.top,html body #settings,html.desk-fit body #settings,#newHint,.top+.stitchline,.brand-stitch{display:none!important}
+  html{scroll-padding-top:84px}
+  /* A pop-up covering the page takes the header with it. */
+  body:has(.reveal) .gamebar,body:has(#series) .gamebar,body:has(.mg) .gamebar,body:has(.sheet:not([hidden]):not(#lb)) .gamebar{display:none}
+  /* Pages: League, Scouting, Records and the Clubhouse open under the header, centered. */
+  body:not(.vr-on) #lg:not([hidden]),body:not(.vr-on) #scout,body:not(.vr-on) #lb:not([hidden]),.packhome:not([hidden]){position:fixed!important;top:64px!important;left:0!important;right:0!important;bottom:0!important;z-index:60!important;display:block!important;overflow:auto!important;background:#0b1b38!important;padding:24px max(24px,calc((100vw - 1100px)/2))!important;box-sizing:border-box!important;margin:0!important;border:0!important;border-radius:0!important}
+  #lgClose,#scClose,#lbClose{display:none!important}
+  #lg .bg-in,#scout .bg-in{max-width:none!important;padding:0!important;min-height:0}
+  #lg .bg-in{max-width:760px!important;margin:0 auto}
+  #lg .bg-top,#scout .bg-top,#lb .sheet-top{padding:0 0 6px!important;border:0!important;background:none!important}
+  #lg .bg-top span,#scout .bg-top span,#lb .sheet-top h2,.pf-h{margin:0;font:400 30px/1.1 var(--f-display)!important;letter-spacing:0!important;text-transform:none!important;color:#ffcb05!important}
+  #lb .records-tabs{display:none!important}
+  #lb .sheet-in{width:100%!important;max-width:none!important;max-height:none!important;min-height:0;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+  #lb .sheet-body{padding:0!important;overflow:visible!important}
+  /* Clubhouse page */
+  .packhome[hidden]{display:none!important}
+  .pf-in{display:flex;flex-direction:column;gap:20px;max-width:1100px;margin:0 auto}
+  .pf-hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .pf-gear{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;background:#14233a;border:2px solid rgba(244,238,220,.6);border-radius:4px;color:#f4eedc;cursor:pointer}
+  .pf-gear svg{width:22px;height:22px}
+  .pf-gear.pf-in-btn{width:auto;padding:0 16px;background:#ffcb05;border-color:#14233a;color:#14233a;font:700 14px/1 var(--f-data);letter-spacing:.06em;text-transform:uppercase;box-shadow:3px 3px 0 #050d1a}
+  .pf-dex .pdx{margin:0}
+  /* Results: a tidy 2x2. Record card beside the post box, awards beside the rival series; no stretched card. */
+  #season .panel>.res-hero{grid-column:1!important;grid-row:1!important;align-self:stretch!important;height:auto!important}
+  #season .panel>.season-actions{grid-column:2!important;grid-row:1!important;align-self:stretch!important}
+  #season .panel>.season-awards{grid-column:1!important;grid-row:2!important;align-self:start!important}
+  #season .panel>.rival-card{grid-column:2!important;grid-row:2!important;align-self:start!important}
+  /* Victory Road starts under the header (its own layout comes next). */
+  .vr-page,.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep{top:64px!important}
+}

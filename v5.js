@@ -11,7 +11,8 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
 
 /* Navigation (Dec 4, preview): two games, one frame. On phones a game switch sits at the top (Pack mode / Victory Road, ?).
    Pack mode has a bottom bar: League · Scouting · Draft · Records · Clubhouse, and each thing lives in one place.
-   Victory Road keeps its own strip, so the bottom bar steps aside there. Desktop keeps the header buttons. */
+   Victory Road keeps its own strip, so the bottom bar steps aside there. On desktop the same pieces make one header across
+   the top: logo, game switch, the Pack mode tabs and ?. */
 (() => {
  const ic={dex:'<path fill-rule="evenodd" d="M5 2.5h11.500A2.500 2.500 0 0 1 19 5v14a2.500 2.500 0 0 1-2.500 2.500H5zM12 7a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm0 2a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zM7 16.500v1.500h9v-1.500z"/>',me:'<path d="M12 2.800a4.700 4.700 0 1 1 0 9.400 4.700 4.700 0 0 1 0-9.400zM3.500 21c.6-4.600 4-7.200 8.500-7.200s7.900 2.600 8.500 7.200z"/>',home:'<path d="M12 3.2 2.8 11h2.700v9.300h5V15h3v5.300h5V11h2.700z"/>',road:'<path d="M8.600 3h6.800L19 21H5z" opacity=".55"/><path d="M11.100 5.200h1.800v3.200h-1.800zM10.900 10.600h2.200v3.600h-2.200zM10.600 16.500h2.800V20h-2.800z"/>',draft:'<rect x="4.5" y="5" width="10" height="14" rx="1.6" transform="rotate(-10 9.5 12)" opacity=".55"/><rect x="9.5" y="4.5" width="10" height="14.5" rx="1.6" transform="rotate(8 14.5 12)"/>',league:'<path d="M5 2.5a1 1 0 0 1 1 1V4l14 4.6a.6.6 0 0 1 0 1.1L6 14.5V21a1 1 0 1 1-2 0V3.500a1 1 0 0 1 1-1z"/>',records:'<path d="M7 3h10v2h3v3a4 4 0 0 1-3.6 4A5 5 0 0 1 13 14.900V17h2.500a1.500 1.500 0 0 1 1.500 1.500V21H7v-2.500A1.500 1.500 0 0 1 8.500 17H11v-2.100A5 5 0 0 1 7.600 12 4 4 0 0 1 4 8V5h3zm0 4H6v1a2 2 0 0 0 1 1.700zm10 0v2.700A2 2 0 0 0 18 8V7z"/>',scout:'<path d="M9 2.500h6a1 1 0 0 1 1 1V4h1.500A1.500 1.500 0 0 1 19 5.500v14a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19.500v-14A1.500 1.500 0 0 1 6.500 4H8v-.500a1 1 0 0 1 1-1zM8 9.250v1.500h8v-1.500zm0 3.500v1.500h8v-1.500zm0 3.500v1.500h5v-1.500z" fill-rule="evenodd"/>',help:'<path fill-rule="evenodd" d="M12 2.500a9.500 9.500 0 1 1 0 19 9.500 9.500 0 0 1 0-19zM6.300 5.900a7.600 7.600 0 0 1 0 12.200l.900 1a9 9 0 0 0 0-14.200zm11.400 0-.900-1a9 9 0 0 0 0 14.200l.900-1a7.600 7.600 0 0 1 0-12.200z"/>'};
  const tabs=[['league','League'],['scout','Scouting'],['home','Draft'],['records','Records'],['me','Clubhouse']];
@@ -20,8 +21,12 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  nav.innerHTML=tabs.map(([k,l])=>`<button type="button" data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[k==='home'?'draft':k]}</svg><span>${l}</span></button>`).join('');
  document.body.appendChild(nav);
  const gb=document.createElement('div');gb.className='gamebar';gb.id='gameBar';
- gb.innerHTML=`<div class="gb-sw" role="group" aria-label="Game"><button type="button" data-game="pack">Pack mode</button><button type="button" data-game="road">Victory Road</button></div><button type="button" class="gb-help" id="gbHelp" aria-label="How to play">?</button>`;
+ gb.innerHTML=`<button type="button" class="gb-logo" aria-label="Pokémon Ballclub: back to the draft"><img src="logo.webp" alt="" width="720" height="508"></button><div class="gb-sw" role="group" aria-label="Game"><button type="button" data-game="pack">Pack mode</button><button type="button" data-game="road">Victory Road</button></div><button type="button" class="gb-help" id="gbHelp" aria-label="How to play">?</button>`;
  document.body.appendChild(gb);
+ // Desktop: the tabs sit in the header between the game switch and ?. Phones keep them as the bottom bar.
+ const deskMQ=matchMedia('(min-width:1000px)');
+ const placeNav=()=>{if(deskMQ.matches){if(nav.parentElement!==gb)gb.insertBefore(nav,gb.querySelector('.gb-help'))}else if(nav.parentElement!==document.body)document.body.appendChild(nav)};
+ deskMQ.addEventListener?.('change',placeNav);placeNav();
  const pp=document.createElement('div');pp.className='packhome packpage';pp.id='profilePage';pp.setAttribute('role','region');pp.setAttribute('aria-label','Clubhouse');pp.hidden=true;
  document.body.appendChild(pp);
  const closeSheets=()=>{document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.querySelector('.sheet-top .btn')?.click()});document.getElementById('scClose')?.click();const lg=document.getElementById('lg');if(lg&&!lg.hidden)document.getElementById('lgClose')?.click()};
@@ -45,6 +50,7 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;window.setGameBarHidden?.(false);go[b.dataset.tab]()};
  gb.addEventListener('click',e=>{const b=e.target.closest('[data-game]');if(!b)return;window.setGameBarHidden?.(false);if(b.dataset.game==='road'){closeSheets();window.openVR?.()}else showDraft()});
   document.getElementById('gbHelp').onclick=()=>document.getElementById('howBtn').click();
+ gb.querySelector('.gb-logo').onclick=()=>{window.setGameBarHidden?.(false);showDraft()};
  // Which tab and game are lit, and whether Profile shows: worked out from what's open.
  let raf=0;
  function sync(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
