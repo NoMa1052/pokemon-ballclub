@@ -106,7 +106,7 @@ function wireRip(pk){
  const open=()=>{
   if(opening||spinning)return;
   // Choose the pack once; the opening light reflects those exact cards. Victory Road packs bring their own cards.
-  if(pk._vr)pk.dataset.burst=bestTier({ids:pk._vr.ids()});
+  if(pk._vr)pk.dataset.burst=bestTier(pk._vr.spin?.()||{ids:pk._vr.ids()});
   else{burstPendingSpin=run.unrevealed?run.spin:drawNext();pk.dataset.burst=bestTier(burstPendingSpin)}
   openingBurstTier=pk.dataset.burst;
   cancelAnimationFrame(dragFrame);opening=true;start=null;suppressClick=true;pk.style.setProperty('--tear-dir',direction);pk.classList.add('rip-complete');pk.classList.remove('dragging');

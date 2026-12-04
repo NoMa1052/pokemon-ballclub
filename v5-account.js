@@ -100,6 +100,9 @@ const RPC=BASE_URL+'/rest/v1/rpc/ballclub_name_free';
  // ---- UI ----
  function refresh(){const c=document.querySelector('#lb .records-clubhouse');if(c&&typeof clubhouseHTML==='function')c.innerHTML=clubhouseHTML()}
  function close(){$('acct')?.remove()}
+ // Forms opened from the phone Profile page return to it, since the page already shows the whole account.
+ let fromPage=false;
+ const after=note=>{if(!fromPage)return manage(note);fromPage=false;status=note;close();refresh();document.dispatchEvent(new Event('ballclub-signed-in'))};
  const F={
   name:'<label>Screen name<input id="acctName" type="text" autocomplete="nickname" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required></label>',
   email:'<label>Email<input id="acctEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" required></label>',
@@ -118,7 +121,7 @@ const RPC=BASE_URL+'/rest/v1/rpc/ballclub_name_free';
   el.innerHTML=`<div class="sheet-in"><div class="sheet-top"><h2 id="acctTitle">${mode==='name'&&session?.user?.name?'Change screen name':M.title}</h2><button class="btn" id="acctClose">Close</button></div><div class="sheet-body">
    <form id="acctForm" novalidate>${M.fields}<p class="acct-msg" id="acctMsg" role="status">${esc(note)}</p>${M.btns}</form>
    ${M.foot?`<p class="acct-switch">${M.foot}</p>`:''}${M.fine?`<p class="acct-fine">${M.fine}</p>`:''}</div></div>`;
-  document.body.appendChild(el);const cancel=()=>{close();document.dispatchEvent(new Event('ballclub-account-cancel'))};$('acctClose').onclick=cancel;
+  document.body.appendChild(el);const cancel=()=>{fromPage=false;close();document.dispatchEvent(new Event('ballclub-account-cancel'))};$('acctClose').onclick=cancel;
   const msg=t=>{$('acctMsg').textContent=t},run=async what=>{
    if(busy)return;const email=$('acctEmail')?.value.trim().toLowerCase(),pass=$('acctPass')?.value||'',name=cleanName($('acctName')?.value);
    if($('acctName')&&!NAME_RE.test(name))return msg(name.length<3||name.length>20?'Screen names are 3 to 20 characters.':'Use letters and numbers. Spaces, dots, dashes and underscores only go in the middle.');
@@ -129,8 +132,8 @@ const RPC=BASE_URL+'/rest/v1/rpc/ballclub_name_free';
     if(what==='in')await signIn(email,pass);
     else if(what==='up'){if(!(await nameFree(name)))return msg('That screen name is taken. Try another.');if(await signUp(email,pass,name)==='confirm')msg('Check your email for a confirmation link, then come back and sign in.')}
     else if(what==='forgot'){recover(email).catch(()=>{});msg('Password reset emails aren\'t set up yet. Ask Nolan to reset it for you.')}
-    else if(what==='name'){if(name.toLowerCase()===(session?.user?.name||'').toLowerCase()&&name===session.user.name){manage();return}if(name.toLowerCase()!==(session?.user?.name||'').toLowerCase()&&!(await nameFree(name)))return msg('That screen name is taken. Try another.');const had=!!session?.user?.name;await setName(name);status='Screen name saved.';refresh();if(had)manage('Screen name saved.');else{close();document.dispatchEvent(new Event('ballclub-signed-in'))}}
-    else if(what==='pass'){if(pass!==($('acctPass2')?.value||''))return msg('Those passwords don\'t match.');const t=await token();if(!t)return msg('Sign in again first.');await call(AUTH+'/user',{method:'PUT',body:JSON.stringify({password:pass})},t);manage('Password changed.')}
+    else if(what==='name'){if(name.toLowerCase()===(session?.user?.name||'').toLowerCase()&&name===session.user.name){if(fromPage){fromPage=false;close()}else manage();return}if(name.toLowerCase()!==(session?.user?.name||'').toLowerCase()&&!(await nameFree(name)))return msg('That screen name is taken. Try another.');const had=!!session?.user?.name;await setName(name);status='Screen name saved.';refresh();if(had)after('Screen name saved.');else{close();document.dispatchEvent(new Event('ballclub-signed-in'))}}
+    else if(what==='pass'){if(pass!==($('acctPass2')?.value||''))return msg('Those passwords don\'t match.');const t=await token();if(!t)return msg('Sign in again first.');await call(AUTH+'/user',{method:'PUT',body:JSON.stringify({password:pass})},t);after('Password changed.')}
     else if(what==='newpass'){const t=await token();await call(AUTH+'/user',{method:'PUT',body:JSON.stringify({password:pass})},t);await sync();status='Password updated. You are signed in.';close();refresh()}
    }catch(e){msg(friendly(e))}finally{busy=false}
   };
@@ -139,7 +142,7 @@ const RPC=BASE_URL+'/rest/v1/rpc/ballclub_name_free';
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const v=$('acctEmail')?.value;open(b.dataset.mode);if(v&&$('acctEmail'))$('acctEmail').value=v});
   el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();cancel()}});
   if(mode==='name'&&session?.user?.name&&$('acctName'))$('acctName').value=session.user.name;
-  if(mode==='name'||mode==='pass')$('acctClose').textContent='Back',$('acctClose').onclick=()=>manage();
+  if((mode==='name'||mode==='pass')&&!fromPage)$('acctClose').textContent='Back',$('acctClose').onclick=()=>manage();
   (el.querySelector('input')||$('acctClose')).focus();
  }
  // ---- the Account screen: picture, screen name, password, sign out ----
@@ -176,7 +179,20 @@ const RPC=BASE_URL+'/rest/v1/rpc/ballclub_name_free';
    el.querySelector('.am-mons').innerHTML=hits.map(x=>`<button type="button" data-av="${x.id}"><img src="${SPRITE_URL(x.id,false)}" alt="">${esc(x.name)}</button>`).join('')||`<p class="hint">${q.length>=2?'No match.':'Type at least 2 letters.'}</p>`;wire()};
   if(!pick)$('acctClose').focus();
  }
- document.addEventListener('click',e=>{const b=e.target.closest?.('[data-acct]');if(!b)return;const k=b.dataset.acct;if(k==='open')open();else if(k==='name')open('name');else if(k==='manage')manage();else signOut()});
+ // Profile Pokémon on its own (phone Profile shows the rest of the account inline).
+ function pickSheet(note=''){
+  if(!session)return open('in');
+  close();const el=document.createElement('div');el.id='acct';el.className='sheet acct-sheet acct-manage acct-pick';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','acctTitle');
+  el.innerHTML=`<div class="sheet-in"><div class="sheet-top"><h2 id="acctTitle">Profile Pokémon</h2><button class="btn" id="acctClose">Close</button></div><div class="sheet-body">
+   ${note?`<p class="am-note" role="status">${esc(note)}</p>`:''}<section class="am-pick" aria-label="Pick a profile Pokémon"><label for="amQ">Find a Pokémon</label><input id="amQ" placeholder="Search Gen 1–5 Pokémon" autocomplete="off"><div class="am-mons"><p class="hint">Type at least 2 letters.</p></div></section></div></div>`;
+  document.body.appendChild(el);$('acctClose').onclick=close;
+  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}});
+  const wire=()=>el.querySelectorAll('[data-av]').forEach(b=>b.onclick=async()=>{const n=BYID.get(+b.dataset.av)?.num||+b.dataset.av;try{await setAvatar(n)}catch(e){}close();refresh();document.dispatchEvent(new Event('ballclub-signed-in'))});
+  $('amQ').oninput=e=>{const q=e.target.value,hits=q.length>=2?MONS.filter(x=>x.id<=649&&x.name.toLowerCase().includes(q.toLowerCase())).slice(0,12):[];
+   el.querySelector('.am-mons').innerHTML=hits.map(x=>`<button type="button" data-av="${x.id}"><img src="${SPRITE_URL(x.id,false)}" alt="">${esc(x.name)}</button>`).join('')||`<p class="hint">${q.length>=2?'No match.':'Type at least 2 letters.'}</p>`;wire()};
+  $('amQ').focus();
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-acct]');if(!b)return;const k=b.dataset.acct;fromPage=!!b.closest('.packpage');if(k==='open')open();else if(k==='up')open('up');else if(k==='name')open('name');else if(k==='pass')open('pass');else if(k==='pic')pickSheet();else if(k==='manage')manage();else signOut()});
 
  // A password-reset email link returns here with a short-lived session in the address.
  (function fromEmail(){
@@ -191,5 +207,5 @@ const RPC=BASE_URL+'/rest/v1/rpc/ballclub_name_free';
   const access=await token();
   if(!access)throw new Error('Sign in again to post to your league.');
   return lbHead({...extra,Authorization:'Bearer '+access});
- },sync,open,manage,avatar:avatarNum,takeStatus(){const s=status;status='';return s}};
+ },sync,open,manage,pick:pickSheet,synced:()=>({devices:uniq([...devices,dev()]).length,leagues:json('pbc5-leagues',[]).length}),avatar:avatarNum,takeStatus(){const s=status;status='';return s}};
 })();
