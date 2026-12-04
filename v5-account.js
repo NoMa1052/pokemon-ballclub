@@ -39,7 +39,11 @@
  const mergeLeagues=(a,b)=>{const m=new Map();[...(a||[]),...(b||[])].forEach(l=>{if(l&&l.code&&!m.has(l.code))m.set(l.code,l)});return [...m.values()].slice(0,3)};
  // Victory Road: one save per account. A save from another account on this browser is never merged in.
  // e is the reset number (vr.js RESET): saves from before the latest restart are dropped.
- const mergeVR=(a,b,uid)=>{const ok=x=>x&&x.v===3&&x.e===1&&(!x.uid||x.uid===uid);a=ok(a)?a:null;b=ok(b)?b:null;if(!a||!b)return a||b;return (b.t||0)>(a.t||0)?b:a};
+ const mergeVR=(a,b,uid)=>{const ok=x=>x&&x.v===3&&x.e===1&&(!x.uid||x.uid===uid);a=ok(a)?a:null;b=ok(b)?b:null;let w=!a||!b?(a||b):((b.t||0)>(a.t||0)?b:a);if(!w)return w;
+  // Coins added on the server (refunds) as vr.gifts [{id,coins}]: applied once, whichever save wins.
+  const gifts=[...(a?.gifts||[]),...(b?.gifts||[])],got=new Set([...(a?.got||[]),...(b?.got||[])]);
+  if(gifts.length){w={...w};for(const g of gifts)if(g&&g.id&&!got.has(g.id)){w.coins=(w.coins||0)+(+g.coins||0);got.add(g.id)}delete w.gifts;w.got=[...got].slice(-50)}
+  return w};
  const local=()=>({vr:json('pbc8-vr',null),clubhouse:json('pbc3-clubhouse-v1',null),dex:json('pbc5-dex',null),rivals:json('pbc5-rivals',{}),leagues:json('pbc5-leagues',[]),team:store.get('pbc2-team')||null});
 
  async function sync(){
