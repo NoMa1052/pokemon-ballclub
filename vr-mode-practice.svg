@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- A practice ball on a rubber tee, with the bat ready -->
+  <g stroke="#111c30" stroke-width="2" stroke-linejoin="round">
+    <path fill="#d99a53" d="M4 39 19 15l4-9q2-5 7-2 5 3 1 8l-6 7L9 41l1 2-3 3-6-5 2-3z"/>
+    <path fill="#67afbd" d="M30 21h10l-2 6h-1v12l7 2v3H26v-3l7-2V27z"/>
+    <circle cx="35" cy="15" r="8" fill="#fff0d1"/>
+  </g>
+  <path fill="none" stroke="#b8463c" stroke-width="1.8" d="M31 9q5 5-1 10m9-10q-4 6 2 9"/>
+  <path stroke="#ffe0a0" stroke-width="2" stroke-linecap="round" d="m21 16 7-10"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- Crossed home and away pennants -->
+  <g stroke="#111c30" stroke-width="2" stroke-linejoin="round">
+    <path fill="#dec5a0" d="m35 4 4 2-20 39-4-2z"/>
+    <path fill="#54a9cf" d="M36 5 16 6l5 7-13 3 21 4z"/>
+    <path fill="#f5dfb2" d="m7 6 4-2 22 39-4 2z"/>
+    <path fill="#e34b38" d="m10 5 23 6-9 5 9 6-16-1z"/>
+  </g>
+  <path fill="#ffe090" d="m14 9 4 1 4 8-4-1z"/>
+  <path fill="#f7e8c6" d="m24 33 3 3-3 3-3-3z"/>
+</svg>

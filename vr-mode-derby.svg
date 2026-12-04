@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- A stitched long ball with a three-pronged flight trail -->
+  <path fill="#e25c35" stroke="#111c30" stroke-width="2" stroke-linejoin="round" d="M39 23 9 44l7-13L3 35l14-14-12 2L28 8z"/>
+  <path fill="#ffc63e" d="m31 16-19 13 10-2-7 10 20-16z"/>
+  <circle cx="33" cy="15" r="12" fill="#fff0d1" stroke="#111c30" stroke-width="2.5"/>
+  <g fill="none" stroke="#bc493a" stroke-width="2" stroke-linecap="round">
+    <path d="M28 6q6 7-4 15m14-15q-5 9 4 14"/>
+    <path d="m28 11 4-1m-6 6 4 1m6-6 4 1m-3 4 4-1"/>
+  </g>
+</svg>
