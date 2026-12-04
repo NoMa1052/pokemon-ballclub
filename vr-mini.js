@@ -225,69 +225,97 @@
   optsUI();el.tabIndex=-1;el.focus({preventScroll:true});count();requestAnimationFrame(placePci);setTimeout(next,reduce()?0:500);
  })}
 
+ // ---------- how-to cards ----------
+ // The first two times you meet a mini game, a card says what to do and waits for Got it. After that it flashes for a
+ // moment and the play starts on its own.
+ const HOWTO='pbc-mg-howto';
+ function howTo(host,key,title,body){return new Promise(go=>{
+  let seen={};try{seen=JSON.parse(localStorage.getItem(HOWTO)||'{}')||{}}catch(_){}
+  const n=seen[key]||0,full=n<2;seen[key]=n+1;try{localStorage.setItem(HOWTO,JSON.stringify(seen))}catch(_){}
+  const card=document.createElement('div');card.className='mg-howto'+(full?'':' brief');
+  card.innerHTML=`<div class="mg-howto-box" role="group" aria-live="polite" aria-label="${title}"><b>${title}</b><p>${body}</p>${full?'<button type="button" class="btn primary mg-go" data-ok>Got it</button>':''}</div>`;
+  host.appendChild(card);
+  const done=()=>{if(!card.isConnected)return;card.remove();go()};
+  if(full){const b=card.querySelector('[data-ok]');b.onclick=done;b.focus({preventScroll:true})}else setTimeout(done,reduce()?500:1300);
+ })}
+ // One sweep of a meter: the needle crosses once, left to right. Zones are [from, to, class, label] in 0..1.
+ const meterHTML=(id,zones)=>`<div class="mg-meter mg-sweep" id="${id}">${zones.map(([a,b,c,l])=>`<span class="mz ${c}" style="left:${(a*100).toFixed(1)}%;width:${((b-a)*100).toFixed(1)}%">${l?`<em>${l}</em>`:''}</span>`).join('')}<i></i></div>`;
+ const zoneAt=(zones,v)=>zones.find(([a,b])=>v>=a&&v<=b)?.[2]||'r';
+
  // ---------- defense (inside the pitching game) ----------
- // Diving catch: the ball's landing spot shrinks as it comes down. Tap or drag to run the fielder there before it lands.
- // Faster fielders cover more ground and reach farther.
+ // Diving catch, the way most baseball games do it: your fielder runs to the ball on his own; you tap DIVE when the
+ // needle is in the green. Faster fielders get a bigger green. Yellow is a coin flip; outside it you dive too soon or too late.
  function catchGame(q,f,deep){return new Promise(done=>{
   const st=q('mgStage'),ov=document.createElement('div');ov.className='mg-def mg-of';
-  ov.innerHTML=`<span class="mg-wall"></span><span class="mg-land" id="mgLand"><i></i></span><span class="mg-fld" id="mgFld">${f?`<img src="${art(f)}" alt="">`:'<i class="mg-glove"></i>'}${f?`<span class="mg-tag">${nm(f)}</span>`:''}</span><p class="mg-dsay">${deep?'In the gap!':'Line drive!'} Run him to the ball</p>`;
+  const spd=g01(tool(f,'spe','run')),gw=(.08+.08*spd)*(deep?.85:1),gc=.84,Z=[[0,gc-gw/2-.07,'r',''],[gc-gw/2-.07,gc-gw/2,'y',''],[gc-gw/2,gc+gw/2,'g','Dive'],[gc+gw/2,gc+gw/2+.07,'y',''],[gc+gw/2+.07,1,'r','']];
+  ov.innerHTML=`<span class="mg-shadow" id="mgShadow"></span><span class="mg-fball" id="mgFBall"></span>
+   <span class="mg-fld" id="mgFld">${f?`<img src="${art(f)}" alt=""><span class="mg-tag">${nm(f)}</span>`:'<i class="mg-glove"></i>'}</span>
+   <div class="mg-dbar"><p class="mg-dsay">${deep?'Gapper!':'Sinking liner!'} Tap DIVE in the green</p>${meterHTML('mgDM',Z)}<button type="button" class="btn primary mg-go mg-dact" id="mgDive">Dive</button></div>`;
   st.appendChild(ov);
-  const W=ov.clientWidth,H=ov.clientHeight,spd=g01(tool(f,'spe','run')),v=(.3+.32*spd)*W/1000,R=W*(.07+.035*spd);
-  let fx=W*.5,fy=H*.74,tx=fx,ty=fy,down=false;
-  const ang=-Math.PI/2+(rnd()*2-1)*1.1,d=W*(deep?.36+.2*rnd():.28+.18*rnd());
-  const lx=clamp(fx+Math.cos(ang)*d,W*.08,W*.92),ly=clamp(fy+Math.sin(ang)*d*.9,H*.14,H*.86);
-  const hang=reduce()?2200:(deep?1150:950)+220*rnd(),t0=performance.now();
-  const land=ov.querySelector('#mgLand'),fld=ov.querySelector('#mgFld');land.style.left=lx+'px';land.style.top=ly+'px';
-  const to=e=>{const r=ov.getBoundingClientRect();tx=clamp(e.clientX-r.left,0,W);ty=clamp(e.clientY-r.top,0,H)};
-  ov.addEventListener('pointerdown',e=>{down=true;to(e);try{ov.setPointerCapture(e.pointerId)}catch(_){}});
-  ov.addEventListener('pointermove',e=>{if(down)to(e)});
-  ov.addEventListener('pointerup',()=>{down=false});ov.addEventListener('pointercancel',()=>{down=false});
-  let last=t0,raf=0;
+  const W=ov.clientWidth,H=ov.clientHeight;
+  const lx=W*(.22+.56*rnd()),ly=H*(.3+.22*rnd()),side=lx>W/2?-1:1,sx=lx+side*W*(deep?.36:.3),sy=ly+H*(deep?.2:.14);
+  const reach=W*.13,ex=lx+(sx-lx)/Math.hypot(sx-lx,sy-ly)*reach,ey=ly+(sy-ly)/Math.hypot(sx-lx,sy-ly)*reach;
+  const fld=ov.querySelector('#mgFld'),ball=ov.querySelector('#mgFBall'),sh=ov.querySelector('#mgShadow'),nd=ov.querySelector('#mgDM i');
+  const at=(e,x,y,s=1)=>{e.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) scale(${s.toFixed(3)})`};
+  fld.classList.toggle('flip',side>0);
+  let t0=0,res=null,raf=0;const hang=reduce()?3200:(deep?1900:1600);
+  const end=(ok,txt,dive)=>{if(res)return;res={ok,dive};cancelAnimationFrame(raf);ov.querySelector('.mg-dsay').textContent=txt;ov.classList.add(ok?'got':'miss');setTimeout(()=>{ov.remove();done(res)},reduce()?300:1100)};
   const frame=now=>{
-   const dt=Math.min(50,now-last);last=now;const ddx=tx-fx,ddy=ty-fy,dd=Math.hypot(ddx,ddy),step=v*dt;
-   if(dd>1){fx+=ddx/dd*Math.min(step,dd);fy+=ddy/dd*Math.min(step,dd);fld.classList.toggle('flip',ddx<0)}
-   fld.style.transform=`translate3d(${fx.toFixed(1)}px,${fy.toFixed(1)}px,0) translate(-50%,-80%)`;
-   const p=clamp((now-t0)/hang,0,1);land.style.setProperty('--s',(1+2.2*(1-p)).toFixed(3));
-   if(p<1){raf=requestAnimationFrame(frame);return}
-   const dist=Math.hypot(fx-lx,fy-ly),ok=dist<=R?true:dist<=R*1.7?rnd()<.5:false,dive=dist>R*.55;
-   land.classList.add('down');if(dive){fld.classList.add('dive');fld.style.transform=`translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) translate(-50%,-80%)`}
-   fld.classList.add(ok?'got':'miss');ov.querySelector('.mg-dsay').textContent=ok?(dive?'Diving catch!':'Caught it!'):(dive?'Just out of reach':'It drops in');
-   setTimeout(()=>{ov.remove();done({ok,dive})},reduce()?300:900);
+   const p=clamp((now-t0)/hang,0,1);nd.style.left=(p*100)+'%';
+   // The fielder closes in on his own and gets into diving range right as the green arrives.
+   const fp=Math.min(1,p/gc);at(fld,sx+(ex-sx)*fp,sy+(ey-sy)*fp);
+   at(ball,lx+(W*.5-lx)*(1-p)*.2,ly-(1-p)*(1-p)*H*.55,.45+.55*p);at(sh,lx,ly,.35+.65*p);
+   if(p>=1)return end(false,'It drops in. You didn\'t dive',false);
+   raf=requestAnimationFrame(frame);
   };
-  raf=requestAnimationFrame(frame);
+  const dive=()=>{
+   if(res||!t0)return;const p=clamp((performance.now()-t0)/hang,0,1),z=zoneAt(Z,p),ok=z==='g'||z==='y'&&rnd()<.5;
+   nd.style.left=(p*100)+'%';ov.querySelector('#mgDM').classList.add('hit-'+z);fld.classList.add('dive');
+   const tx=ok?lx:p<gc?ex+(lx-ex)*.45:lx+(lx-ex)*.6,ty=ok?ly:p<gc?ey+(ly-ey)*.45:ly+(ly-ey)*.6;at(fld,tx,ty);
+   if(ok){at(ball,lx,ly,1)}
+   end(ok,ok?'Diving catch!':p<gc?'Dove too soon':'Too late, it got by',true);
+  };
+  ov.querySelector('#mgDive').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dive()});
+  ov.addEventListener('pointerdown',e=>{if(!e.target.closest('.mg-howto'))dive()});
+  at(fld,sx,sy);at(ball,lx,ly-H*.55,.45);at(sh,lx,ly,.35);nd.style.left='0%';
+  howTo(ov,'dive','Diving catch','Your fielder runs to the ball on his own. Tap <b>DIVE</b> when the needle hits the green. Faster fielders get more green.').then(()=>{t0=performance.now();raf=requestAnimationFrame(frame)});
  })}
- // Throw him out: the runner races to first. Tap when the needle is in the green: a good throw beats him, a wild one doesn't.
- // A strong arm widens the green and gets it there quicker; a fast runner gives you less time.
+ // Throw him out (MLB The Show's throw meter): the needle runs as long as the runner takes to reach first. Tap THROW in
+ // the green: accurate and in time. Too early is rushed and can sail; past the green he beats it. A strong arm widens the
+ // green and lets you wait longer; a fast runner shortens the whole meter.
  function throwGame(q,f,runner){return new Promise(done=>{
   const st=q('mgStage'),ov=document.createElement('div');ov.className='mg-def mg-if';
-  const arm=g01(tool(f,'arm','arm')),rs=g01(tool(runner,'spe','run')),ZP=.08+.08*arm,ZG=ZP+.12;
+  const arm=g01(tool(f,'arm','arm')),rs=g01(tool(runner,'spe','run')),Tr=reduce()?3600:1500+600*(1-rs),Tf=520-220*arm;
+  const late=1-Tf/Tr,gw=.13+.12*arm,Z=[[0,late-gw-.1,'r','Rushed'],[late-gw-.1,late-gw,'y',''],[late-gw,late,'g','Throw'],[late,1,'r','Late']];
   ov.innerHTML=`<div class="mg-race"><span class="mg-rb a">Home</span><span class="mg-rb b">1st</span><span class="mg-rr" id="mgRR"><img src="${art(runner)}" alt=""></span></div><span class="mg-rt" id="mgRT" hidden></span>
    <span class="mg-fld mg-ifld">${f?`<img src="${art(f)}" alt=""><span class="mg-tag">${nm(f)}</span>`:'<i class="mg-glove"></i>'}</span>
-   <p class="mg-dsay">Tap in the green to throw to first</p>
-   <div class="mg-meter mg-tmeter"><span class="mz g" style="width:${ZG*100}%"></span><span class="mz p" style="width:${ZP*100}%"></span><i id="mgTN"></i></div>`;
+   <div class="mg-dbar"><p class="mg-dsay">Fielded! Tap THROW in the green</p>${meterHTML('mgTM',Z)}<button type="button" class="btn primary mg-go mg-dact" id="mgThrow">Throw</button></div>`;
   st.appendChild(ov);
-  const t0=performance.now(),Tr=reduce()?2800:1250+520*(1-rs),m0=t0+250,per=reduce()?1500:720,Tf=650-250*arm;
-  const rr=ov.querySelector('#mgRR'),nd=ov.querySelector('#mgTN'),ball=ov.querySelector('#mgRT');
-  let thrown=null,res=null,raf=0;
-  const bounds=ov.getBoundingClientRect();
-  const center=selector=>{const box=ov.querySelector(selector).getBoundingClientRect();return {x:box.left+box.width/2-bounds.left,y:box.top+box.height/2-bounds.top}};
+  const rr=ov.querySelector('#mgRR'),nd=ov.querySelector('#mgTM i'),ball=ov.querySelector('#mgRT');
+  const bounds=ov.getBoundingClientRect(),center=s=>{const b=ov.querySelector(s).getBoundingClientRect();return {x:b.left+b.width/2-bounds.left,y:b.top+b.height/2-bounds.top}};
   const origin=center('.mg-ifld'),first=center('.mg-rb.b');
-  const mAt=now=>{const x=(((now-m0)/per)%2+2)%2;return now<m0?0:x<1?x:2-x};
-  const end=(ok,txt)=>{if(res)return;res={ok};ov.querySelector('.mg-dsay').textContent=txt;ov.classList.add(ok?'got':'miss');setTimeout(()=>{ov.remove();done(res)},reduce()?300:900)};
+  let t0=0,thrown=null,res=null,raf=0;
+  const end=(ok,txt)=>{if(res)return;res={ok};ov.querySelector('.mg-dsay').textContent=txt;ov.classList.add(ok?'got':'miss');setTimeout(()=>{ov.remove();done(res)},reduce()?300:1000)};
   const frame=now=>{
    const p=clamp((now-t0)/Tr,0,1);rr.style.left=(100*p)+'%';rr.style.top=(100*(1-p))+'%';
-   if(thrown==null)nd.style.left=(mAt(now)*100)+'%';
-   if(thrown&&!thrown.wild){const bp=clamp((now-thrown.t)/thrown.d,0,1);ball.style.left=(origin.x+(first.x-origin.x)*bp)+'px';ball.style.top=(origin.y+(first.y-origin.y)*bp-32*Math.sin(Math.PI*bp))+'px'}
-   if(thrown&&now>=thrown.t+thrown.d&&!res){if(thrown.wild)end(false,'Wild throw! He\'s safe');else end(thrown.t+thrown.d<t0+Tr,thrown.t+thrown.d<t0+Tr?'Out at first!':'Beat the throw')}
-   if(!thrown&&p>=1&&!res)end(false,'Beat it out');
-   if(!res)raf=requestAnimationFrame(frame);
+   if(!thrown)nd.style.left=(p*100)+'%';
+   if(thrown){const bp=clamp((now-thrown.t)/Tf,0,1),wx=thrown.wild?36:0;ball.style.left=(origin.x+(first.x+wx-origin.x)*bp)+'px';ball.style.top=(origin.y+(first.y-wx-origin.y)*bp-32*Math.sin(Math.PI*bp))+'px'}
+   if(thrown&&now>=thrown.t+Tf&&p>=Math.min(1,(thrown.t+Tf-t0)/Tr)){
+    if(thrown.wild)return end(false,'Wild throw! He\'s safe');
+    const ok=thrown.t+Tf<=t0+Tr;return end(ok,ok?'Out at first!':'Beat the throw');
+   }
+   if(!thrown&&p>=1)return end(false,'He beat it out. No throw');
+   raf=requestAnimationFrame(frame);
   };
-  ov.addEventListener('pointerdown',()=>{
-   const now=performance.now();if(thrown||res||now<m0)return;const m=mAt(now),off=Math.abs(m-.5)*2,grade=off<=ZP?'perfect':off<=ZG?'great':'off';
-   nd.style.left=(m*100)+'%';ov.querySelector('.mg-tmeter').classList.add('hit-'+grade);
-   thrown={t:now,d:Tf+(grade==='great'?110:0),wild:grade==='off'};ball.hidden=thrown.wild;
-  });
-  raf=requestAnimationFrame(frame);
+  const go=()=>{
+   if(thrown||res||!t0)return;const now=performance.now(),p=clamp((now-t0)/Tr,0,1),z=zoneAt(Z,p);
+   nd.style.left=(p*100)+'%';ov.querySelector('#mgTM').classList.add('hit-'+z);
+   thrown={t:now,wild:z==='r'&&p<late||z==='y'&&rnd()<.5};ball.hidden=false;
+  };
+  ov.querySelector('#mgThrow').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();go()});
+  ov.addEventListener('pointerdown',e=>{if(!e.target.closest('.mg-howto'))go()});
+  rr.style.left='0%';rr.style.top='100%';nd.style.left='0%';
+  howTo(ov,'throw','Throw him out','The needle runs while the runner heads to first. Tap <b>THROW</b> in the green. Too early and it can sail; too late and he beats it.').then(()=>{t0=performance.now();raf=requestAnimationFrame(frame)});
  })}
 
  // ---------- pitching ----------
@@ -405,7 +433,7 @@
   }
   const stg=q('mgStage');
   stg.addEventListener('pointerdown',e=>{
-   if(e.button>0||phase!=='aim'||e.target.closest('.mg-def'))return;
+   if(e.button>0||phase!=='aim'||e.target.closest('.mg-def,.mg-howto'))return;
    drag={id:e.pointerId,x:e.clientX,y:e.clientY,ax:aim.nx,ay:aim.ny,t:performance.now(),moved:false};holdMeter(drag.t);
    try{stg.setPointerCapture(e.pointerId)}catch(_){}
   });
@@ -424,7 +452,7 @@
    if(e.key===' '||e.key==='Enter'&&!e.target.closest('[data-pt]')){e.preventDefault();release()}
   });
   addEventListener('resize',placeAim);
-  count();pickUI();if(runner)leadRaf=requestAnimationFrame(leadLoop);
+  count();if(runner){phase='intro';leadRaf=requestAnimationFrame(leadLoop);howTo(q('mgStage'),'pickoff','Runner on 1st','Watch his lead bar (top left). When it turns <b>red</b>, tap <b>Throw over to 1st</b> to pick him off. Otherwise pitch as usual.').then(pickUI)}else pickUI();
  })}
 
  // ---------- bunt ----------
@@ -472,96 +500,91 @@
   });
   addEventListener('resize',placeBat);
   q('mgCtl').innerHTML=simBtn({allowSim:o.allowSim,simLbl:'Sim the bunt'});if(q('mgSim'))q('mgSim').onclick=()=>{stop?.();close(el,res,{sim:true})};
-  count();setTimeout(next,reduce()?0:500);
+  count();howTo(q('mgStage'),'bunt','Bunt','Tap where the pitch will cross to put the bat there; tap again to move it. Leave balls alone: no tap, no bunt.').then(()=>setTimeout(next,reduce()?0:300));
  })}
 
  // ---------- steal ----------
- // o: {runner, pitcher, base (2 or 3), odds, sub, allowSim}. The pitcher comes set. Tap Go the moment he starts home:
- // a quick jump beats the throw, a slow one doesn't, and going early gets you picked off. Then tap again to slide as you
- // reach the green. The odds on the call button are where you start; the jump and the slide move them.
+ // o: {runner, pitcher, base (2 or 3), odds, sub, allowSim}. How baseball games do it: the runner goes when the pitcher
+ // starts his pitch. Watch the bubble over the pitcher. When it says PITCHING!, the needle starts across the jump meter:
+ // tap GO as early as you can (Great, Good, Slow, Late). Go while he's still set and he picks you off. The race and the
+ // slide play out on their own; the odds on the call button are where a good jump lands.
  function steal(o){return new Promise(res=>{
   const R=o.runner,P=o.pitcher,base=o.base===3?3:2,odds=clamp(o.odds||.7,.05,.95),spd=g01(tool(R,'spe','run'));
   const from=base===2?'1st':'2nd',to=base===2?'2nd':'3rd';
   // Coordinates match the close aerial crop of the roster diamond.
   const bags=[[88.7,63.9],[50,42],[11.3,63.9]],start=bags[base-2],end=bags[base-1];
-  const LEAD=.12,SZ0=.72,SZ1=.84,Dr=(reduce()?2200:1500-350*spd);
-  const point=t=>start.map((v,i)=>v+(end[i]-v)*t);
-  const zoneA=point(LEAD+(1-LEAD)*SZ0),zoneB=point(LEAD+(1-LEAD)*SZ1);
-  const at=([x,y])=>`left:${x}%;top:${y}%`;
-  const stage=`<div class="mg-mound mg-stm"><img class="mg-p" id="mgP" src="${art(P)}" alt=""><span class="mg-tag">${nm(P)}</span></div>
+  const LEAD=.12,Dr=(reduce()?2200:1500-350*spd),SW=reduce()?1800:900;
+  const point=t=>start.map((v,i)=>v+(end[i]-v)*t),at=([x,y])=>`left:${x}%;top:${y}%`;
+  const stage=`<div class="mg-mound mg-stm"><span class="mg-bub" id="mgBub">Set</span><img class="mg-p" id="mgP" src="${art(P)}" alt=""><span class="mg-tag">${nm(P)}</span></div>
    <div class="mg-path" id="mgPath">
-    <svg class="mg-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${start[0]}" y1="${start[1]}" x2="${end[0]}" y2="${end[1]}" stroke="#fff1c3" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><line x1="${zoneA[0]}" y1="${zoneA[1]}" x2="${zoneB[0]}" y2="${zoneB[1]}" stroke="#102e28" stroke-width="17" vector-effect="non-scaling-stroke"/><line x1="${zoneA[0]}" y1="${zoneA[1]}" x2="${zoneB[0]}" y2="${zoneB[1]}" stroke="#84ef99" stroke-width="12" vector-effect="non-scaling-stroke"/></svg>
+    <svg class="mg-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${start[0]}" y1="${start[1]}" x2="${end[0]}" y2="${end[1]}" stroke="#fff1c3" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/></svg>
     <span class="mg-bag a" style="${at(start)}"><b>${from}</b></span><span class="mg-bag b" id="mgBagB" style="${at(end)}"><b>${to}</b></span><span class="mg-run" id="mgRun"><img src="${art(R)}" alt=""></span></div>
    <span class="mg-plate" id="mgPlate"></span><span class="mg-tb" id="mgTB" hidden></span>`;
   const {el,q}=shell({kind:'mg-steal',kicker:'Steal',title:`${nm(R)} steals ${to}`,sub:o.sub,stage});
-  q('mgCount').innerHTML=`<span class="mg-stat">SPD <b>${Math.round(tool(R,'spe','run'))}</b> · ${Math.round(odds*100)}% to start</span>`;
-  let state='set',H=0,pickCycle=false,cycles=0,goAt=null,jump='',slideAt=null,slide='',slideAdj=null,throwArr=0,runArr=0,raf=0,over=false;
-  const run=q('mgRun'),pim=q('mgP');
+  q('mgCount').innerHTML=`<span class="mg-stat">SPD <b>${Math.round(tool(R,'spe','run'))}</b> · ${Math.round(odds*100)}% with a good jump</span>`;
+  // Jump meter: Wait while he's set, then Great, Good, Slow, Late once he starts home (0.23 s, 0.42 s, 0.7 s, 0.9 s).
+  const WZ=.14,zw=t=>WZ+(1-WZ)*t/900,JZ=[[0,WZ,'w','Wait'],[WZ,zw(230),'g','Great'],[zw(230),zw(420),'y','Good'],[zw(420),zw(700),'o','Slow'],[zw(700),1,'r','Late']];
+  q('mgCtl').innerHTML=`${meterHTML('mgJM',JZ)}<button type="button" class="btn primary mg-go mg-stgo" id="mgGo">Go</button>${simBtn({allowSim:o.allowSim,simLbl:'Sim the steal'})}`;
+  let state='intro',H=0,pickCycle=false,cycles=0,goAt=null,jump='',throwArr=0,runArr=0,raf=0,over=false;
+  const run=q('mgRun'),pim=q('mgP'),bub=q('mgBub'),jn=q('mgJM').querySelector('i');
   const setRun=t=>{const [x,y]=point(t);run.style.left=x+'%';run.style.top=y+'%'};
   const hint=t=>{q('mgHint').textContent=t};
-  function setCycle(){
-   state='set';goAt=null;const now=performance.now();H=now+(reduce()?1600:900+1700*rnd());pickCycle=cycles<2&&rnd()<.22;cycles++;
-   pim.className='mg-p set';setRun(LEAD);hint('Tap Go the moment he starts to pitch');
-   const looks=Math.floor(rnd()*3);for(let i=0;i<looks;i++){const at=(H-now-350)*rnd();if(at>200)setTimeout(()=>{if(state==='set'){pim.classList.remove('look');void pim.offsetWidth;pim.classList.add('look')}},at)}
-  }
+  const bubble=(t,c)=>{bub.textContent=t;bub.className='mg-bub '+(c||'')};
   const ballTo=(x0,y0,x1,y1,d)=>{const b=q('mgTB');b.hidden=false;b.getAnimations().forEach(a=>a.cancel());b.animate([{transform:`translate3d(${x0}px,${y0}px,0) translate(-50%,-50%)`},{transform:`translate3d(${x1}px,${y1}px,0) translate(-50%,-50%)`}],{duration:Math.max(60,d),easing:'linear',fill:'forwards'})};
   const pos=id=>{const s=q('mgStage').getBoundingClientRect(),r=q(id).getBoundingClientRect();return [r.left-s.left+r.width/2,r.top-s.top+r.height/2]};
+  const bagA=()=>{const s=q('mgStage').getBoundingClientRect(),a=q('mgPath').querySelector('.mg-bag.a').getBoundingClientRect();return [a.left-s.left+a.width/2,a.top-s.top+a.height/2]};
+  function setCycle(){
+   state='set';goAt=null;const now=performance.now();H=now+(reduce()?1600:1000+1600*rnd());pickCycle=cycles<2&&rnd()<.25;cycles++;
+   pim.className='mg-p set';setRun(LEAD);bubble('Set');jn.style.left=(WZ*50)+'%';jn.classList.add('wait');
+   hint('Wait for PITCHING! above him, then tap GO');
+   const looks=Math.floor(rnd()*3);for(let i=0;i<looks;i++){const t=(H-now-400)*rnd();if(t>250)setTimeout(()=>{if(state==='set'){pim.classList.remove('look');void pim.offsetWidth;pim.classList.add('look');bubble('Looking…');setTimeout(()=>{if(state==='set')bubble('Set')},450)}},t)}
+  }
   function picked(){
-   state='done';over=true;pim.className='mg-p po';const [px,py]=pos('mgP'),a=q('mgPath').querySelector('.mg-bag.a').getBoundingClientRect(),s=q('mgStage').getBoundingClientRect();
-   ballTo(px,py,a.left-s.left+a.width/2,a.top-s.top+a.height/2,380);setTimeout(()=>{run.classList.add('out');say(q,'Picked off!','bad');hint('He saw you leave early');finish({ok:false,pick:true})},reduce()?0:420);
+   state='done';over=true;pim.className='mg-p po';bubble('Throw over!','r');const [px,py]=pos('mgP'),[ax,ay]=bagA();
+   ballTo(px,py,ax,ay,380);q('mgJM').classList.add('hit-w');
+   setTimeout(()=>{run.classList.add('out');say(q,'Picked off!','bad');hint('You left before he pitched');finish({ok:false,pick:true})},reduce()?0:420);
   }
   function go(now){
-   goAt=now;state='run';const r=now-H;jump=r<0?'Great jump (you guessed)':r<=230?'Great jump':r<=420?'Good jump':r<=700?'Slow jump':'Late jump';
-   // The throw lands where a runner with a good jump and a clean slide would get there, moved by the odds and a little luck.
-   const u=clamp(rnd(),.02,.98);throwArr=Math.max(H+300+Dr+120*(logit(u)+logit(odds)),H+900);
-   runArr=goAt+Dr+220;pim.className='mg-p kick';hint('Tap again to slide in the green');run.classList.add('go');
-  }
-  // Slide: perfect in the green, early or late costs time, no slide at all costs the most.
-  let ps=0;
-  function doSlide(now,auto){
-   if(slideAt!=null)return;slideAt=now;ps=clamp((now-goAt)/Dr,0,1);
-   if(auto){slide='No slide';slideAdj=220}
-   else if(ps>=SZ0&&ps<=SZ1){slide='Perfect slide';slideAdj=-90}
-   else if(ps<SZ0-.12){slide='Slid way too early';slideAdj=260}
-   else if(ps<SZ0){slide='Early slide';slideAdj=150}
-   else{slide='Late slide';slideAdj=110}
-   runArr=Math.max(now+60,goAt+Dr+slideAdj);run.classList.add('slide');
+   goAt=now;state='run';const r=now-H;jump=r<=230?'Great jump':r<=420?'Good jump':r<=700?'Slow jump':'Late jump';
+   jn.classList.remove('wait');jn.style.left=(zw(Math.min(900,r))*100)+'%';q('mgJM').classList.add('hit-'+zoneAt(JZ,zw(Math.min(900,r))));
+   // The throw lands where a runner with a good jump (0.33 s) would get there, moved by the odds and a little luck.
+   const u=clamp(rnd(),.02,.98);throwArr=Math.max(H+330+Dr+160*(logit(u)+logit(odds)),H+900);runArr=goAt+Dr;
+   hint(jump+'!');run.classList.add('go');
   }
   function frame(now){
    if(over)return;
    if(state==='set'&&now>=H){
     const [px,py]=pos('mgP');
-    if(pickCycle){pim.className='mg-p po';const a=q('mgPath').querySelector('.mg-bag.a').getBoundingClientRect(),s=q('mgStage').getBoundingClientRect();ballTo(px,py,a.left-s.left+a.width/2,a.top-s.top+a.height/2,380);hint('He throws over. Back safe');state='wait';setTimeout(()=>{q('mgTB').hidden=true;if(!over)setCycle()},reduce()?300:1200)}
-    else{state='deliver';pim.className='mg-p kick';const [hx,hy]=pos('mgPlate');ballTo(px,py,hx,hy,450)}
+    if(pickCycle){pim.className='mg-p po';bubble('Throw over!','r');const [ax,ay]=bagA();ballTo(px,py,ax,ay,380);hint('He threw over. Good thing you waited');state='wait';setTimeout(()=>{q('mgTB').hidden=true;if(!over)setCycle()},reduce()?300:1300)}
+    else{state='deliver';pim.className='mg-p kick';bubble('Pitching!','g');const [hx,hy]=pos('mgPlate');ballTo(px,py,hx,hy,450);jn.classList.remove('wait')}
    }
-   if(state==='deliver'&&now>H+1100){state='done';over=true;say(q,'Stayed put');hint('Too late to go. He holds at '+from);return finish({held:true})}
+   if(state==='deliver'){
+    const r=now-H;jn.style.left=(zw(Math.min(900,r))*100)+'%';
+    if(r>SW){state='done';over=true;say(q,'Stayed put');hint('Too late to go. He holds at '+from);q('mgJM').classList.add('hit-r');return finish({held:true})}
+   }
    if(state==='run'){
-    if(slideAt==null&&now>=goAt+Dr*.97)doSlide(now,true);
-    const p=slideAt==null?(now-goAt)/Dr:ps+(1-ps)*clamp((now-slideAt)/(runArr-slideAt),0,1);
-    setRun(LEAD+(1-LEAD)*clamp(p,0,1));
+    const p=clamp((now-goAt)/Dr,0,1);setRun(LEAD+(1-LEAD)*p);if(p>.82)run.classList.add('slide');
     const tStart=Math.max(H+450,throwArr-520);
     if(now>=tStart&&!q('mgTB').dataset.thrown){q('mgTB').dataset.thrown='1';const [hx,hy]=pos('mgPlate'),[bx,by]=pos('mgBagB');ballTo(hx,hy,bx,by,throwArr-now)}
-    if(slideAt!=null&&now>=Math.max(runArr,throwArr)){
-     state='done';over=true;const ok=runArr<throwArr;run.classList.add(ok?'safe':'out');say(q,ok?'SAFE!':'OUT!',ok?'good':'bad');hint(`${jump} · ${slide}`);
-     return finish({ok,jump,slide});
+    if(now>=Math.max(runArr,throwArr)){
+     state='done';over=true;const ok=runArr<throwArr;run.classList.add(ok?'safe':'out');say(q,ok?'SAFE!':'OUT!',ok?'good':'bad');hint(jump+(ok?'. He beat the throw':'. The throw beat him'));
+     return finish({ok,jump});
     }
    }
    raf=requestAnimationFrame(frame);
   }
-  function finish(r){cancelAnimationFrame(raf);setTimeout(()=>{doneBtn(q).onclick=()=>close(el,res,r)},reduce()?0:600)}
+  function finish(r){cancelAnimationFrame(raf);setTimeout(()=>{doneBtn(q).onclick=()=>close(el,res,r)},reduce()?0:700)}
   const tap=()=>{
-   const now=performance.now();if(over)return;
-   if(state==='set'){if(!pickCycle&&H-now<=220)go(now);else picked();return}
+   const now=performance.now();if(over||state==='intro')return;
+   if(state==='set'||state==='wait')return picked();
    if(state==='deliver'&&goAt==null)return go(now);
-   if(state==='run')doSlide(now,false);
   };
-  q('mgStage').addEventListener('pointerdown',e=>{if(e.button>0)return;tap()});
+  q('mgStage').addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('.mg-howto'))return;tap()});
   el.addEventListener('keydown',e=>{if(e.target.closest('button'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();tap()}});
-  q('mgCtl').innerHTML=`<button type="button" class="btn primary mg-go mg-stgo" id="mgGo">Go</button>${simBtn({allowSim:o.allowSim,simLbl:'Sim the steal'})}`;
   q('mgGo').addEventListener('pointerdown',e=>{e.preventDefault();tap()});
   if(q('mgSim'))q('mgSim').onclick=()=>{over=true;cancelAnimationFrame(raf);close(el,res,{sim:true})};
-  el.tabIndex=-1;el.focus({preventScroll:true});
-  setTimeout(()=>{setCycle();raf=requestAnimationFrame(frame)},reduce()?0:400);
+  el.tabIndex=-1;el.focus({preventScroll:true});setRun(LEAD);jn.style.left=(WZ*50)+'%';
+  howTo(q('mgStage'),'steal','Steal',`Wait for <b>PITCHING!</b> over the pitcher, then tap <b>GO</b> right away. The needle shows your jump. Go while he's still set and he picks you off.`).then(()=>{setCycle();raf=requestAnimationFrame(frame)});
  })}
 
  // ---------- Home Run Derby ----------
@@ -621,5 +644,7 @@
   el.tabIndex=-1;el.focus({preventScroll:true});count();requestAnimationFrame(placePci);setTimeout(next,reduce()?0:500);
  })}
 
- window.vrMini={bat,pitch,bunt,steal,derby,arsenal};
+ // Debug only (?vrdebug): run a defense play on its own.
+ const defTest=(kind,f,r,P)=>{const {el,q}=shell({kind:'mg-pitching',kicker:'Test',title:'Defense',pitcher:P,batter:r});return (kind==='of'?catchGame(q,f,true):throwGame(q,f,r)).then(x=>{el.remove();return x})};
+ window.vrMini={bat,pitch,bunt,steal,derby,arsenal,...(location.search.includes('vrdebug')?{defTest}:{})};
 })();

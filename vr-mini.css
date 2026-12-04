@@ -275,3 +275,50 @@
 .mg-if .mg-ifld {top:50%;left:32%;transform:translate(-50%,-80%)}
 .mg-if .mg-dsay {top:4%;bottom:auto}
 .mg-if .mg-tmeter {top:15%;bottom:auto}
+
+/* ---------- Dec 3 late: one timed tap per play, how-to cards ---------- */
+/* How-to card over the field: full the first two times (Got it), then a quick flash. */
+.mg-howto{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(11,25,36,.62);cursor:default}
+.mg-howto.brief{background:none;pointer-events:none;align-items:flex-start;padding-top:12%}
+.mg-howto-box{display:flex;flex-direction:column;gap:8px;width:min(100%,330px);padding:14px 16px;background:#f4eedc;color:#14233a;border:3px solid #14233a;border-left:6px solid #efc363;box-shadow:4px 4px 0 rgba(0,0,0,.45);animation:mgPop .22s steps(3) both}
+.mg-howto-box b{font:800 13px/1 var(--f-data);letter-spacing:.14em;text-transform:uppercase;color:#7a5a12}
+.mg-howto-box p{margin:0;font:600 16px/1.35 "Barlow",sans-serif}
+.mg-howto-box p b{font:800 16px/1 "Barlow",sans-serif;letter-spacing:0;text-transform:none;color:#14233a}
+.mg-howto-box .mg-go{margin-top:4px}
+.mg-howto.brief .mg-howto-box{padding:9px 12px}
+.mg-howto.brief .mg-howto-box p{font-size:14px}
+/* Sweep meters: zones placed left to right, labels inside, the needle crosses once. */
+.mg-sweep{height:30px;background:#c4402c}
+.mg-sweep .mz{transform:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mg-sweep .mz em{font:800 11px/1 var(--f-data);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#14233a;white-space:nowrap}
+.mg-sweep .mz.r{background:#c4402c}.mg-sweep .mz.r em{color:#fff}
+.mg-sweep .mz.o{background:#e8873a}
+.mg-sweep .mz.y{background:var(--gold,#ffcb05)}
+.mg-sweep .mz.g{background:#3fbf6f;box-shadow:inset 2px 0 0 #0b1b33,inset -2px 0 0 #0b1b33}
+.mg-sweep .mz.w{background:#526876}.mg-sweep .mz.w em{color:#f4eedc}
+.mg-sweep i{transition:none}
+.mg-sweep i.wait{animation:mgWait .9s steps(2) infinite}
+@keyframes mgWait{50%{opacity:.35}}
+/* Defense: the action bar along the bottom of the field. */
+.mg-dbar{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;display:flex;flex-direction:column;gap:8px;padding:8px;background:rgba(16,36,50,.88);border:1px solid #90a5a5;border-left:3px solid #efc363}
+.mg-dbar .mg-meter{margin:6px 2px 2px}
+.mg-dact{min-height:54px!important;font-size:22px!important;letter-spacing:.06em;text-transform:uppercase}
+.mg-def .mg-dsay{top:10px;bottom:auto}
+.mg-if .mg-dsay{top:4%}
+.mg-if .mg-tmeter{display:none}
+.mg-shadow{position:absolute;left:0;top:0;z-index:1;width:46px;height:18px;border-radius:50%;background:rgba(10,25,20,.45);box-shadow:0 0 0 2px rgba(255,240,190,.55);pointer-events:none}
+.mg-fball{position:absolute;left:0;top:0;z-index:3;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #0b1b33;pointer-events:none}
+.mg-of .mg-fld img{width:min(20vw,80px)}
+.mg-fld.dive img{transition:transform .12s steps(2)}
+.mg-def.got .mg-dbar{border-left-color:#3fbf6f}.mg-def.miss .mg-dbar{border-left-color:#c4402c}
+/* Steal: a bubble over the pitcher says what he's doing. */
+.mg-bub{position:absolute;bottom:100%;left:50%;z-index:5;transform:translate(-50%,-4px);padding:4px 8px;background:#f4eedc;color:#14233a;border:2px solid #14233a;font:800 13px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;box-shadow:2px 2px 0 rgba(0,0,0,.45)}
+.mg-bub::after{content:"";position:absolute;left:50%;top:100%;width:8px;height:8px;margin:-3px 0 0 -4px;background:inherit;border-right:2px solid #14233a;border-bottom:2px solid #14233a;transform:rotate(45deg)}
+.mg-bub.g{background:#3fbf6f;color:#fff;text-shadow:1px 1px 0 #14233a;animation:mgBubPop .2s steps(3) both}
+.mg-bub.r{background:#c4402c;color:#fff;animation:mgBubPop .2s steps(3) both}
+@keyframes mgBubPop{from{opacity:0;transform:translate(-50%,-4px) scale(.7)}to{opacity:1;transform:translate(-50%,-4px)}}
+.mg-steal .mg-ctl .mg-sweep{margin:2px 2px 4px}
+/* The message lives in the action bar; the throw's bar sits up top so home plate and the runner stay in view. */
+.mg-dbar .mg-dsay{position:static;transform:none;width:auto;max-width:none;margin:0;padding:0;background:none;border:0;box-shadow:none;color:#fff1ca;font:800 15px/1.2 "Barlow",sans-serif;text-align:left;white-space:normal}
+.mg-def.got .mg-dbar .mg-dsay{background:none;color:#7fe0a0;text-shadow:none}.mg-def.miss .mg-dbar .mg-dsay{background:none;color:#ff9a86}
+.mg-if .mg-dbar{top:8px;bottom:auto}
