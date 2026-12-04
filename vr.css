@@ -1617,3 +1617,4 @@ button.vr-mini{cursor:pointer}
 @keyframes vrPcsBlink{0%{background:#f7a6c7}50%{background:#f4eedc}}
 @keyframes vrPcsHop{0%,100%{transform:none}50%{transform:translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){.vr-pcs *{animation:none!important;transition:none!important}}
+.vr-trimlist .vr-eclaim{white-space:nowrap}

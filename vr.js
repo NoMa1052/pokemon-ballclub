@@ -790,7 +790,7 @@ window.vrRendering=false;
    const m=x.m,coins=QUICK[tierOf(m)],bn=bench().filter(y=>y.id!==m.id),sub=x.slot&&bn.length?bn.reduce((a,y)=>posOvr(y,x.slot)>posOvr(a,x.slot)?y:a):null;
    const box=$('vrCMoreIn');
    box.innerHTML=`<div class="vr-cconfirm" role="alertdialog" aria-label="Release ${esc(m.name)}"><p>Release <b>${esc(m.name)}</b>? You get <b>${coins} coins</b>${sub?`, and ${esc(sub.name)} takes ${parkLbl(x.slot)}`:''}. This can't be undone.</p>
-    <div><button type="button" class="vr-ono" id="vrCRelNo">Keep ${esc(m.name)}</button><button type="button" class="vr-oyes vr-cdanger" id="vrCRelYes">Release · +${coins}</button></div></div>`;
+    <div><button type="button" class="vr-ono" id="vrCRelNo">Keep ${esc(m.name)}</button><button type="button" class="vr-oyes vr-cdanger" id="vrCRelYes">Release · +${coins} coins</button></div></div>`;
    $('vrCRelNo').onclick=()=>{box.innerHTML=relBtn(x);wireRelease(x,done);$('vrCRelease')?.focus({preventScroll:true})};
    $('vrCRelYes').onclick=()=>{if(!releaseCard(m.id))return;save();done()};
    $('vrCRelNo').focus({preventScroll:true});fitPop();
@@ -1208,7 +1208,7 @@ window.vrRendering=false;
   const b=bench().slice().sort((x,y)=>x.ovr-y.ovr),k=overBy(),nw=new Set(S.nw||[]);
   return frame({cls:'vr-trim',back:'home',title:'Bench',right:`<span class="${k?'vr-over':''}">${b.length} / ${BENCH_MAX}</span>`,
    body:`<p class="vr-gsay vr-ksaid"><strong>${k?`Release ${k} to play your next game.`:'Your bench is set.'}</strong><span>${k?'Lowest rated first. New ones are marked.':'Open more packs or go play.'}</span></p>
-    <section class="vr-emiss vr-trimbox"><ol class="vr-emlist vr-trimlist">${b.map(m=>`<li><span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><span class="vr-ejob"><b>${esc(m.name)}${nw.has(m.id)?' <i class="vr-new">New</i>':''}</b><small>Best ${m.hspot} · ${m.ovr}</small></span><button type="button" class="vr-eclaim" data-trim="${m.id}"${k?'':' disabled'}>Release · +${QUICK[tierOf(m)]}</button></li>`).join('')}</ol></section>`});
+    <section class="vr-emiss vr-trimbox"><ol class="vr-emlist vr-trimlist">${b.map(m=>`<li><span class="vr-csp"><img data-fit="circ" crossorigin="anonymous" src="${SPRITE_URL(m.num,m.shiny)}" alt=""></span><span class="vr-ejob"><b>${esc(m.name)}${nw.has(m.id)?' <i class="vr-new">New</i>':''}</b><small>Best ${m.hspot} · ${m.ovr}</small></span><button type="button" class="vr-eclaim" data-trim="${m.id}"${k?'':' disabled'}>Release · +${QUICK[tierOf(m)]} coins</button></li>`).join('')}</ol></section>`});
  }
  function optionsHTML(){
   return frame({cls:'vr-op',back:'home',title:'Options',body:`
