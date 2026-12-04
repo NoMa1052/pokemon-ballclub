@@ -1788,26 +1788,7 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   .ph-btns{display:flex;flex-wrap:wrap;gap:8px}
   .ph-cta{min-height:44px;padding:0 16px;background:#ffcb05;border:2px solid #14233a;border-radius:3px;color:#14233a;font:700 15px/1 var(--f-data);letter-spacing:.06em;text-transform:uppercase;box-shadow:3px 3px 0 #050d1a}
   .ph-cta.alt{background:#f4eedc}
-  /* Home: the pack, centered, with the pick count above it. */
-  .ph-home{min-height:100%;justify-content:center;align-items:center;gap:12px;text-align:center}
-  .ph-head{display:flex;flex-direction:column;align-items:center;gap:6px}
-  .ph-head small{font:600 12px/1 var(--f-data);letter-spacing:.16em;text-transform:uppercase;color:#a3b2c8}
-  .ph-big{font:700 36px/1 var(--f-data);letter-spacing:.04em;text-transform:uppercase;color:#f4eedc}
-  .ph-big em{font-style:normal;font-size:20px;color:#a3b2c8}
-  .ph-bar{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;width:min(280px,78%)}
-  .ph-bar i{height:6px;background:rgba(244,238,220,.16)}
-  .ph-bar i.on{background:#ffcb05}
-  .ph-packwrap{display:flex;justify-content:center;padding:6px 0 2px;animation:phBob 3.2s ease-in-out infinite}
-  .ph-packwrap:has(.dragging,.rip-complete){animation:none}
-  @keyframes phBob{50%{transform:translateY(-6px)}}
-  .packhome .ph-pack.pack{position:relative;display:block;margin:0 auto;padding:0;border:0;background:none;width:min(232px,58vw,calc((100dvh - var(--gb-h) - 330px) * .54))!important;aspect-ratio:922/1706!important;touch-action:none!important;cursor:pointer;filter:drop-shadow(6px 8px 0 rgba(5,13,26,.55))!important}
-  .ph-pack.pack:is(.dragging,.rip-complete){animation:none!important;transform:none!important;rotate:none!important;transition:none!important}
-  .ph-pk{display:block;width:100%;height:100%;object-fit:contain}
-  .ph-pk.torn{clip-path:polygon(0 12.8%,100% 12.8%,100% 100%,0 100%);opacity:.75}
-  .ph-cue{margin:0;max-width:300px;font:500 15px/1.35 "Barlow",sans-serif;color:#c7d2e3}
-  .ph-home .ph-btns{justify-content:center}
   #newHint{display:none!important}
-  @media (prefers-reduced-motion:reduce){.ph-packwrap{animation:none}}
   .ph-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:#14233a;border:2px solid rgba(244,238,220,.45);border-radius:4px;color:#f4eedc;text-align:left}
   .ph-row.due{border-color:#ffcb05}
   .ph-row span{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
