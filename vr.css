@@ -1578,3 +1578,6 @@ button.vr-mini{cursor:pointer}
 .gv-banner.big{font-size:42px}
 /* The victory lap runner trots a touch slower than a base runner. */
 .gv-pl.run.lap{z-index:3}
+/* Home: an unfinished gym series. */
+.vr-hlive p span{display:flex;flex-direction:column;gap:2px}
+.vr-hlive p small{font:600 12px/1.2 "Barlow",sans-serif;opacity:.85}

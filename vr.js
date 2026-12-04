@@ -675,12 +675,13 @@ window.vrRendering=false;
   const item=(v,name,sub,note)=>`<button type="button" data-go="${v}"><b>${name}</b><small>${sub}</small>${note?`<i class="vr-hnote">${note}</i>`:''}</button>`;
   const gym=g?`<button type="button" class="vr-hgym" data-gym="${g.n}">
     <span class="vr-hgym-in"><small>Gym ${g.n} / 8</small><b>${g.town} Gym</b><span>${esc(g.leader)} · ${types(g)}</span>
-     <span class="vr-hrew">${COIN}${fmt(g.coins)}${g.item?`<em>+</em>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):''}${ITEM_NAME[g.item]}`:''}</span><span class="vr-hgo">${routeClear(g)?`Challenge · ${COIN}${gymFee(g)}`:`Route ${routeBeat(g.n).length} / 3`}</span></span>
+     <span class="vr-hrew">${COIN}${fmt(g.coins)}${g.item?`<em>+</em>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):''}${ITEM_NAME[g.item]}`:''}</span><span class="vr-hgo">${liveGym()?.n===g.n?`Resume · ${liveTxt(liveGym())}`:routeClear(g)?`Challenge · ${COIN}${gymFee(g)}`:`Route ${routeBeat(g.n).length} / 3`}</span></span>
     ${arenaHTML(g)}</button>`
    :`<section class="vr-hgym vr-hchamp"><span class="vr-hgym-in"><small>Champion</small><b>All 8 badges</b><span>Rematch any gym for coins.</span></span></section>`;
   return `<div class="vr-home${ui.psel?' picking':''}">${navHTML()}
    <div class="vr-hscene"><div class="vr-hstage"><div class="vr-fbg" aria-hidden="true"></div>${L.field}</div></div>
    <section class="vr-hpanel" aria-label="Your lineup">${L.hint?`<div class="vr-hhint" role="status"><p>${L.hint}</p><button type="button" id="vrMoveCancel">Cancel</button></div>`:[
+     liveGym()?`<div class="vr-hhint vr-htm vr-hlive"><p><span><b>Unfinished series vs ${esc(GYMS[liveGym().n-1].leader)}</b><small>${liveTxt(liveGym())} · fee already paid</small></span></p><button type="button" id="vrResume"${lineupFnt().length?' disabled':''}>Resume</button></div>`:'',
      S.spoil?`<div class="vr-hhint vr-htm vr-hspoil"><p><b>Take one of ${esc(GYMS[S.spoil.n-1].leader)}'s Pokémon</b></p><button type="button" data-go="spoil">Pick</button></div>`:'',
      healCost()?`<div class="vr-hhint vr-hcenter"><p><i class="vr-pcic" aria-hidden="true"></i><span><b>Pokémon Center${lineupFnt().length?` · ${lineupFnt().length} fainted`:''}</b><small>Full HP in ${healHours()}h on its own</small></span></p><button type="button" id="vrHeal"${S.coins>=healCost()?'':' disabled'}>Heal ${COIN}${healCost()}</button></div>`:'',
      tms?`<div class="vr-hhint vr-htm"><p><i class="vr-pltm">TM</i><b>${tms===1?`${esc(tmReady()[0].name)} has a TM ready`:`${tms} players have a TM ready`}</b></p><button type="button" data-tm="${root(tmReady()[0].num)}">Learn</button></div>`:''].join('')}
@@ -1057,8 +1058,8 @@ window.vrRendering=false;
      <button type="button" class="vr-fbest" data-go="club">Set batting order</button></section>
     <section class="vr-grew" aria-label="${won?'Rematch reward':'First win rewards'}"><h3>${won?'Rematch reward':'First win'}</h3><div><span>${COIN}<b>${fmt(coins)}</b></span>${!won&&g.item?`<span>${ITEM_ICON[g.item]?itemImg(ITEM_ICON[g.item]):`<img class="pk" src="${PACK_ART(S.region)}" alt="">`}<b>${ITEM_NAME[g.item]}</b></span>`:''}${won?'':`<span>${badgeSVG(g)}<b>${g.badge} Badge</b></span>`}</div></section>
     ${routeHTML(g)}
-    <div class="vr-gbtns"><button type="button" class="vr-oyes" id="vrPlay"${ok&&clear&&S.coins>=fee&&!fntN?'':' disabled'}>${fntN?'Heal your club first':!clear?'Beat the 3 trainers first':S.coins<fee?`Need ${COIN}${fee} to challenge`:`Challenge · ${COIN}${fee}`}</button><button type="button" class="vr-ono" data-go="home">Edit lineup</button></div>
-    <p class="vr-gfee">${clear?`The fee is ${fee} coins. Lose the series and it's gone.`:''}</p>
+    <div class="vr-gbtns">${(()=>{const lv=liveGym(),mine=lv&&lv.n===g.n,other=lv&&lv.n!==g.n;return `<button type="button" class="vr-oyes" id="vrPlay"${ok&&clear&&(mine||!other&&S.coins>=fee)&&!fntN?'':' disabled'}>${fntN?'Heal your club first':!clear?'Beat the 3 trainers first':mine?`Resume series · ${liveTxt(lv)}`:other?`Finish your ${esc(GYMS[lv.n-1].leader)} series first`:S.coins<fee?`Need ${COIN}${fee} to challenge`:`Challenge · ${COIN}${fee}`}</button>`})()}<button type="button" class="vr-ono" data-go="home">Edit lineup</button></div>
+    <p class="vr-gfee">${liveGym()?.n===g.n?'Fee already paid. Games you finished still count.':clear?`The fee is ${fee} coins. Lose the series and it's gone.`:''}</p>
    </div></div>`;
  }
  function badgeSVG(g){
@@ -1413,12 +1414,19 @@ window.vrRendering=false;
  }
 
  // ---------- games ----------
+ // A gym series is saved as it goes (S.live): the fee is paid once, and a refresh or Leave picks it back up from the
+ // last finished game instead of losing the series and the fee.
+ const liveGym=()=>S.live?.kind==='gym'?S.live:null;
+ const liveTxt=l=>{const w=l.st?.w||0,lo=l.st?.l||0;return !w&&!lo?'Game 1 next':w>lo?`You lead ${w}–${lo}`:w<lo?`You trail ${w}–${lo}`:`Tied ${w}–${lo}`};
  function playGym(g){
-  const me=gameSlots(),fee=gymFee(g);if(!full(me)||!routeClear(g)||S.coins<fee||lineupFnt().length)return;S.coins-=fee;save();
-  window.playGymSeries?.({team:g.leader,slots:gymClub(g),mySlots:me,device:'gym'+g.n},{bestOf:5,home:HOME5,clutch:true,park:`vr-gym-field-${g.n}.webp`,title:`${g.town} Gym · Best of 5`,onEnd:res=>finishSeries(g,res)});
+  const me=gameSlots(),fee=gymFee(g),lv=liveGym();if(!full(me)||!routeClear(g)||lineupFnt().length)return;
+  if(lv&&lv.n!==g.n)return;
+  if(!lv){if(S.coins<fee)return;S.coins-=fee;S.live={kind:'gym',n:g.n,fee,t:Date.now(),st:null};save()}
+  window.playGymSeries?.({team:g.leader,slots:gymClub(g),mySlots:me,device:'gym'+g.n},{bestOf:5,home:HOME5,clutch:true,park:`vr-gym-field-${g.n}.webp`,title:`${g.town} Gym · Best of 5`,resume:S.live?.st||null,
+   onGame:st=>{S=load()||S;if(S.live?.n===g.n){S.live.st=st;save()}},onEnd:res=>finishSeries(g,res)});
  }
  function finishSeries(g,res){
-  S=load()||S;
+  S=load()||S;S.live=null;
   const first=res.won&&!S.badges.includes(g.n),rec=S.record[g.n]||{w:0,l:0};
   rec[res.won?'w':'l']++;S.record[g.n]=rec;
   let coins=0,item=null;
@@ -1521,6 +1529,7 @@ window.vrRendering=false;
   on('vrCandy',()=>{ui.candy=null;go('candy')});
   on('vrUseCandy',useCandy);
   on('vrPlay',()=>playGym(GYMS[ui.gym-1]));
+  on('vrResume',()=>{const lv=liveGym();if(lv)playGym(GYMS[lv.n-1])});
   on('vrGymBack',()=>{ui.gymTeam=false;go('gyms')});
   on('vrGymTeam',()=>{ui.gymTeam=true;ui.gymCard=null;draw();page.scrollTop=0});
   on('vrGymTeamBack',()=>{ui.gymTeam=false;ui.gymCard=null;draw()});

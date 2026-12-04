@@ -38,7 +38,13 @@
   const them=rival.slots||Object.fromEntries(rival.roster.map((id,i)=>[FULL[i],BYID.get(id)]).filter(x=>x[1]));
   const mineSlots=rival.mySlots||(rival.myRoster?slotsOf(rival.myRoster):team());if(!mineSlots)return;
   S={rival,opts:opts||null,need:opts?.bestOf?Math.ceil(opts.bestOf/2):4,mine:Ballgame.club(mineSlots,'Your club'),theirs:Ballgame.club(them,rival.team),r:rngFrom((Math.random()*2**32)>>>0),no:0,w:0,l:0,results:[],game:null,fast:false,auto:false,asked:'',saved:false};
-  shell();pre();
+  // Picking a series back up after a refresh: games already played count, the interrupted game starts over.
+  const rs=opts?.resume;
+  if(rs){Object.assign(S,{no:rs.no||0,w:rs.w||0,l:rs.l||0,results:(rs.results||[]).slice(),box:rs.box||undefined,engaged:rs.engaged||{},clutch:rs.clutch||[]});
+   for(const b of S.mine.order)if(rs.ser?.[b.m.id])Object.assign(b.ser,rs.ser[b.m.id])}
+  shell();
+  if(S.w>=S.need||S.l>=S.need)return end();
+  pre();
  }
  function shell(){
   let el=$('series');
@@ -146,6 +152,8 @@
   while(!g.done){Ballgame.autoManage(g,0);Ballgame.autoManage(g,1);Ballgame.step(g)}
   const won=g.winner===S.side;won?S.w++:S.l++;
   S.results.push({won,me:g.score[S.side],opp:g.score[1-S.side]});
+  // Victory Road saves the series after every game, so a refresh doesn't lose it (or the fee).
+  const snap=()=>{try{S.opts?.onGame?.({no:S.no+1,w:S.w,l:S.l,results:S.results.slice(),box:S.box||null,engaged:S.engaged||{},clutch:S.clutch||[],ser:Object.fromEntries(S.mine.order.map(b=>[b.m.id,{...b.ser}]))})}catch(e){}};
   // Series box score, from your side: index 0 is your club, 1 is theirs.
   try{
    const sides=[S.side,1-S.side],sp=i=>{const p=g.pit[i].used[0];return [p.m?.id||0,p.g.outs,p.g.r,p.g.k]};
@@ -153,6 +161,7 @@
    S.box.g.push({s:sides.map(i=>g.score[i]),h:sides.map(i=>g.hits[i]),sp:sides.map(sp),ln:sides.map(i=>g.line[i].slice(0,15))});
    sides.forEach((i,k)=>g.pit[i].used.forEach((p,n)=>{const id=p.m?.id||0,t=S.box.pit[k][id]=S.box.pit[k][id]||[0,0,0,0,0,0];t[0]+=p.g.outs;t[1]+=p.g.h;t[2]+=p.g.r;t[3]+=p.g.bb;t[4]+=p.g.k;if(!n)t[5]++}));
   }catch(e){}
+  snap();
   if(!silent){if(S.vr&&$('gvBoard'))gvFinal();else post()}
  }
  // Victory Road: the game ends on the park. A FINAL banner stays up, the text box says who starred, and one gold
