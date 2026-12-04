@@ -69,7 +69,7 @@
    'The season plays out month by month, then October if you make it.',
    'Results show your record, grade, MVP, best pitcher and your <b>weak link</b>: the spot that cost you the most wins.',
    '<b>Post</b> puts your team on the leaderboard, and on your league for a weekly team. <b>Share image</b> makes a picture of your team to send. <b>Play again</b> starts a new draft.',
-   'Profile (Records on a computer) holds your best season, badge case, season log, rival record, the leaderboard and your account. The Pokédex shows every Pokémon you have caught, and Scouting rates every Pokémon at every spot.']))}
+   'Records holds the leaderboard and My Clubhouse: your best season, badge case, season log and rival record. Profile has your account. The Pokédex shows every Pokémon you have caught, and Scouting rates every Pokémon at every spot.']))}
   ${topic('League and weekly challenge',leaguePic()+list([
    'Tap <b>League</b> to start a league or join one with a 5-character code.',
    '<b>Weekly challenge</b>: everyone opens the same pack at each pick and gets one attempt.',

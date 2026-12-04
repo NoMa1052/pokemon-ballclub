@@ -1,6 +1,6 @@
 /* Victory Road: same night-park look as the draft. Navy panels, Oswald labels, gold accents, red buttons,
    the real field and pitching staff, and the green scoreboard. */
-.tabbar{grid-template-columns:repeat(5,1fr)!important}
+.tabbar{grid-template-columns:repeat(6,1fr)!important}
 .tabbar button span{white-space:nowrap}
 .vr-page{position:fixed;inset:0;z-index:64;overflow-y:auto;overscroll-behavior:contain;background-color:#0b1b33;background-image:radial-gradient(60% 30% at 8% -4%,rgba(255,236,170,.16),transparent 70%),radial-gradient(60% 30% at 92% -4%,rgba(255,236,170,.16),transparent 70%),linear-gradient(180deg,#10254a 0,#0b1b33 520px);color:var(--chalk);font-family:"Barlow",sans-serif}
 .vr-page[hidden]{display:none}
