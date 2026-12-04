@@ -107,7 +107,7 @@
   root.querySelectorAll('[data-ctile]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.ctile===tileOpen)));
   root.querySelectorAll('.c3-panel').forEach(p=>p.hidden=p.id!=='c3p-'+tileOpen);
   if(tileOpen)root.querySelector('#c3p-'+tileOpen)?.scrollIntoView({behavior:'smooth',block:'nearest'})});
- // o.profile (phones, in Records): no kicker, account button or Pokédex tile, since the Profile and Pokédex tabs carry those.
+ // o.profile (phones): no kicker, account button, Pokédex tile or heading; the Clubhouse page and the Pokédex tab carry those.
  window.clubhouseHTML=(o={profile:matchMedia('(max-width:999px)').matches})=>{
   try{Clubhouse.sweep()}catch(e){}
   const b=Clubhouse.read(),hist=b.history.filter(h=>h.board==='pack-16'),bd=b.boards['pack-16'];

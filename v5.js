@@ -10,40 +10,38 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
 })();
 
 /* Navigation (Dec 4, preview): two games, one frame. On phones a game switch sits at the top (Pack mode / Victory Road, ?).
-   Pack mode has a bottom bar: Home (the draft screen) · League · Scouting · Pokédex · Records · Profile, and each thing lives in one place.
+   Pack mode has a bottom bar: Home (the draft screen) · League · Scouting · Pokédex · Records · Clubhouse, and each thing lives in one place.
    Victory Road keeps its own strip, so the bottom bar steps aside there. Desktop keeps the header buttons. */
 (() => {
  const ic={dex:'<path fill-rule="evenodd" d="M5 2.5h11.500A2.500 2.500 0 0 1 19 5v14a2.500 2.500 0 0 1-2.500 2.500H5zM12 7a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm0 2a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zM7 16.500v1.500h9v-1.500z"/>',me:'<path d="M12 2.800a4.700 4.700 0 1 1 0 9.400 4.700 4.700 0 0 1 0-9.400zM3.500 21c.6-4.600 4-7.200 8.500-7.200s7.900 2.600 8.500 7.200z"/>',home:'<path d="M12 3.2 2.8 11h2.700v9.300h5V15h3v5.300h5V11h2.700z"/>',road:'<path d="M8.600 3h6.800L19 21H5z" opacity=".55"/><path d="M11.100 5.200h1.800v3.200h-1.800zM10.900 10.600h2.200v3.600h-2.200zM10.600 16.500h2.800V20h-2.800z"/>',draft:'<rect x="4.5" y="5" width="10" height="14" rx="1.6" transform="rotate(-10 9.5 12)" opacity=".55"/><rect x="9.5" y="4.5" width="10" height="14.5" rx="1.6" transform="rotate(8 14.5 12)"/>',league:'<path d="M5 2.5a1 1 0 0 1 1 1V4l14 4.6a.6.6 0 0 1 0 1.1L6 14.5V21a1 1 0 1 1-2 0V3.500a1 1 0 0 1 1-1z"/>',records:'<path d="M7 3h10v2h3v3a4 4 0 0 1-3.6 4A5 5 0 0 1 13 14.900V17h2.500a1.500 1.500 0 0 1 1.500 1.500V21H7v-2.500A1.500 1.500 0 0 1 8.500 17H11v-2.100A5 5 0 0 1 7.600 12 4 4 0 0 1 4 8V5h3zm0 4H6v1a2 2 0 0 0 1 1.700zm10 0v2.700A2 2 0 0 0 18 8V7z"/>',scout:'<path d="M9 2.500h6a1 1 0 0 1 1 1V4h1.500A1.500 1.500 0 0 1 19 5.500v14a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19.500v-14A1.500 1.500 0 0 1 6.500 4H8v-.500a1 1 0 0 1 1-1zM8 9.250v1.500h8v-1.500zm0 3.500v1.500h8v-1.500zm0 3.500v1.500h5v-1.500z" fill-rule="evenodd"/>',help:'<path fill-rule="evenodd" d="M12 2.500a9.500 9.500 0 1 1 0 19 9.500 9.500 0 0 1 0-19zM6.300 5.900a7.600 7.600 0 0 1 0 12.200l.900 1a9 9 0 0 0 0-14.200zm11.400 0-.900-1a9 9 0 0 0 0 14.200l.900-1a7.600 7.600 0 0 1 0-12.200z"/>'};
- const tabs=[['home','Home'],['league','League'],['scout','Scouting'],['dex','Pokédex'],['records','Records'],['me','Profile']];
+ const tabs=[['home','Home'],['league','League'],['scout','Scouting'],['dex','Pokédex'],['records','Records'],['me','Clubhouse']];
  const nav=document.createElement('nav');nav.className='tabbar';nav.id='tabbar';nav.setAttribute('aria-label','Pack mode');
  nav.innerHTML=tabs.map(([k,l])=>`<button type="button" data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg><span>${l}</span></button>`).join('');
  document.body.appendChild(nav);
  const gb=document.createElement('div');gb.className='gamebar';gb.id='gameBar';
  gb.innerHTML=`<div class="gb-sw" role="group" aria-label="Game"><button type="button" data-game="pack">Pack mode</button><button type="button" data-game="road">Victory Road</button></div><button type="button" class="gb-help" id="gbHelp" aria-label="How to play">?</button>`;
  document.body.appendChild(gb);
- const pp=document.createElement('div');pp.className='packhome packpage';pp.id='profilePage';pp.setAttribute('role','region');pp.setAttribute('aria-label','Profile');pp.hidden=true;
+ const pp=document.createElement('div');pp.className='packhome packpage';pp.id='profilePage';pp.setAttribute('role','region');pp.setAttribute('aria-label','Clubhouse');pp.hidden=true;
  document.body.appendChild(pp);
  const closeSheets=()=>{document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.querySelector('.sheet-top .btn')?.click()});document.getElementById('scClose')?.click();document.getElementById('dexClose')?.click();const lg=document.getElementById('lg');if(lg&&!lg.hidden)document.getElementById('lgClose')?.click()};
  const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- // Profile: who you are and your account (Records holds the Clubhouse and the leaderboard).
+ // Clubhouse (Dec 4): My Clubhouse and Profile in one page. Your card and records, then your account. Records is the leaderboard.
  function profileHTML(){
   const A=window.Account,u=A?.user;
+  let club='';try{club=window.clubhouseHTML?.({profile:true})||''}catch(e){}
   const r=(lab,val,act)=>`<div class="pf-r"><span><small>${lab}</small><b>${val}</b></span>${act?`<button type="button" class="pf-chg" ${act}>Change</button>`:''}</div>`;
-  const av=A?.avatar?.(),mon=BYID.get(av||(typeof favoriteMon==='function'?favoriteMon():null)||25);
-  const c1=TYPE_COLORS[mon?.types?.[0]]||'#5f7fb6',c2=TYPE_COLORS[mon?.types?.[1]]||c1;
-  const me=`<section class="pf-me" style="--c1:${c1};--c2:${c2}">${u?`<button type="button" class="pf-av" data-acct="pic" aria-label="Change profile Pokémon">`:'<span class="pf-av">'}${mon?`<img src="${ART_URL(mon.num,false)}" alt="" onerror="this.onerror=null;this.src='${SPRITE_URL(mon.num,false)}'">`:''}${u?'<i>Edit</i></button>':'</span>'}<b>${escH(u?.name||'Your club')}</b><small>${u?'Signed in':'Not signed in'}</small></section>`;
   let acct;
-  if(u){const sy=A.synced?.()||{devices:1,leagues:0};
+  if(u){const sy=A.synced?.()||{devices:1,leagues:0},av=A.avatar?.(),mon=BYID.get(av||(typeof favoriteMon==='function'?favoriteMon():null)||25);
    acct=r('Screen name',escH(u.name||'Not set'),'data-acct="name"')+r('Profile Pokémon',`${escH(mon?.name||'None')}${av?'':' <em>most drafted</em>'}`,'data-acct="pic"')+r('Password','••••••••','data-acct="pass"')
     +r('Synced',`${sy.devices} device${sy.devices===1?'':'s'} · ${sy.leagues} league${sy.leagues===1?'':'s'}`)+`<button type="button" class="pf-out" data-acct="out">Sign out</button><p class="pf-fine">Signed in as ${escH(u.email||u.name||'')}</p>`}
   else acct=`<p class="pf-sub">Keep your seasons, badges, Pokédex and leagues on every device.</p><div class="ph-btns"><button type="button" class="ph-cta" data-acct="open">Sign in</button><button type="button" class="ph-cta alt" data-acct="up">Create an account</button></div>`;
-  return `<div class="ph-in pf-in"><h1 class="pf-h">Profile</h1>${me}<section class="pf-acct" aria-labelledby="pfAcctH"><h2 id="pfAcctH">Account</h2>${acct}</section></div>`;
+  return `<div class="ph-in pf-in"><h1 class="pf-h">Clubhouse</h1>${club}<section class="pf-acct" aria-labelledby="pfAcctH"><h2 id="pfAcctH">Account</h2>${acct}</section></div>`;
  }
- // Home is the draft screen itself; Profile is the one page that sits over it.
+ // Home is the draft screen itself; the Clubhouse is the one page that sits over it.
  let view=sessionStorage.getItem('pbc-pview')==='me'?'me':'draft';
  const setView=v=>{view=v;try{sessionStorage.setItem('pbc-pview',v)}catch(e){}sync()};
  function showProfile(){window.closeVR?.();closeSheets();pp.innerHTML=profileHTML();setView('me');pp.scrollTop=0}
- // Records: the original sheet (Leaderboard | My Clubhouse), opened as a page.
+ // Records: the leaderboard (the Clubhouse has its own tab on phones), opened as a page.
  function showRecords(){window.closeVR?.();closeSheets();if(view==='me')setView('draft');document.getElementById('lbBtn').click()}
  function showDraft(){window.closeVR?.();closeSheets();setView('draft');scrollTo({top:0})}
  const go={home:showDraft,league:()=>{window.closeVR?.();closeSheets();document.getElementById('lgBtn').click()},scout:()=>{window.closeVR?.();closeSheets();openScout()},dex:()=>{window.closeVR?.();closeSheets();openDex()},records:showRecords,me:showProfile};
@@ -64,7 +62,8 @@ if(mode!=='pack'||run.size!==16)setMode('pack');
  document.addEventListener('ballclub-signed-in',sync);
  // Leaving the draft by any other route (a sheet's Draft links, the season ending) keeps the view honest.
  window.packHome=showDraft;window.packDraft=showDraft;window.packProfile=showProfile;
- // Account changes (sign in, new name or picture) redraw the profile.
+ // Account changes (sign in, new name or picture) and synced records redraw the Clubhouse.
+ document.addEventListener('pbc-vr-synced',()=>{if(view==='me'&&!document.getElementById('acct'))pp.innerHTML=profileHTML()});
  document.addEventListener('ballclub-signed-in',()=>{if(view==='me')pp.innerHTML=profileHTML()});
  new MutationObserver(()=>{if(view==='me'&&!document.getElementById('acct')&&pp.dataset.stale){delete pp.dataset.stale;pp.innerHTML=profileHTML()}}).observe(document.body,{childList:true});
  document.addEventListener('click',e=>{if(e.target.closest?.('#acct'))pp.dataset.stale='1'},true);
