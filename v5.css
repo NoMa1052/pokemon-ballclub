@@ -1778,7 +1778,7 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   html{padding-top:0!important}
   body{padding-top:calc(var(--gb-h) + 4px)!important}
   body:has(.reveal) .gamebar,body:has(#series) .gamebar,body:has(.mg) .gamebar,body:has(.sheet:not([hidden]):not(#lb)) .gamebar{display:none}
-  .tabbar{grid-template-columns:repeat(4,1fr)!important}
+  .tabbar{grid-template-columns:repeat(5,1fr)!important}
   .packhome{position:fixed;left:0;right:0;top:var(--gb-h);bottom:calc(63px + env(safe-area-inset-bottom,0px));z-index:26;display:block;overflow-y:auto;overscroll-behavior:contain;background:#0e1f3d}
   .packhome[hidden]{display:none}
   body.ph-on{overflow:hidden}
@@ -1822,11 +1822,7 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   .pf-acct .ph-btns{padding:0 14px 14px}
   .pf-in .c3-tiles .series-board{grid-column:1/-1}
   .pf-in .c3{display:flex;flex-direction:column;gap:12px}
-  body:not(.vr-on) #scout .bg-top{display:none!important}
 }
-.sc-view{display:grid;grid-template-columns:1fr 1fr;margin:2px 0 4px;border:2px solid rgba(244,238,220,.8);border-radius:4px;overflow:hidden;background:none;padding:0}
-.sc-view button{min-height:42px;border:0;border-radius:0!important;background:#14233a;color:#c7d2e3;font:600 14px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase}
-.sc-view button[aria-selected=true]{background:#ffcb05;color:#14233a}
 .sc-pane[hidden]{display:none!important}
 .sc-got{display:grid;grid-template-columns:repeat(3,1fr)}
 .sc-ball{display:inline-block;width:12px;height:12px;margin-left:6px;vertical-align:0;border-radius:50%;background:linear-gradient(#e3350d 0 45%,#14233a 45% 55%,#f4eedc 55%);border:1.5px solid #14233a;box-sizing:border-box}

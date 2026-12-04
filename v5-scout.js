@@ -5,19 +5,17 @@
  const ALL=[...BASE,...LEGENDS],tier=v=>v>=90?'hi':v>=80?'md':v<60?'lo':'';
  const best=m=>SPOTS.reduce((a,s)=>posOvr(m,s)>posOvr(m,a)?s:a,SPOTS[0]);
  let sortBy='best',asc=false,q='',pool='base',group='field',got='all';
- // One page, two views: the Pokédex (what you've caught) and Scouting (every Pokémon's rating at every spot). Remembered per visit.
- let view=(()=>{try{return sessionStorage.getItem('pbc-scview')||'dex'}catch(e){return 'dex'}})();
  // Pokédex (Dec 4): caught Pokémon come from the collection (pbc5-dex); the list marks them and can filter by them.
  const caught=()=>{try{return new Set(JSON.parse(localStorage.getItem('pbc5-dex')||'null')?.nums||[])}catch(e){return new Set()}};
  function close(){$('scout')?.remove();document.documentElement.classList.remove('lg-lock')}
- window.openScout=function(){
+ // Two tabs share this sheet: 'dex' is the Pokédex (what you've caught), 'scout' rates every Pokémon at every spot.
+ window.openScout=function(view='scout'){
   $('scout')?.remove();
   document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.hidden=true});
-  const el=document.createElement('div');el.id='scout';el.className='bg scout';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Pokédex');
-  el.innerHTML=`<div class="bg-in"><header class="bg-top"><span>Pokédex</span><button type="button" class="btn" id="scClose">Close</button></header>
-   <div class="seg sc-view" role="tablist" aria-label="Pokédex or scouting"><button type="button" role="tab" data-view="dex" aria-controls="scPaneDex">Pokédex</button><button type="button" role="tab" data-view="scout" aria-controls="scPaneScout">Scouting</button></div>
-   <div class="sc-pane sc-dex" id="scPaneDex" role="tabpanel">${(window.collectionHTML?.()||'').replace('<details ','<details open ')}</div>
-   <div class="sc-pane" id="scPaneScout" role="tabpanel">
+  const el=document.createElement('div');el.id='scout';el.className='bg scout';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.dataset.view=view;el.setAttribute('aria-label',view==='dex'?'Pokédex':'Scouting');
+  el.innerHTML=`<div class="bg-in"><header class="bg-top"><span>${view==='dex'?'Pokédex':'Scouting'}</span><button type="button" class="btn" id="scClose">Close</button></header>
+   <div class="sc-pane sc-dex" id="scPaneDex"${view==='dex'?'':' hidden'}>${(window.collectionHTML?.()||'').replace('<details ','<details open ')}</div>
+   <div class="sc-pane" id="scPaneScout"${view==='scout'?'':' hidden'}>
    <div class="sc-bar"><input id="scQ" type="search" autocomplete="off" placeholder="Find a Pokémon" aria-label="Find a Pokémon" value="${esc(q)}"><div class="seg" role="group" aria-label="Which Pokémon"><button type="button" data-pool="base">Regular</button><button type="button" data-pool="leg">Legendary</button><button type="button" data-pool="all">Everyone</button></div></div>
    <div class="seg sc-got" role="group" aria-label="Caught"><button type="button" data-got="all">All</button><button type="button" data-got="yes">Caught</button><button type="button" data-got="no">Not yet</button></div>
    <div class="sc-chips" id="scChips" role="group" aria-label="Rank by position"><button type="button" data-sort="best">Best</button>${SPOTS.map(s=>`<button type="button" data-sort="${s}">${lab(s)}</button>`).join('')}</div>
@@ -27,10 +25,6 @@
    <div class="sc-card" id="scCard" hidden></div></div>`;
   document.body.appendChild(el);document.documentElement.classList.add('lg-lock');
   $('scClose').onclick=close;el.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('scCard').hidden)hideCard();else close()}});
-  const setView=v=>{view=v;try{sessionStorage.setItem('pbc-scview',v)}catch(e){}
-   el.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===v)));
-   $('scPaneDex').hidden=v!=='dex';$('scPaneScout').hidden=v!=='scout';el.scrollTop=0;el.querySelector('.bg-in')?.scrollTo?.(0,0)};
-  el.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));setView(view);
   $('scQ').oninput=e=>{q=e.target.value;list()};
   el.querySelectorAll('[data-pool]').forEach(b=>b.onclick=()=>{pool=b.dataset.pool;list()});
   el.querySelectorAll('[data-got]').forEach(b=>b.onclick=()=>{got=b.dataset.got;list()});
@@ -99,7 +93,7 @@
   c.onclick=e=>{if(e.target===c)hideCard()};
  }
  // Links to the old scouting page open the in-game sheet instead.
- document.addEventListener('click',e=>{const a=e.target.closest('a[href="sanity.html"]');if(a){e.preventDefault();openScout()}});
+ document.addEventListener('click',e=>{const a=e.target.closest('a[href="sanity.html"]');if(a){e.preventDefault();openScout('scout')}});
 })();
 // The old scouting page address now opens the sheet here.
-if(new URLSearchParams(location.search).has('scout')){history.replaceState(null,'',location.pathname);setTimeout(()=>openScout(),50)}
+if(new URLSearchParams(location.search).has('scout')){history.replaceState(null,'',location.pathname);setTimeout(()=>openScout('scout'),50)}
