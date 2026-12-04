@@ -58,8 +58,8 @@
    <div class="mg-stage" id="mgStage">${stage}
     <span class="mg-radar" id="mgRadar" hidden></span>
     <p class="mg-call" id="mgCall" aria-live="assertive"></p>
-    <p class="mg-hint" id="mgHint"></p>
    </div>
+   <p class="mg-hint" id="mgHint"></p>
    <div class="mg-ctl" id="mgCtl"></div></div>`;
   document.body.appendChild(el);
   const q=id=>el.querySelector('#'+id);
@@ -261,20 +261,23 @@
  function throwGame(q,f,runner){return new Promise(done=>{
   const st=q('mgStage'),ov=document.createElement('div');ov.className='mg-def mg-if';
   const arm=g01(tool(f,'arm','arm')),rs=g01(tool(runner,'spe','run')),ZP=.08+.08*arm,ZG=ZP+.12;
-  ov.innerHTML=`<div class="mg-race"><span class="mg-rb a">Home</span><span class="mg-rb b">1st</span><span class="mg-rr" id="mgRR"><img src="${art(runner)}" alt=""></span><span class="mg-rt" id="mgRT" hidden></span></div>
+  ov.innerHTML=`<div class="mg-race"><span class="mg-rb a">Home</span><span class="mg-rb b">1st</span><span class="mg-rr" id="mgRR"><img src="${art(runner)}" alt=""></span></div><span class="mg-rt" id="mgRT" hidden></span>
    <span class="mg-fld mg-ifld">${f?`<img src="${art(f)}" alt=""><span class="mg-tag">${nm(f)}</span>`:'<i class="mg-glove"></i>'}</span>
-   <p class="mg-dsay">Ground ball! Throw him out</p>
+   <p class="mg-dsay">Tap in the green to throw to first</p>
    <div class="mg-meter mg-tmeter"><span class="mz g" style="width:${ZG*100}%"></span><span class="mz p" style="width:${ZP*100}%"></span><i id="mgTN"></i></div>`;
   st.appendChild(ov);
   const t0=performance.now(),Tr=reduce()?2800:1250+520*(1-rs),m0=t0+250,per=reduce()?1500:720,Tf=650-250*arm;
   const rr=ov.querySelector('#mgRR'),nd=ov.querySelector('#mgTN'),ball=ov.querySelector('#mgRT');
   let thrown=null,res=null,raf=0;
+  const bounds=ov.getBoundingClientRect();
+  const center=selector=>{const box=ov.querySelector(selector).getBoundingClientRect();return {x:box.left+box.width/2-bounds.left,y:box.top+box.height/2-bounds.top}};
+  const origin=center('.mg-ifld'),first=center('.mg-rb.b');
   const mAt=now=>{const x=(((now-m0)/per)%2+2)%2;return now<m0?0:x<1?x:2-x};
   const end=(ok,txt)=>{if(res)return;res={ok};ov.querySelector('.mg-dsay').textContent=txt;ov.classList.add(ok?'got':'miss');setTimeout(()=>{ov.remove();done(res)},reduce()?300:900)};
   const frame=now=>{
    const p=clamp((now-t0)/Tr,0,1);rr.style.left=(4+88*p)+'%';
    if(thrown==null)nd.style.left=(mAt(now)*100)+'%';
-   if(thrown&&!thrown.wild){const bp=clamp((now-thrown.t)/thrown.d,0,1);ball.style.left=(50+46*bp)+'%';ball.style.top=(80-62*bp)+'%'}
+   if(thrown&&!thrown.wild){const bp=clamp((now-thrown.t)/thrown.d,0,1);ball.style.left=(origin.x+(first.x-origin.x)*bp)+'px';ball.style.top=(origin.y+(first.y-origin.y)*bp-32*Math.sin(Math.PI*bp))+'px'}
    if(thrown&&now>=thrown.t+thrown.d&&!res){if(thrown.wild)end(false,'Wild throw! He\'s safe');else end(thrown.t+thrown.d<t0+Tr,thrown.t+thrown.d<t0+Tr?'Out at first!':'Beat the throw')}
    if(!thrown&&p>=1&&!res)end(false,'Beat it out');
    if(!res)raf=requestAnimationFrame(frame);
@@ -388,8 +391,11 @@
    if(!def)return tail(out);
    q('mgBall').hidden=true;q('mgCall').className='mg-call';q('mgHint').textContent='';
    const pick=a=>a[Math.floor(rnd()*a.length)];
+   const kicker=el.querySelector('.mg-kicker'),title=el.querySelector('.mg-title');
+   const previous=[kicker.textContent,title.textContent];
+   kicker.textContent='Ball in play';title.textContent=def==='of'?'Track the fly ball':'Throw to first';
    const go=def==='of'?catchGame(q,F[pick(['LF','CF','RF'])],out!=='1B'):throwGame(q,F[pick(['SS','2B','3B'])],B());
-   go.then(r=>{if(!el.isConnected)return;if(r.ok){out='OUT';say(q,def==='of'?(r.dive?'Diving catch!':'Caught!'):'Out at first!','good')}else say(q,CALL[out],'bad');tail(out)});
+   go.then(r=>{if(!el.isConnected)return;[kicker.textContent,title.textContent]=previous;if(r.ok){out='OUT';say(q,def==='of'?(r.dive?'Diving catch!':'Caught!'):'Out at first!','good')}else say(q,CALL[out],'bad');tail(out)});
   }
   function finish(){
    phase='done';cancelAnimationFrame(leadRaf);count();q('mgHint').textContent='';q('mgAim').hidden=true;
