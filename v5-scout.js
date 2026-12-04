@@ -87,14 +87,3 @@
 })();
 // The old scouting page address now opens the sheet here.
 if(new URLSearchParams(location.search).has('scout')){history.replaceState(null,'',location.pathname);setTimeout(()=>openScout(),50)}
-/* Pokédex tab (Dec 4, preview): its own page with the Pokédex device (what you've caught), separate from Scouting. */
-(() => {
- const close=()=>{document.getElementById('dexPage')?.remove();document.documentElement.classList.remove('lg-lock')};
- window.openDex=function(){
-  close();document.querySelectorAll('.sheet').forEach(s=>{if(!s.hidden)s.hidden=true});
-  const el=document.createElement('div');el.id='dexPage';el.className='bg scout dexpage';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Pokédex');
-  el.innerHTML=`<div class="bg-in"><header class="bg-top"><span>Pokédex</span><button type="button" class="btn" id="dexClose">Close</button></header>${(window.collectionHTML?.()||'').replace('<details ','<details open ')}</div>`;
-  document.body.appendChild(el);document.documentElement.classList.add('lg-lock');
-  document.getElementById('dexClose').onclick=close;el.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
- };
-})();
