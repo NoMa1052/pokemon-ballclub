@@ -354,6 +354,15 @@ button.vr-mini{cursor:pointer}
 .vr-minor button{appearance:none;-webkit-appearance:none;background:none;border:0;border-radius:10px;padding:10px 14px;min-height:42px;color:#c3cede;font:600 15px/1 "Barlow",sans-serif;cursor:pointer}
 .vr-minor button:hover,.vr-minor button:focus-visible{background:rgba(244,238,220,.08)}
 .vr-minor b{color:var(--gold);font-weight:700}
+/* Keep screen: the items and coins as their art, with what each does underneath. */
+.vr-minor{gap:8px}
+.vr-minor .vr-mi{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:92px;padding:8px 10px;border-radius:0}
+.vr-mi-ic{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;height:32px}
+.vr-mi-ic img{width:32px;height:32px;image-rendering:pixelated}
+.vr-mi-ic i{position:absolute;right:-10px;top:-4px;min-width:18px;height:18px;padding:0 3px;box-sizing:border-box;background:var(--gold);border:2px solid #14233a;color:#14233a;font:700 11px/14px var(--f-data);font-style:normal;text-align:center}
+.vr-mi-coin .vr-coin{width:22px;height:22px}
+.vr-mi-coin b{font:700 18px/1 var(--f-data)}
+.vr-mi>span:last-child{font:600 13px/1.1 "Barlow",sans-serif;color:#c3cede}
 .vr-relwrap{position:fixed;inset:0;z-index:40;background:rgba(4,10,20,.55)}
 .vr-relsheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;box-sizing:border-box;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:#10254a;border-top:2px solid var(--gold);box-shadow:0 -12px 30px rgba(0,0,0,.5)}
 .vr-relsheet p{margin:0 0 10px;text-align:center;font:500 15px/1.3 "Barlow",sans-serif;color:var(--chalk)}
@@ -1484,6 +1493,12 @@ button.vr-mini{cursor:pointer}
 .vr-pzc{touch-action:pan-y}
 .vr-pzc.from-r{animation:vrSlideR .22s ease-out both}.vr-pzc.from-l{animation:vrSlideL .22s ease-out both}
 .vr-pzdots{display:flex;justify-content:center;gap:10px}
+.vr-pzpick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;max-width:440px;margin:0 auto}
+.vr-pzpick button{display:grid;justify-items:center;gap:2px;padding:4px 0 3px;background:#14233a;border:2px solid rgba(244,238,220,.35);border-radius:0;color:#f4eedc;cursor:pointer}
+.vr-pzpick button .tok{width:32px;height:32px;min-width:32px}
+.vr-pzpick button b{font:700 11px/1 var(--f-data)}
+.vr-pzpick button.on{border-color:var(--gold);background:#2a3a58;box-shadow:2px 2px 0 #050d1a}
+.vr-pzpick button.no{opacity:.4}
 .vr-pzdots button{width:14px;height:14px;padding:0;border:2px solid #f4eedc;border-radius:0;background:transparent;cursor:pointer}
 .vr-pzdots button.on{background:var(--gold);border-color:var(--gold)}
 .vr-pzdots button.no{opacity:.4}

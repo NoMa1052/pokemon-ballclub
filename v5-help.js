@@ -107,7 +107,7 @@
   ${topic('Route trainers and gyms',badges()+list([
    'Beat the 3 route trainers on the way to a gym before you can challenge it.',
    'A gym charges a fee to play. Lose and the fee is gone. Rematches after you win cost half as much.',
-   'Gym series are best of 5. Win for coins, an item and the badge, and your first win lets you take one of the leader\'s five best.',
+   'Gym series are best of 5. Win for coins, an item and the badge, and your first win lets you take any one of the leader\'s Pokémon.',
    '<b>Type matchups</b>: a hitter whose type beats the pitcher\'s hits him better (▲), and one the pitcher\'s type beats hits worse (▼). Each gym throws its own types, so bat your ▲ hitters higher.']))}
   ${topic('Elite Four',four()+list([
    'Opens once you have all 8 badges. Entry is 300 coins.',

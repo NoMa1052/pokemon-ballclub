@@ -364,8 +364,8 @@ window.vrRendering=false;
   return fnt.filter(Boolean);
  }
  const hpBar=id=>{const v=hpOf(id);return v>=100?'':`<i class="vr-hpb${v<=0?' fnt':v<35?' low':''}" style="--hp:${v}%" aria-label="HP ${v}"></i>`};
- // Win a gym for the first time and you take one of the leader's five best.
- function spoilIds(g){const c=gymClub(g);return FULL.map(x=>[x,c[x]]).filter(([,m])=>m).sort((a,b)=>posOvr(b[1],b[0])-posOvr(a[1],a[0])).map(([,m])=>m.id).filter((id,i,a)=>a.indexOf(id)===i).slice(0,5)}
+ // Win a gym for the first time and you take any one of the leader's Pokémon (Nolan, Dec 4: not just his five best). Best first.
+ function spoilIds(g){const c=gymClub(g);return FULL.map(x=>[x,c[x]]).filter(([,m])=>m).sort((a,b)=>posOvr(b[1],b[0])-posOvr(a[1],a[0])).map(([,m])=>m.id).filter((id,i,a)=>a.indexOf(id)===i)}
  function exhClub(){
   const me=clubRating(effective(slots())),target=me+Math.floor(Math.random()*7)-3;
   const cards=shuffle(pool().slice(),rngFrom((Math.random()*2**32)>>>0)).slice(0,110);
@@ -1386,11 +1386,13 @@ window.vrRendering=false;
  }
  // Where "ready to play" is after recovering: the gym page for routes and gyms, Earn for exhibitions.
  function nextMatchup(){const R=ui.result;if(!R)return go('home');if(R.exh&&!R.tr)return go('earn');ui.gym=R.e4?(e4Now()?.n||9):R.tr?R.tr.n:(R.won&&nextGym()?nextGym().n:R.n);ui.gymTeam=false;go('gym')}
- // The prize for a first gym win: one of the leader's five best joins your club (a repeat trains or evolves yours).
+ // The prize for a first gym win: any one of the leader's Pokémon joins your club (a repeat trains or evolves yours).
  function spoilHTML(){
   const sp=S.spoil,g=sp&&gymOf(sp.n);
   if(!g)return frame({back:'home',title:'Prize',body:'<p class="vr-gsay vr-ksaid"><strong>Nothing to take right now.</strong><span>Win a gym for the first time to take one of the leader\'s Pokémon.</span></p>'});
-  // His five best as full cards: swipe or use the arrows; the button says exactly what taking the one in view does.
+  // His whole club as full cards: swipe, use the arrows or tap one in the strip; the button says exactly what taking the one in view does.
+  // A prize saved before Dec 4 only listed five; it opens up to the whole club.
+  {const all=spoilIds(g);if(all.length>sp.ids.length){sp.ids=all;save()}}
   const list=owned(),opts=sp.ids.map(id=>card(id)).filter(Boolean).map(m=>({m,x:outcome(m,list)}));
   if(!opts.some(o=>o.m.id===ui.spoil))ui.spoil=(opts.find(o=>keepable(o.x))||opts[0])?.m.id;
   const i=Math.max(0,opts.findIndex(o=>o.m.id===ui.spoil)),pick=opts[i],x=pick.x,nm=esc(pick.m.name);
@@ -1399,15 +1401,15 @@ window.vrRendering=false;
   const btn=x.kind==='new'?`Add ${nm} to bench`:x.kind==='evolve'?`Evolve ${esc(x.o.name)} into ${esc(x.next.name)}`:x.kind==='train'||x.kind==='family'?`Give ${esc(x.o.name)} +${x.xp} XP`:x.kind==='maxed'?`${esc(x.o.name)} is maxed`:`Can't take ${nm}`;
   const arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>`;
   return frame({cls:'vr-spoil',back:'home',title:'Prize',right:`<span>${g.e4?'Champion':`Gym ${g.n}`}</span>`,
-   body:`<p class="vr-gsay vr-ksaid"><strong>Take one of ${esc(g.leader)}'s Pokémon.</strong><span>His five best. Swipe through them, then pick one.</span></p>
+   body:`<p class="vr-gsay vr-ksaid"><strong>Take one of ${esc(g.leader)}'s Pokémon.</strong><span>Any one from his club. Swipe or tap one below, then take it.</span></p>
     <div class="vr-pzrow"><button type="button" class="vr-rarrow" id="vrPzPrev" aria-label="Previous Pokémon">${arrow('M15 5l-7 7 7 7')}</button>
      <div class="vr-pzc" id="vrPzCard" aria-live="polite">${cardHTML(pick.m,false)}</div>
      <button type="button" class="vr-rarrow" id="vrPzNext" aria-label="Next Pokémon">${arrow('M9 5l7 7-7 7')}</button></div>
-    <div class="vr-pzdots" role="tablist" aria-label="${esc(g.leader)}'s Pokémon">${opts.map((o,j)=>`<button type="button" role="tab" aria-selected="${j===i}" aria-label="${esc(o.m.name)}" data-spk="${o.m.id}" class="${j===i?'on':''}${keepable(o.x)?'':' no'}"></button>`).join('')}</div>
+    <div class="vr-pzpick" role="tablist" aria-label="${esc(g.leader)}'s Pokémon">${opts.map((o,j)=>`<button type="button" role="tab" aria-selected="${j===i}" aria-label="${esc(o.m.name)}, ${o.m.ovr}${keepable(o.x)?'':', can\'t take'}" data-spk="${o.m.id}" class="${j===i?'on':''}${keepable(o.x)?'':' no'}">${tok(o.m)}<b>${o.m.ovr}</b></button>`).join('')}</div>
     <p class="vr-pzwhat${keepable(x)?'':' no'}"><b>${nm}</b><small>Best at ${pick.m.hspot} · ${pick.m.ovr}</small><span>${what}</span></p>`,
    foot:`<div class="vr-cpbar"><button type="button" class="vr-ebig" id="vrTake"${ok?'':' disabled'}>${btn}</button></div>`});
  }
- // Prize card: fit it between the arrows; swipe to move through the five.
+ // Prize card: fit it between the arrows; swipe to move through his club.
  function wireSpoil(){
   const c=$('vrPzCard');if(!c)return;const sp=S.spoil;if(!sp)return;const ids=sp.ids.filter(id=>card(id)),i=Math.max(0,ids.indexOf(ui.spoil));
   const t=c.querySelector('.tcard');if(t){c.style.zoom=1;const w=t.offsetWidth,h=t.offsetHeight,room=c.parentElement.clientWidth-112;c.style.zoom=Math.max(.5,Math.min(1,room/w,(innerHeight*.4)/h)).toFixed(3)}
@@ -1523,7 +1525,7 @@ window.vrRendering=false;
    <div class="vr-tip" id="vrTip" aria-live="polite"></div>
    <div class="vr-dots" aria-hidden="true">${xs.map(()=>'<i></i>').join('')}</div></div>
    <div class="vr-act"><button type="button" class="btn primary vr-keepbtn" id="vrKeepOne"></button>
-    <div class="vr-minor">${S.master&&!p.mb?`<button type="button" id="vrMB">Master Ball · keep 2 <b>${S.master}</b></button>`:''}${S.rods&&!p.mb?`<button type="button" id="vrRod">Use Super Rod <b>${S.rods}</b></button>`:''}<button type="button" id="vrSellAll">${p.mb===2?'Sell the rest':'Sell all'} <b>+${all}</b></button></div></div>`;
+    <div class="vr-minor">${S.master&&!p.mb?`<button type="button" class="vr-mi" id="vrMB" aria-label="Master Ball: keep 2 cards. ${S.master} left"><span class="vr-mi-ic">${itemImg('master-ball')}<i>${S.master}</i></span><span>Keep 2</span></button>`:''}${S.rods&&!p.mb?`<button type="button" class="vr-mi" id="vrRod" aria-label="Super Rod: a new pack. ${S.rods} left"><span class="vr-mi-ic">${itemImg('super-rod')}<i>${S.rods}</i></span><span>New pack</span></button>`:''}<button type="button" class="vr-mi" id="vrSellAll" aria-label="${p.mb===2?'Sell the rest':'Sell all'} for ${all} coins"><span class="vr-mi-ic vr-mi-coin">${COIN}<b>+${all}</b></span><span>${p.mb===2?'Sell the rest':'Sell all'}</span></button></div></div>`;
   const tip=el.querySelector('#vrTip'),kb=el.querySelector('#vrKeepOne'),dots=[...el.querySelectorAll('.vr-dots i')];
   const show=i=>{const r=recs[i],x=xs[i],ok=keepable(x);
    tip.className='vr-tip '+r.tone;tip.innerHTML=`<b>${esc(r.main)}</b><span>${esc(r.sub)}</span>`;void tip.offsetWidth;tip.classList.add('in');
