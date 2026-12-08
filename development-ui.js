@@ -9,16 +9,26 @@
   return candyOptions().filter(o=>o.evolve&&o.owned.num===first&&o.next.num===middle).map(o=>({...o,finalCard:card}));
  };
  window.cardChainOptions=chainOptions;
+ // Little pixel icons for card notes: train (dumbbell), evolve (up arrow), family (two figures), candy (Rare Candy),
+ // friendship (heart), spark (bolt). Shared with the spark note in v5.js.
+ const NOTE_SVG={
+  train:'<path d="M0 4h1v4H0zM1 2h2v8H1zM3 3h1v6H3zM4 5h4v2H4zM8 3h1v6H8zM9 2h2v8H9zM11 4h1v4h-1z"/>',
+  evolve:'<path d="M5 1h2v1h1v1h1v1h1v1h1v2H8v4H4V7H1V5h1V4h1V3h1V2h1z"/>',
+  family:'<path d="M2 1h3v3H2zM7 1h3v3H7zM1 5h5v6H1zM6 5h5v6H6z"/>',
+  friend:'<path d="M1 2h4v1h2V2h4v1h1v4h-1v1h-1v1H9v1H8v1H4v-1H3V9H2V8H1V7H0V3h1z"/>',
+  spark:'<path d="M5 0h6L8 4h3l-7 8 1-5H2z"/>'};
+ const noteIcon=k=>k==='candy'?`<i class="tc-ni candy"><img src="${(typeof ITEM_ART!=='undefined'?ITEM_ART:{})['rare-candy']||''}" alt=""></i>`:`<i class="tc-ni ${k}"><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${NOTE_SVG[k]||''}</svg></i>`;
+ window.cardNoteIcon=noteIcon;
  const cardBase=tcardHTML;
  tcardHTML=function(m,mini){
   let html=cardBase(m,mini),label=m.friendship?`Friendship +${m.friendship} · Raised on your team`:'';
   const opts=window.vrRendering?[]:developmentOptions(m),chains=window.vrRendering?[]:chainOptions(m);
   if(!label&&(opts.length||chains.length))label=[...opts.map(o=>o.maxedDuplicate?'Friendship maxed · 10/10':`${o.kind==='evolve'?'Evolve':o.kind==='family'?'Family train':'Train'} ${o.owned.name} · +${o.added} friendship`),...chains.map(o=>`Candy: ${o.owned.name} → ${o.next.name} → ${m.name}`)].join(' / ');
-  // Small cards get one word; the whole note is in the title.
-  const short=m.friendship?`Friend +${m.friendship}`:[...opts.map(o=>o.maxedDuplicate?'Maxed':o.kind==='evolve'?'Evolve':o.kind==='family'?'Family':'Train'),...chains.map(()=>'Candy')].filter((x,i,a)=>a.indexOf(x)===i).join(' · ');
-  // In the art's top-right corner (the type orbs hold the top left), so a card with a note is the same size as one without
-  // (Nolan, Dec 8). The art box only holds spans and an img, so its first </div> closes it; the note is a span to keep it so.
-  if(label)html=html.replace(/(<div class="tc-art">[\s\S]*?)(<\/div>)/,`$1<span class="tc-growth" title="${esc(label)}">${esc(mini?short:label)}</span>$2`);
+  // Icons say what kind of note it is (Nolan, Dec 8): small cards show just the icons, big cards the icons and the note.
+  const kinds=m.friendship?['friend']:[...opts.map(o=>o.maxedDuplicate?'friend':o.kind==='evolve'?'evolve':o.kind==='family'?'family':'train'),...chains.map(()=>'candy')].filter((x,i,a)=>a.indexOf(x)===i);
+  // In the art's top-right corner (the type orbs hold the top left), so a card with a note is the same size as one without.
+  // The art box only holds spans and an img, so its first </div> closes it; the note is a span to keep it so.
+  if(label)html=html.replace(/(<div class="tc-art">[\s\S]*?)(<\/div>)/,`$1<span class="tc-growth${mini?' ico':''}" title="${esc(label)}" aria-label="${esc(label)}">${kinds.map(noteIcon).join('')}${mini?'':`<b>${esc(label)}</b>`}</span>$2`);
   return html;
  };
  function closeChoice(){choice=null;$('developmentChoice')?.remove();lastTrigger?.focus?.()}

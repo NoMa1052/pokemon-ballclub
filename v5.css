@@ -1895,10 +1895,22 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   .vr-page,.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep{top:64px!important}
 }
 
-/* Card notes (train, evolve, friendship, spark) sit in the art's top-right corner as one line, so every card in a row is
-   the same size whether it has a note or not. Small cards show one word; the whole note is in the title. */
+/* Card notes sit in the art's top-right corner (the type orbs hold the top left), so every card in a row is the same size
+   whether it has a note or not. Each has a pixel icon: small cards show just the icons, big cards the icons and the note.
+   The whole note is in the title. */
 .tcard .tc-art{position:relative}
-.tcard .tc-art>.tc-growth,.tcard .tc-art>.tc-spark{position:absolute;top:5px;right:5px;left:auto;bottom:auto;z-index:3;display:block;max-width:calc(100% - 58px);margin:0!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;text-align:right!important;box-shadow:0 1px 0 rgba(5,13,26,.35)}
-.tcard .tc-art>.tc-growth~.tc-spark{top:calc(10px + 1.35em + 10px)}
-.rv-mini .tcard .tc-art>.tc-growth,.rv-mini .tcard .tc-art>.tc-spark,.tcard.mini .tc-art>.tc-growth,.tcard.mini .tc-art>.tc-spark{top:3px;right:3px;max-width:calc(100% - 30px);padding:2px 4px!important;font:700 9px/1.2 "Barlow",sans-serif!important}
-.rv-mini .tcard .tc-art>.tc-growth~.tc-spark,.tcard.mini .tc-art>.tc-growth~.tc-spark{top:calc(6px + 1.2em + 4px)}
+.tcard .tc-art>.tc-growth,.tcard .tc-art>.tc-spark{position:absolute;top:5px;right:5px;left:auto;bottom:auto;z-index:3;display:flex!important;align-items:center;gap:4px;max-width:calc(100% - 58px);margin:0!important;padding:3px 6px!important;background:#f4eedc!important;border:2px solid #14233a;border-radius:0!important;box-shadow:2px 2px 0 rgba(5,13,26,.45);color:#14233a!important;white-space:nowrap!important;overflow:hidden;text-align:left!important}
+.tcard .tc-art>.tc-spark{background:#14233a!important;color:#f4eedc!important;border-color:#14233a}
+.tcard .tc-art>:is(.tc-growth,.tc-spark)>b{overflow:hidden;text-overflow:ellipsis;font:700 11px/1.2 "Barlow",sans-serif}
+.tcard .tc-art>.tc-growth~.tc-spark{top:calc(5px + 22px + 6px)}
+.tc-ni{flex:none;display:grid;place-items:center;width:14px;height:14px;font-style:normal}
+.tc-ni svg{width:12px;height:12px;fill:currentColor;display:block}
+.tc-ni img{width:16px;height:16px;image-rendering:pixelated;display:block}
+.tc-ni.train{color:#2e8b48}
+.tc-ni.evolve{color:#e0620d}
+.tc-ni.family{color:#1f7a8c}
+.tc-ni.friend{color:#e3350d}
+.tc-ni.spark{color:#ffcb05}
+/* Small cards: an icon-only badge. */
+.tcard .tc-art>.ico{top:3px;right:3px;gap:2px;padding:2px!important;max-width:calc(100% - 28px);box-shadow:1px 1px 0 rgba(5,13,26,.45)}
+.tcard .tc-art>.tc-growth.ico~.tc-spark{top:calc(3px + 18px + 4px)}
