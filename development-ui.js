@@ -14,9 +14,11 @@
   let html=cardBase(m,mini),label=m.friendship?`Friendship +${m.friendship} · Raised on your team`:'';
   const opts=window.vrRendering?[]:developmentOptions(m),chains=window.vrRendering?[]:chainOptions(m);
   if(!label&&(opts.length||chains.length))label=[...opts.map(o=>o.maxedDuplicate?'Friendship maxed · 10/10':`${o.kind==='evolve'?'Evolve':o.kind==='family'?'Family train':'Train'} ${o.owned.name} · +${o.added} friendship`),...chains.map(o=>`Candy: ${o.owned.name} → ${o.next.name} → ${m.name}`)].join(' / ');
-  if(mini&&(opts.length||chains.length)&&!m.friendship)label=[...opts.map(o=>o.maxedDuplicate?'Friendship maxed · 10/10':`${o.kind==='evolve'?'Evolve':o.kind==='family'?'Family train':'Train'} ${o.owned.name}`),...chains.map(o=>`Candy combo: ${o.owned.name}`)].join(' / ');
-  // Under the art: the art's top edge holds the type orbs. The art box only holds spans and an img, so its first </div> closes it.
-  if(label)html=html.replace(/(<div class="tc-art">[\s\S]*?<\/div>)/,`$1<div class="tc-growth">${esc(label)}</div>`);
+  // Small cards get one word; the whole note is in the title.
+  const short=m.friendship?`Friend +${m.friendship}`:[...opts.map(o=>o.maxedDuplicate?'Maxed':o.kind==='evolve'?'Evolve':o.kind==='family'?'Family':'Train'),...chains.map(()=>'Candy')].filter((x,i,a)=>a.indexOf(x)===i).join(' · ');
+  // In the art's top-right corner (the type orbs hold the top left), so a card with a note is the same size as one without
+  // (Nolan, Dec 8). The art box only holds spans and an img, so its first </div> closes it; the note is a span to keep it so.
+  if(label)html=html.replace(/(<div class="tc-art">[\s\S]*?)(<\/div>)/,`$1<span class="tc-growth" title="${esc(label)}">${esc(mini?short:label)}</span>$2`);
   return html;
  };
  function closeChoice(){choice=null;$('developmentChoice')?.remove();lastTrigger?.focus?.()}

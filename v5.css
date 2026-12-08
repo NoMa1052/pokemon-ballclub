@@ -1894,3 +1894,11 @@ ol.c2-favs em{font:600 12.5px/1 var(--f-data);font-style:normal;color:#a9b8d0;wh
   /* Victory Road starts under the header (its own layout comes next). */
   .vr-page,.vr-open,.vr-fs,.vr-cs,.vr-gp,.vr-ep{top:64px!important}
 }
+
+/* Card notes (train, evolve, friendship, spark) sit in the art's top-right corner as one line, so every card in a row is
+   the same size whether it has a note or not. Small cards show one word; the whole note is in the title. */
+.tcard .tc-art{position:relative}
+.tcard .tc-art>.tc-growth,.tcard .tc-art>.tc-spark{position:absolute;top:5px;right:5px;left:auto;bottom:auto;z-index:3;display:block;max-width:calc(100% - 58px);margin:0!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;text-align:right!important;box-shadow:0 1px 0 rgba(5,13,26,.35)}
+.tcard .tc-art>.tc-growth~.tc-spark{top:calc(10px + 1.35em + 10px)}
+.rv-mini .tcard .tc-art>.tc-growth,.rv-mini .tcard .tc-art>.tc-spark,.tcard.mini .tc-art>.tc-growth,.tcard.mini .tc-art>.tc-spark{top:3px;right:3px;max-width:calc(100% - 30px);padding:2px 4px!important;font:700 9px/1.2 "Barlow",sans-serif!important}
+.rv-mini .tcard .tc-art>.tc-growth~.tc-spark,.tcard.mini .tc-art>.tc-growth~.tc-spark{top:calc(6px + 1.2em + 4px)}
